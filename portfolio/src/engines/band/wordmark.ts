@@ -1,8 +1,10 @@
 /**
  * Wordmark Generator & Dynamic Scale Calculator
  */
+import { renderDrawableSvgHtml } from './bandDrawables';
 
 export const BRAND_NAME = 'ZEIAD MOHAMMED';
+export type WordmarkVariant = 'band' | 'nav';
 
 /**
  * Calculates the dynamic viewport scale so the wordmark fills a specific fraction
@@ -29,27 +31,20 @@ export function calculateHeroScale(
 }
 
 /**
- * Generates semantic, accessible HTML for the brand wordmark with staggered letter spans.
+ * Generates semantic, accessible SVG markup for the brand wordmark.
  */
-export function createWordmarkHtml(isHero = false): string {
-  const charClass = isHero ? 'hero-char' : 'static-char';
-  const chars = Array.from(BRAND_NAME);
+export function createWordmarkHtml(isHero = false, variant: WordmarkVariant = 'band'): string {
+  if (variant === 'nav') {
+    return renderDrawableSvgHtml('wordmark', {
+      className: 'h-[12px] sm:h-[14px] w-auto overflow-visible block',
+    });
+  }
 
-  const lettersHtml = chars
-    .map((c, i) => {
-      if (c === ' ') {
-        return `<span class="inline-block w-[0.35em]">&nbsp;</span>`;
-      }
-      return `<span class="${charClass} inline-block select-none will-change-transform" data-index="${i}">${c}</span>`;
-    })
-    .join('');
+  const svg = renderDrawableSvgHtml('wordmark', {
+    className: 'h-[22px] md:h-[26px] w-auto overflow-visible block',
+    charClass: isHero ? 'hero-char' : 'static-char',
+    decorative: !isHero,
+  });
 
-  return `
-    <span class="track-render-item wordmark-label inline-flex items-center text-[#0d0d0d] font-bold uppercase whitespace-nowrap leading-none select-none text-[22px] md:text-[26px]">
-      ${lettersHtml}
-      <span class="trademark-wrapper inline-flex self-start -translate-y-1.5 ml-1 select-none">
-        <span class="${charClass} trademark-char inline-block will-change-transform text-[12px] md:text-[14px] font-bold">®</span>
-      </span>
-    </span>
-  `.trim();
+  return `<span class="track-render-item wordmark-label inline-flex items-center text-[#0d0d0d] select-none">${svg}</span>`;
 }

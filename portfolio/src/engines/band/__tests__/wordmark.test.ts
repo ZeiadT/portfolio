@@ -3,44 +3,49 @@ import { createWordmarkHtml, calculateHeroScale } from '../wordmark';
 
 describe('Band Wordmark Module', () => {
   describe('createWordmarkHtml', () => {
-    it('generates hero markup with .hero-char class for individual letters', () => {
+    it('renders inline SVG wordmark with 14 .hero-char <g> elements and accessible title', () => {
       const html = createWordmarkHtml(true);
-      expect(html).toContain('hero-char');
-      expect(html).not.toContain('static-char');
-      expect(html).toContain('®');
-
-      // Verify letters of ZEIAD MOHAMMED are wrapped as uppercase character spans
       const div = document.createElement('div');
       div.innerHTML = html;
-      const text = div.textContent?.replace(/\s+/g, ' ').trim();
-      expect(text).toContain('ZEIAD');
-      expect(text).toContain('MOHAMMED');
-      expect(text).toContain('®');
+
+      const wrapper = div.querySelector('.track-render-item.wordmark-label');
+      expect(wrapper).not.toBeNull();
+      expect(wrapper?.classList.contains('text-[#0d0d0d]')).toBe(true);
+
+      const svg = wrapper?.querySelector('svg[data-drawable="wordmark"]');
+      expect(svg).not.toBeNull();
+      expect(svg?.getAttribute('fill')).toBe('currentColor');
+      expect(svg?.getAttribute('role')).toBe('img');
+      expect(svg?.getAttribute('aria-label')).toBe('ZEIAD MOHAMMED ®');
+      expect(svg?.getAttribute('aria-hidden')).toBeNull();
+      expect(svg?.classList.contains('overflow-visible')).toBe(true);
+      expect(svg?.classList.contains('h-[22px]')).toBe(true);
+
+      expect(div.querySelectorAll('g.hero-char').length).toBe(14);
+      expect(div.querySelectorAll('g.hero-char.trademark-char').length).toBe(1);
+      expect(div.querySelectorAll('.static-char').length).toBe(0);
+      expect(div.textContent).toContain('ZEIAD');
+      expect(div.textContent).toContain('MOHAMMED');
+      expect(div.textContent).toContain('®');
     });
 
-    it('generates static markup with .static-char class for non-hero items', () => {
+    it('generates static markup with 14 .static-char <g> elements and aria-hidden for non-hero items', () => {
       const html = createWordmarkHtml(false);
-      expect(html).toContain('static-char');
-      expect(html).not.toContain('hero-char');
-      expect(html).toContain('®');
-    });
+      const div = document.createElement('div');
+      div.innerHTML = html;
 
-    it('handles spaces with non-breaking space spans', () => {
-      const html = createWordmarkHtml(true);
-      expect(html).toContain('&nbsp;');
-    });
+      const wrapper = div.querySelector('.track-render-item.wordmark-label');
+      expect(wrapper).not.toBeNull();
 
-    it('contains all 13 letters of the brand name plus trademark', () => {
-      const html = createWordmarkHtml(true);
-      const heroCharMatches = html.match(/hero-char/g) || [];
-      // 13 letters ('Zeiad Mohammed' without space) + 1 trademark symbol '®' = 14 hero-char spans
-      expect(heroCharMatches.length).toBe(14);
-    });
+      const svg = wrapper?.querySelector('svg[data-drawable="wordmark"]');
+      expect(svg).not.toBeNull();
+      expect(svg?.getAttribute('aria-hidden')).toBe('true');
+      expect(svg?.querySelector('title')).toBeNull();
+      expect(svg?.getAttribute('role')).toBeNull();
 
-    it('wraps the trademark symbol in a dedicated superscript container with .trademark-char', () => {
-      const html = createWordmarkHtml(true);
-      expect(html).toContain('trademark-char');
-      expect(html).toContain('trademark-wrapper');
+      expect(div.querySelectorAll('g.static-char').length).toBe(14);
+      expect(div.querySelectorAll('g.static-char.trademark-char').length).toBe(1);
+      expect(div.querySelectorAll('.hero-char').length).toBe(0);
     });
 
     it('does not apply artificial tracking to wordmark wrapper ensuring natural character metrics', () => {
@@ -48,10 +53,24 @@ describe('Band Wordmark Module', () => {
       expect(html).not.toContain('tracking-[-0.02em]');
     });
 
-    it('uses font-bold class on wordmark-label for 1:1 font weight parity with canvas rasterizer', () => {
-      const html = createWordmarkHtml(true);
-      expect(html).toContain('font-bold');
-      expect(html).not.toContain('font-black');
+    it('renders bare nav variant SVG without track-render-item or text-[#0d0d0d]', () => {
+      for (const isHero of [false, true]) {
+        const html = createWordmarkHtml(isHero, 'nav');
+        const div = document.createElement('div');
+        div.innerHTML = html;
+
+        const svg = div.querySelector('svg[data-drawable="wordmark"]');
+        expect(svg).not.toBeNull();
+        expect(svg?.getAttribute('fill')).toBe('currentColor');
+        expect(svg?.getAttribute('role')).toBe('img');
+        expect(svg?.getAttribute('aria-label')).toBe('ZEIAD MOHAMMED ®');
+        expect(html).toContain('h-[12px]');
+        expect(html).toContain('sm:h-[14px]');
+        expect(html).not.toContain('track-render-item');
+        expect(html).not.toContain('text-[#0d0d0d]');
+        expect(div.querySelectorAll('.hero-char, .static-char').length).toBe(0);
+        expect(div.querySelectorAll('path').length).toBe(14);
+      }
     });
   });
 

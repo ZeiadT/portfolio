@@ -19,7 +19,7 @@ export function registerCustomEases(): void {
 export interface IntroTimelineOptions {
   curtain: HTMLElement;
   wrapper: HTMLElement;
-  chars: HTMLElement[] | NodeListOf<HTMLElement>;
+  chars: (HTMLElement | SVGElement)[] | NodeListOf<HTMLElement | SVGElement>;
   satellites?: HTMLElement[] | NodeListOf<HTMLElement>;
   background?: HTMLElement | null;
   heroHeader?: HTMLElement | null;
