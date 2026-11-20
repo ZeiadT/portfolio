@@ -1,27 +1,59 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import createGlobe from 'cobe';
+import * as THREE from 'three';
+import { DotGlobeEngine, EGYPT_LAND_POLYGON, EGYPT_FOCUS_PHI } from '@/engines/globe';
 import { ProfileGlobeComponent, ProfileGlobe } from '../ProfileGlobe';
 
-// Mock cobe createGlobe to isolate component unit testing and WebGL simulation
-vi.mock('cobe', () => {
+vi.mock('three', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('three')>();
   return {
-    default: vi.fn(() => ({
-      update: vi.fn(),
-      destroy: vi.fn(),
-    })),
+    ...actual,
+    WebGLRenderer: vi.fn(),
   };
 });
 
+function createMockWebGLRenderer() {
+  const dispose = vi.fn();
+  const setPixelRatio = vi.fn();
+  const setSize = vi.fn();
+  const setClearColor = vi.fn();
+  const render = vi.fn();
+  return {
+    instance: { dispose, setPixelRatio, setSize, setClearColor, render },
+    dispose,
+    setPixelRatio,
+    setSize,
+    setClearColor,
+    render,
+  };
+}
+
 describe('ProfileGlobeComponent', () => {
   let container: HTMLElement;
+  let mockRenderer: ReturnType<typeof createMockWebGLRenderer>;
 
   beforeEach(() => {
-    vi.clearAllMocks();
+    mockRenderer = createMockWebGLRenderer();
+    const origGetContext = HTMLCanvasElement.prototype.getContext;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...args: unknown[]
+    ) {
+      if (type === 'webgl2' || type === 'webgl') {
+        return {} as unknown as WebGLRenderingContext;
+      }
+      return origGetContext ? origGetContext.apply(this, [type, ...args] as any) : null;
+    });
+    vi.spyOn(THREE, 'WebGLRenderer').mockImplementation(function () {
+      return mockRenderer.instance as any;
+    });
+
     container = document.createElement('div');
     document.body.appendChild(container);
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     container.remove();
   });
 
@@ -157,9 +189,12 @@ describe('ProfileGlobeComponent', () => {
       globe.destroy();
     });
 
-    it('renders canvas element with data-globe-canvas attribute and grab cursor classes', () => {
+    it('renders stage and canvas element with data-globe-canvas attribute and grab cursor classes', () => {
       const globe = new ProfileGlobeComponent();
       globe.mount(container);
+
+      const stage = container.querySelector<HTMLElement>('[data-globe-stage]');
+      expect(stage).toBeTruthy();
 
       const canvas = container.querySelector<HTMLCanvasElement>('canvas[data-globe-canvas]');
       expect(canvas).toBeTruthy();
@@ -171,182 +206,123 @@ describe('ProfileGlobeComponent', () => {
     });
   });
 
-  describe('Cobe WebGL Initialization', () => {
-    it('initializes createGlobe without markers and with required visual options including 20% scale boost', () => {
+  describe('DotGlobeEngine Integration & Egypt Coloring', () => {
+    it('configures DotGlobeEngine with Egypt #ff4421 rule, scale 1.2, theta 0.3, autoRotateSpeed 0.001, and Egypt initialPhi', () => {
+      const mountSpy = vi.spyOn(DotGlobeEngine.prototype, 'mount');
+      let rafCallback: FrameRequestCallback | null = null;
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+        rafCallback = cb;
+        return 1;
+      });
+
       const globe = new ProfileGlobeComponent('Egypt');
       globe.mount(container);
 
-      const canvas = container.querySelector<HTMLCanvasElement>('canvas[data-globe-canvas]');
-      expect(createGlobe).toHaveBeenCalledTimes(1);
-      expect(createGlobe).toHaveBeenCalledWith(
-        canvas,
-        expect.objectContaining({
-          dark: 1,
-          diffuse: 1.2,
-          scale: 1.2,
-          mapSamples: 16000,
-          mapBrightness: 6,
-          baseColor: [0.3, 0.3, 0.3],
-          markerColor: [1, 0.27, 0.13],
-          glowColor: [0.15, 0.15, 0.15],
-          markers: [],
-          onRender: expect.any(Function),
-        })
+      expect(mountSpy).toHaveBeenCalledTimes(1);
+      const engine = globe.getEngine();
+      expect(engine).toBeInstanceOf(DotGlobeEngine);
+      expect(engine?.getPhi()).toBeCloseTo(EGYPT_FOCUS_PHI, 4);
+      expect(engine?.getTheta()).toBeCloseTo(0.3, 4);
+
+      // Verify default Egypt #ff4421 accent coloring and scale 1.2 (radius = 0.8 * 1.2 = 0.96)
+      expect(mockRenderer.render).toHaveBeenCalled();
+      const renderedScene = mockRenderer.render.mock.calls[0][0] as THREE.Scene;
+      const pointsMesh = renderedScene.children.find(
+        (child): child is THREE.Points => child instanceof THREE.Points
       );
+      expect(pointsMesh).toBeTruthy();
+
+      const pointsMat = pointsMesh!.material as THREE.ShaderMaterial;
+      expect(pointsMat.uniforms.uRadius.value).toBeCloseTo(0.8 * 1.2, 4);
+
+      const accentAttr = pointsMesh!.geometry.getAttribute('aAccent') as THREE.BufferAttribute;
+      const colorAttr = pointsMesh!.geometry.getAttribute('aColor') as THREE.BufferAttribute;
+      let accentedCount = 0;
+      for (let i = 0; i < accentAttr.count; i++) {
+        if (accentAttr.getX(i) > 0.5) {
+          accentedCount++;
+          expect(colorAttr.getX(i)).toBeCloseTo(1, 2);
+          expect(colorAttr.getY(i)).toBeCloseTo(0x44 / 255, 2);
+          expect(colorAttr.getZ(i)).toBeCloseTo(0x21 / 255, 2);
+        }
+      }
+      expect(accentedCount).toBeGreaterThan(0);
+
+      // Verify slow auto-rotation step (0.001 per frame)
+      expect(rafCallback).not.toBeNull();
+      const phiBeforeTick = engine!.getPhi();
+      rafCallback!(16);
+      expect(engine!.getPhi() - phiBeforeTick).toBeCloseTo(0.001, 5);
 
       globe.destroy();
     });
 
-    it('increments phi slowly during auto-rotation in onRender callback', () => {
-      const globe = new ProfileGlobeComponent();
+    it('supports custom accentColor and custom colorRules via options', () => {
+      const setColorRulesSpy = vi.spyOn(DotGlobeEngine.prototype, 'setColorRules');
+      const globe = new ProfileGlobeComponent('Egypt', {
+        accentColor: '#00ffaa',
+      });
       globe.mount(container);
 
-      const calls = vi.mocked(createGlobe).mock.calls;
-      expect(calls.length).toBeGreaterThan(0);
-      const options = calls[0][1] as any;
-      expect(typeof options.onRender).toBe('function');
-
-      const mockState: Record<string, any> = { phi: 0 };
-      options.onRender(mockState);
-      const initialPhi = mockState.phi;
-
-      options.onRender(mockState);
-      const diff = mockState.phi - initialPhi;
-      expect(diff).toBeGreaterThan(0);
-      expect(diff).toBeLessThanOrEqual(0.002);
+      expect(globe.getEngine()).toBeTruthy();
+      globe.setColorRules([
+        { type: 'polygon', ring: EGYPT_LAND_POLYGON, color: '#ffffff' },
+      ]);
+      expect(setColorRulesSpy).toHaveBeenCalledTimes(1);
 
       globe.destroy();
     });
 
-    it('handles WebGL or createGlobe error gracefully without throwing in mount', () => {
-      vi.mocked(createGlobe).mockImplementationOnce(() => {
+    it('handles WebGL initialization error gracefully without throwing in mount', () => {
+      vi.mocked(THREE.WebGLRenderer).mockImplementationOnce(function () {
         throw new Error('WebGL context lost or unsupported');
       });
 
       const globe = new ProfileGlobeComponent();
-      expect(() => {
-        globe.mount(container);
-      }).not.toThrow();
-
-      // Root element is still rendered even if WebGL fails
-      const root = container.querySelector('[data-bento-globe="true"]');
-      expect(root).toBeTruthy();
-
-      expect(() => {
-        globe.destroy();
-      }).not.toThrow();
+      expect(() => globe.mount(container)).not.toThrow();
+      expect(container.querySelector('[data-bento-globe="true"]')).toBeTruthy();
+      expect(() => globe.destroy()).not.toThrow();
     });
   });
 
-  describe('Drag Interaction', () => {
-    it('binds pointer event listeners on canvas for drag rotation', () => {
-      const addSpy = vi.spyOn(HTMLCanvasElement.prototype, 'addEventListener');
-
-      const globe = new ProfileGlobeComponent();
-      globe.mount(container);
-
-      expect(addSpy).toHaveBeenCalledWith('pointerdown', expect.any(Function));
-      expect(addSpy).toHaveBeenCalledWith('pointermove', expect.any(Function));
-      expect(addSpy).toHaveBeenCalledWith('pointerup', expect.any(Function));
-
-      addSpy.mockRestore();
-      globe.destroy();
-    });
-
-    it('switches cursor style on pointerdown and pointerup', () => {
+  describe('Drag Interaction & Resize', () => {
+    it('switches cursor style and updates phi on pointer drag', () => {
       const globe = new ProfileGlobeComponent();
       globe.mount(container);
 
       const canvas = container.querySelector<HTMLCanvasElement>('canvas[data-globe-canvas]')!;
+      const initialPhi = globe.getEngine()!.getPhi();
 
-      // Dispatch pointerdown
-      canvas.dispatchEvent(
-        new PointerEvent('pointerdown', {
-          clientX: 100,
-          pointerId: 1,
-        })
-      );
+      canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 100, pointerId: 1 }));
       expect(canvas.style.cursor).toBe('grabbing');
 
-      // Dispatch pointerup
-      canvas.dispatchEvent(
-        new PointerEvent('pointerup', {
-          clientX: 150,
-          pointerId: 1,
-        })
-      );
+      canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 200, pointerId: 1 }));
+      expect(globe.getEngine()!.getPhi()).toBeGreaterThan(initialPhi);
+
+      canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: 200, pointerId: 1 }));
       expect(canvas.style.cursor).toBe('grab');
 
       globe.destroy();
     });
 
-    it('updates rotation offset when pointer moves during drag', () => {
+    it('forwards resize() to DotGlobeEngine', () => {
+      const resizeSpy = vi.spyOn(DotGlobeEngine.prototype, 'resize');
       const globe = new ProfileGlobeComponent();
       globe.mount(container);
 
-      const canvas = container.querySelector<HTMLCanvasElement>('canvas[data-globe-canvas]')!;
-      const calls = vi.mocked(createGlobe).mock.calls;
-      const options = calls[0][1] as any;
-      const mockState: Record<string, any> = { phi: 0 };
-
-      // Pointer down at x=100
-      canvas.dispatchEvent(
-        new PointerEvent('pointerdown', {
-          clientX: 100,
-          pointerId: 1,
-        })
-      );
-
-      // Pointer move to x=200 (delta = 100)
-      canvas.dispatchEvent(
-        new PointerEvent('pointermove', {
-          clientX: 200,
-          pointerId: 1,
-        })
-      );
-
-      options.onRender(mockState);
-      const draggedPhi = mockState.phi;
-
-      // Pointer move to x=250 (delta = 150)
-      canvas.dispatchEvent(
-        new PointerEvent('pointermove', {
-          clientX: 250,
-          pointerId: 1,
-        })
-      );
-
-      options.onRender(mockState);
-      expect(mockState.phi).toBeGreaterThan(draggedPhi);
-
-      // Pointer up releases interaction
-      canvas.dispatchEvent(
-        new PointerEvent('pointerup', {
-          clientX: 250,
-          pointerId: 1,
-        })
-      );
+      resizeSpy.mockClear();
+      globe.resize();
+      expect(resizeSpy).toHaveBeenCalledTimes(1);
 
       globe.destroy();
     });
   });
 
   describe('Lifecycle and Cleanup', () => {
-    it('calls globe.destroy() on component destroy', () => {
-      const mockDestroy = vi.fn();
-      vi.mocked(createGlobe).mockReturnValueOnce({
-        destroy: mockDestroy,
-        update: vi.fn(),
-      });
+    it('calls engine.destroy(), cancels rAF, removes listeners, and detaches root DOM on destroy', () => {
+      const engineDestroySpy = vi.spyOn(DotGlobeEngine.prototype, 'destroy');
+      const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame');
 
-      const globe = new ProfileGlobeComponent();
-      globe.mount(container);
-
-      globe.destroy();
-      expect(mockDestroy).toHaveBeenCalledTimes(1);
-    });
-
-    it('removes pointer event listeners and window resize on destroy', () => {
       const globe = new ProfileGlobeComponent();
       globe.mount(container);
 
@@ -356,60 +332,31 @@ describe('ProfileGlobeComponent', () => {
 
       globe.destroy();
 
+      expect(engineDestroySpy).toHaveBeenCalledTimes(1);
+      expect(cancelSpy).toHaveBeenCalled();
       expect(removeSpy).toHaveBeenCalledWith('pointerdown', expect.any(Function));
       expect(removeSpy).toHaveBeenCalledWith('pointermove', expect.any(Function));
       expect(removeSpy).toHaveBeenCalledWith('pointerup', expect.any(Function));
+      expect(removeSpy).toHaveBeenCalledWith('pointercancel', expect.any(Function));
+      expect(removeSpy).toHaveBeenCalledWith('pointerleave', expect.any(Function));
       expect(windowRemoveSpy).toHaveBeenCalledWith('resize', expect.any(Function));
-    });
-
-    it('cancels requestAnimationFrame on destroy', () => {
-      const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame');
-
-      const globe = new ProfileGlobeComponent();
-      globe.mount(container);
-
-      globe.destroy();
-      expect(cancelSpy).toHaveBeenCalled();
-    });
-
-    it('removes root element from DOM on destroy', () => {
-      const globe = new ProfileGlobeComponent();
-      globe.mount(container);
-
-      expect(container.querySelector('[data-bento-globe="true"]')).toBeTruthy();
-
-      globe.destroy();
       expect(container.querySelector('[data-bento-globe="true"]')).toBeNull();
     });
 
-    it('is safe against multiple sequential destroy calls', () => {
+    it('is safe against multiple sequential destroy calls and supports repeated mount()', () => {
+      const engineDestroySpy = vi.spyOn(DotGlobeEngine.prototype, 'destroy');
       const globe = new ProfileGlobeComponent();
       globe.mount(container);
+      expect(engineDestroySpy).not.toHaveBeenCalled();
+
+      globe.mount(container);
+      expect(engineDestroySpy).toHaveBeenCalledTimes(1);
 
       expect(() => {
         globe.destroy();
         globe.destroy();
-        globe.destroy();
       }).not.toThrow();
-    });
-
-    it('cleans up previous instance if mount is called repeatedly on same instance', () => {
-      const mockDestroy = vi.fn();
-      vi.mocked(createGlobe).mockReturnValue({
-        destroy: mockDestroy,
-        update: vi.fn(),
-      });
-
-      const globe = new ProfileGlobeComponent();
-      globe.mount(container);
-      expect(mockDestroy).not.toHaveBeenCalled();
-
-      // Second mount cleans up previous instance
-      globe.mount(container);
-      expect(mockDestroy).toHaveBeenCalledTimes(1);
-
-      globe.destroy();
-      expect(mockDestroy).toHaveBeenCalledTimes(2);
+      expect(engineDestroySpy).toHaveBeenCalledTimes(2);
     });
   });
 });

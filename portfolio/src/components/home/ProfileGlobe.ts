@@ -1,4 +1,24 @@
-import createGlobe from 'cobe';
+import {
+  DEFAULT_ACCENT_HEX,
+  DotGlobeEngine,
+  EGYPT_FOCUS_PHI,
+  createEgyptColorRule,
+  type GlobeColorInput,
+  type GlobeColorRule,
+} from '@/engines/globe';
+
+/** Options configuring ProfileGlobeComponent rendering and dot coloring. */
+export interface ProfileGlobeOptions {
+  readonly accentColor?: GlobeColorInput;
+  readonly baseColor?: GlobeColorInput;
+  readonly glowColor?: GlobeColorInput;
+  readonly colorRules?: ReadonlyArray<GlobeColorRule>;
+  readonly mapSamples?: number;
+  readonly autoRotateSpeed?: number;
+  readonly initialPhi?: number;
+  readonly theta?: number;
+  readonly scale?: number;
+}
 
 /**
  * Escapes unsafe HTML characters to prevent XSS injection.
@@ -14,27 +34,22 @@ function escapeHtml(str: string): string {
 
 /**
  * ProfileGlobeComponent
- * Renders an isolated interactive 3D WebGL dot globe powered by `cobe`
- * inside an editorial Bento Card with smooth auto-rotation, grabbing drag
- * physics, and ambient radial glow.
+ * Renders an isolated interactive 3D dotted globe powered by `DotGlobeEngine`
+ * inside an editorial Bento Card with Egypt's land colored in `#ff4421` by default.
  */
 export class ProfileGlobeComponent {
   private location: string;
+  private options: ProfileGlobeOptions;
   private rootEl: HTMLElement | null = null;
-  private canvasEl: HTMLCanvasElement | null = null;
-  private globe: { destroy: () => void; update?: (state: any) => void } | null = null;
-  private animFrameId: number | null = null;
+  private engine: DotGlobeEngine | null = null;
 
-  private phi: number = 0;
-  private pointerInteracting: number | null = null;
-  private pointerInteractionMovement: number = 0;
-
-  constructor(location: string = 'Egypt') {
+  constructor(location: string = 'Egypt', options: ProfileGlobeOptions = {}) {
     this.location = location || 'Egypt';
+    this.options = options;
   }
 
   /**
-   * Parses the location name from a location string (e.g. "Egypt" or "Cairo, Egypt" -> "Egypt").
+   * Parses the location name from a location string (e.g. "Egypt" or "Cairo, Egypt" -> "Cairo").
    */
   private parseCity(locationStr?: string): string {
     if (!locationStr || !locationStr.trim()) {
@@ -44,49 +59,17 @@ export class ProfileGlobeComponent {
     return firstPart || 'Egypt';
   }
 
-  private onPointerDown = (e: PointerEvent): void => {
-    this.pointerInteracting = e.clientX - this.pointerInteractionMovement;
-    if (this.canvasEl) {
-      this.canvasEl.style.cursor = 'grabbing';
-      if (typeof this.canvasEl.setPointerCapture === 'function') {
-        try {
-          this.canvasEl.setPointerCapture(e.pointerId);
-        } catch {
-          // Fallback if pointer capture fails in non-standard test DOMs
-        }
-      }
-    }
-  };
+  public getEngine(): DotGlobeEngine | null {
+    return this.engine;
+  }
 
-  private onPointerMove = (e: PointerEvent): void => {
-    if (this.pointerInteracting !== null) {
-      const delta = e.clientX - this.pointerInteracting;
-      this.pointerInteractionMovement = delta;
-    }
-  };
+  public setColorRules(rules: ReadonlyArray<GlobeColorRule>): void {
+    this.engine?.setColorRules(rules);
+  }
 
-  private onPointerUp = (e?: PointerEvent): void => {
-    this.pointerInteracting = null;
-    if (this.canvasEl) {
-      this.canvasEl.style.cursor = 'grab';
-      if (e && typeof this.canvasEl.releasePointerCapture === 'function') {
-        try {
-          this.canvasEl.releasePointerCapture(e.pointerId);
-        } catch {
-          // Safe fallback
-        }
-      }
-    }
-  };
-
-  private onResize = (): void => {
-    if (this.canvasEl && this.globe && typeof this.globe.update === 'function') {
-      const dpr = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
-      const width = (this.canvasEl.offsetWidth || 300) * dpr;
-      const height = (this.canvasEl.offsetHeight || 300) * dpr;
-      this.globe.update({ width, height });
-    }
-  };
+  public resize(): void {
+    this.engine?.resize();
+  }
 
   public mount(container: HTMLElement): void {
     if (this.rootEl) {
@@ -110,7 +93,7 @@ export class ProfileGlobeComponent {
       </div>
 
       <!-- Canvas Container with Radial Glow Backdrop -->
-      <div class="relative w-full aspect-square max-w-[320px] sm:max-w-[400px] mx-auto flex items-center justify-center -mb-16 sm:-mb-24 select-none">
+      <div data-globe-stage class="relative w-full aspect-square max-w-[320px] sm:max-w-[400px] mx-auto flex items-center justify-center -mb-16 sm:-mb-24 select-none">
         <div data-globe-glow class="absolute inset-0 pointer-events-none flex items-center justify-center" aria-hidden="true">
           <div class="w-56 h-56 sm:w-72 sm:h-72 rounded-full bg-[#ff4421]/15 blur-3xl"></div>
         </div>
@@ -125,92 +108,31 @@ export class ProfileGlobeComponent {
     container.appendChild(root);
     this.rootEl = root;
 
-    const canvas = root.querySelector<HTMLCanvasElement>('canvas[data-globe-canvas]');
-    if (!canvas) {
+    const stage = root.querySelector<HTMLElement>('[data-globe-stage]');
+    if (!stage) {
       return;
     }
-    this.canvasEl = canvas;
 
-    // Attach pointer interaction listeners to canvas
-    canvas.addEventListener('pointerdown', this.onPointerDown);
-    canvas.addEventListener('pointermove', this.onPointerMove);
-    canvas.addEventListener('pointerup', this.onPointerUp);
-    canvas.addEventListener('pointercancel', this.onPointerUp);
-    canvas.addEventListener('pointerleave', this.onPointerUp);
-    window.addEventListener('resize', this.onResize);
+    const accent = this.options.accentColor ?? DEFAULT_ACCENT_HEX;
+    const colorRules = this.options.colorRules ?? [createEgyptColorRule(accent)];
 
-    const dpr = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
-    const width = (canvas.offsetWidth || 300) * dpr;
-    const height = (canvas.offsetHeight || 300) * dpr;
-
-    const onRender = (state: Record<string, any>) => {
-      if (this.pointerInteracting === null) {
-        this.phi += 0.001;
-      }
-      state.phi = this.phi + this.pointerInteractionMovement / 200;
-    };
-
-    const cobeOptions = {
-      devicePixelRatio: dpr,
-      width,
-      height,
-      phi: 0,
-      theta: 0.3,
-      dark: 1,
-      diffuse: 1.2,
-      scale: 1.2,
-      mapSamples: 16000,
-      mapBrightness: 6,
-      baseColor: [0.3, 0.3, 0.3] as [number, number, number],
-      markerColor: [1, 0.27, 0.13] as [number, number, number],
-      glowColor: [0.15, 0.15, 0.15] as [number, number, number],
-      markers: [],
-      onRender,
-    };
-
-    try {
-      this.globe = createGlobe(canvas, cobeOptions as any);
-    } catch {
-      // Graceful fallback if WebGL is unavailable or fails to initialize
-      this.globe = null;
-    }
-
-    // Drive animation loop for dynamic updates and cobe v2 compatibility
-    const renderState: Record<string, any> = { phi: 0 };
-    const animate = () => {
-      onRender(renderState);
-      if (this.globe && typeof this.globe.update === 'function') {
-        this.globe.update({ phi: renderState.phi });
-      }
-      this.animFrameId = requestAnimationFrame(animate);
-    };
-    this.animFrameId = requestAnimationFrame(animate);
+    this.engine = new DotGlobeEngine({
+      baseColor: this.options.baseColor ?? [0.3, 0.3, 0.3],
+      glowColor: this.options.glowColor ?? [0.15, 0.15, 0.15],
+      colorRules,
+      mapSamples: this.options.mapSamples ?? 16000,
+      scale: this.options.scale ?? 1.2,
+      initialPhi: this.options.initialPhi ?? EGYPT_FOCUS_PHI,
+      theta: this.options.theta ?? 0.3,
+      autoRotateSpeed: this.options.autoRotateSpeed ?? 0.001,
+    });
+    this.engine.mount(stage);
   }
 
   public destroy(): void {
-    if (this.animFrameId !== null) {
-      cancelAnimationFrame(this.animFrameId);
-      this.animFrameId = null;
-    }
-
-    if (this.canvasEl) {
-      this.canvasEl.removeEventListener('pointerdown', this.onPointerDown);
-      this.canvasEl.removeEventListener('pointermove', this.onPointerMove);
-      this.canvasEl.removeEventListener('pointerup', this.onPointerUp);
-      this.canvasEl.removeEventListener('pointercancel', this.onPointerUp);
-      this.canvasEl.removeEventListener('pointerleave', this.onPointerUp);
-      this.canvasEl = null;
-    }
-
-    window.removeEventListener('resize', this.onResize);
-
-    if (this.globe) {
-      try {
-        this.globe.destroy();
-      } catch {
-        // Safe fallback during teardown
-      }
-      this.globe = null;
+    if (this.engine) {
+      this.engine.destroy();
+      this.engine = null;
     }
 
     if (this.rootEl) {
@@ -219,10 +141,6 @@ export class ProfileGlobeComponent {
       }
       this.rootEl = null;
     }
-
-    this.pointerInteracting = null;
-    this.pointerInteractionMovement = 0;
-    this.phi = 0;
   }
 }
 
