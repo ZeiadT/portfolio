@@ -1,8 +1,8 @@
 # 012 - Canvas 2D Text Resolution & Font Normalization
 
-- **Status**: Implemented & Verified (87/87 tests passing, clean production build)
+- **Status**: Superseded by `docs/plans/048-band-svg-drawables.md` (Pure-vector SVG drawables + synchronous `Path2D` rendering)
 - **Created**: 2026-10-29
-- **Last Updated**: 2026-10-29
+- **Last Updated**: 2026-11-20
 - **Tech Stack**: Vanilla TypeScript, Canvas 2D, WebGL 1.0, Tailwind CSS v4
 
 ---
