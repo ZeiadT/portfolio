@@ -1,5 +1,6 @@
 import { gsap } from 'gsap';
 import { NAV_DIMENSIONS, TRANSITION_TIMINGS } from './constants';
+import { createWordmarkHtml } from './wordmark';
 
 export type BarMode = 'landing' | 'nav';
 
@@ -43,8 +44,8 @@ export class NavBarController {
       anchor.setAttribute('data-nav-anchor', 'true');
       anchor.className = 'nav-anchor flex items-center select-none z-50';
       anchor.innerHTML = `
-        <a href="/" data-nav-home="true" class="flex items-center text-white font-bold tracking-wider text-xs sm:text-sm uppercase transition-opacity duration-200 hover:opacity-80">
-          ZEIAD MOHAMMED <span class="text-[0.7em] ml-1 align-super">®</span>
+        <a href="/" data-nav-home="true" class="inline-flex items-center text-white transition-opacity duration-200 hover:opacity-80">
+          ${createWordmarkHtml(false, 'nav')}
         </a>
       `;
       this.container.appendChild(anchor);
