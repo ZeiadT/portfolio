@@ -28,9 +28,11 @@ describe('ElasticBandEngine Lifecycle', () => {
     expect(typeof engine.destroy).toBe('function');
   });
 
-  it('mounts properly and populates wordmark character spans', () => {
+  it('mounts properly and populates SVG wordmark <g class="hero-char"> elements', () => {
     engine.mount(container);
-    const chars = container.querySelectorAll('.hero-char');
+    const svg = container.querySelector('svg[data-drawable="wordmark"]');
+    expect(svg).not.toBeNull();
+    const chars = container.querySelectorAll('g.hero-char');
     expect(chars.length).toBe(14);
   });
 
@@ -67,8 +69,10 @@ describe('ElasticBandEngine Lifecycle', () => {
 
     const track = trackContainer.querySelector<HTMLElement>('#brand-track');
     expect(track).not.toBeNull();
-    // Verify track is populated with units
+    // Verify track is populated with 6 units and SVG drawables
     expect(trackContainer.querySelectorAll('.marquee-unit').length).toBe(6);
+    expect(trackContainer.querySelectorAll('#hero-wordmark svg[data-drawable="wordmark"] g.hero-char').length).toBe(14);
+    expect(trackContainer.querySelectorAll('.track-render-item svg[data-drawable]').length).toBe(36);
 
     // Call replay
     expect(() => trackEngine.replay()).not.toThrow();

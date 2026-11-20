@@ -1,3 +1,4 @@
+import { renderDrawableSvgHtml } from './bandDrawables';
 import { createWordmarkHtml } from './wordmark';
 
 export const MARQUEE_SATELLITES = {
@@ -28,7 +29,7 @@ export function calculateTrackCenterOffset(
 }
 
 /**
- * Generates repetitive marquee track units (Option B content) with zero-jump hero wordmark.
+ * Generates repetitive marquee track units (Option B SVG drawables) with zero-jump hero wordmark.
  */
 export function generateMarqueeTrackHtml(options: MarqueeTrackOptions = {}): string {
   const totalUnits = options.totalUnits ?? 6;
@@ -38,6 +39,7 @@ export function generateMarqueeTrackHtml(options: MarqueeTrackOptions = {}): str
 
   for (let i = 0; i < totalUnits; i++) {
     const isHero = i === heroIndex;
+    const decorative = !isHero;
 
     const wordmarkSection = isHero
       ? `<div id="hero-wordmark-wrapper" data-marquee-lockup="true" class="relative inline-flex items-center justify-center origin-center">
@@ -45,24 +47,49 @@ export function generateMarqueeTrackHtml(options: MarqueeTrackOptions = {}): str
          </div>`
       : `<div data-marquee-lockup="true" class="satellite-item inline-flex items-center justify-center opacity-0">${createWordmarkHtml(false)}</div>`;
 
+    const phrase1Svg = renderDrawableSvgHtml('phrase1', {
+      className: 'h-[17px] md:h-[18px] w-auto block',
+      decorative,
+    });
+    const symbol1Svg = renderDrawableSvgHtml('symbol1', {
+      className: 'h-[10px] w-[10px] block',
+      decorative,
+    });
+    const phrase2Svg = renderDrawableSvgHtml('phrase2', {
+      className: 'h-[17px] md:h-[18px] w-auto block',
+      decorative,
+    });
+    const symbol2Svg = renderDrawableSvgHtml('symbol2', {
+      className: 'h-[8px] w-[8px] block',
+      decorative,
+    });
+    const actionSvg = renderDrawableSvgHtml('action', {
+      className: 'h-[17px] md:h-[18px] w-auto block',
+      decorative,
+    });
+
     unitsHtml += `
       <div data-unit-index="${i}" class="marquee-unit flex items-center shrink-0" style="gap: clamp(2rem, 1.5rem + 1.5vw, 3.125rem); padding-right: clamp(2rem, 1.5rem + 1.5vw, 3.125rem);">
         ${wordmarkSection}
 
-        <div class="track-render-item satellite-item flex items-center text-[12px] md:text-[13px] font-semibold tracking-[0.05em] uppercase text-[#0d0d0d] whitespace-nowrap opacity-0">
-          ${MARQUEE_SATELLITES.phrase1}
+        <div class="track-render-item satellite-item flex items-center text-[#0d0d0d] opacity-0">
+          ${phrase1Svg}
         </div>
 
-        <span class="track-render-item satellite-item text-[#0d0d0d] opacity-0 text-[10px] select-none">${MARQUEE_SATELLITES.symbol1}</span>
+        <span class="track-render-item satellite-item flex items-center text-[#0d0d0d] opacity-0 select-none">
+          ${symbol1Svg}
+        </span>
 
-        <div class="track-render-item satellite-item flex items-center text-[12px] md:text-[13px] font-semibold tracking-[0.05em] uppercase text-[#0d0d0d] whitespace-nowrap opacity-0">
-          ${MARQUEE_SATELLITES.phrase2}
+        <div class="track-render-item satellite-item flex items-center text-[#0d0d0d] opacity-0">
+          ${phrase2Svg}
         </div>
 
-        <span class="track-render-item satellite-item text-[#0d0d0d] opacity-0 text-[10px] select-none">${MARQUEE_SATELLITES.symbol2}</span>
+        <span class="track-render-item satellite-item flex items-center text-[#0d0d0d] opacity-0 select-none">
+          ${symbol2Svg}
+        </span>
 
-        <div class="track-render-item satellite-item flex items-center text-[12px] md:text-[13px] font-bold tracking-[0.05em] uppercase text-[#0d0d0d] whitespace-nowrap underline underline-offset-4 cursor-pointer hover:opacity-75 opacity-0">
-          ${MARQUEE_SATELLITES.action}
+        <div class="track-render-item satellite-item flex items-center text-[#0d0d0d] cursor-pointer hover:opacity-75 opacity-0">
+          ${actionSvg}
         </div>
       </div>
     `.trim();
