@@ -8,6 +8,8 @@ export interface CarouselGestureControllerOptions {
   onIndexChange: (index: number, snap: boolean) => void;
   onCardDoubleClick?: (index: number) => void;
   onHoverTilt?: (tiltX: number, tiltY: number) => void;
+  onHoverStart?: (clientX: number, clientY: number) => void;
+  onHoverEnd?: () => void;
   getCurrentIndex?: () => number;
   wheelThrottleMs?: number;
 }
@@ -77,6 +79,7 @@ export class CarouselGestureController {
   }
 
   private bindEvents(): void {
+    this.container.addEventListener('pointerenter', this.handlePointerEnter);
     this.container.addEventListener('pointerdown', this.handlePointerDown);
     this.container.addEventListener('pointermove', this.handlePointerMove);
     this.container.addEventListener('pointerup', this.handlePointerUp);
@@ -87,6 +90,7 @@ export class CarouselGestureController {
   }
 
   private unbindEvents(): void {
+    this.container.removeEventListener('pointerenter', this.handlePointerEnter);
     this.container.removeEventListener('pointerdown', this.handlePointerDown);
     this.container.removeEventListener('pointermove', this.handlePointerMove);
     this.container.removeEventListener('pointerup', this.handlePointerUp);
@@ -99,6 +103,21 @@ export class CarouselGestureController {
   private now(): number {
     return typeof performance !== 'undefined' ? performance.now() : Date.now();
   }
+
+  /**
+   * Notifies hover start only for non-touch pointers so mobile taps/swipes
+   * do not trap desktop hover state.
+   */
+  private notifyHoverStart(event: PointerEvent): void {
+    if (event.pointerType !== 'touch') {
+      this.options.onHoverStart?.(event.clientX, event.clientY);
+    }
+  }
+
+  private handlePointerEnter = (event: PointerEvent): void => {
+    if (this.isDestroyed) return;
+    this.notifyHoverStart(event);
+  };
 
   private handlePointerDown = (event: PointerEvent): void => {
     if (this.isDestroyed) return;
@@ -133,6 +152,7 @@ export class CarouselGestureController {
     if (this.isDestroyed) return;
 
     this.updateHoverTilt(event);
+    this.notifyHoverStart(event);
 
     if (!this.isDraggingInternal) return;
 
@@ -170,9 +190,12 @@ export class CarouselGestureController {
     }
   };
 
-  private handlePointerLeave = (): void => {
+  private handlePointerLeave = (event: PointerEvent): void => {
     if (this.isDestroyed) return;
     this.options.onHoverTilt?.(0, 0);
+    if (event.pointerType !== 'touch') {
+      this.options.onHoverEnd?.();
+    }
   };
 
   private updateHoverTilt(event: PointerEvent): void {
