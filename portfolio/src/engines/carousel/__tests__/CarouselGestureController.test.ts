@@ -254,6 +254,151 @@ describe('CarouselGestureController', () => {
     });
   });
 
+  describe('Hover Lifecycle Callbacks & Touch Filtering', () => {
+    it('invokes onHoverStart with coordinates on non-touch pointerenter and pointermove', () => {
+      const onHoverStart = vi.fn();
+      const controller = new CarouselGestureController({
+        container,
+        totalProjects: 6,
+        onScrollDelta: vi.fn(),
+        onIndexChange: vi.fn(),
+        onHoverStart,
+      });
+
+      container.dispatchEvent(
+        new PointerEvent('pointerenter', { clientX: 250, clientY: 180, pointerType: 'mouse' })
+      );
+      expect(onHoverStart).toHaveBeenCalledTimes(1);
+      expect(onHoverStart).toHaveBeenLastCalledWith(250, 180);
+
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 420, clientY: 310, pointerType: 'pen' })
+      );
+      expect(onHoverStart).toHaveBeenCalledTimes(2);
+      expect(onHoverStart).toHaveBeenLastCalledWith(420, 310);
+
+      // Default PointerEvent in happy-dom has pointerType === "" (!== 'touch')
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 500, clientY: 200 })
+      );
+      expect(onHoverStart).toHaveBeenCalledTimes(3);
+      expect(onHoverStart).toHaveBeenLastCalledWith(500, 200);
+
+      controller.destroy();
+    });
+
+    it('invokes onHoverEnd on non-touch pointerleave while resetting tilt', () => {
+      const onHoverTilt = vi.fn();
+      const onHoverEnd = vi.fn();
+      const controller = new CarouselGestureController({
+        container,
+        totalProjects: 6,
+        onScrollDelta: vi.fn(),
+        onIndexChange: vi.fn(),
+        onHoverTilt,
+        onHoverEnd,
+      });
+
+      container.dispatchEvent(
+        new PointerEvent('pointerleave', { pointerType: 'mouse' })
+      );
+      expect(onHoverEnd).toHaveBeenCalledTimes(1);
+      expect(onHoverTilt).toHaveBeenCalledWith(0, 0);
+
+      // Default PointerEvent in happy-dom has pointerType === "" (!== 'touch')
+      container.dispatchEvent(new PointerEvent('pointerleave'));
+      expect(onHoverEnd).toHaveBeenCalledTimes(2);
+
+      controller.destroy();
+    });
+
+    it('excludes touch pointers from onHoverStart and onHoverEnd while preserving touch drag', () => {
+      const onScrollDelta = vi.fn();
+      const onHoverTilt = vi.fn();
+      const onHoverStart = vi.fn();
+      const onHoverEnd = vi.fn();
+      const controller = new CarouselGestureController({
+        container,
+        totalProjects: 6,
+        onScrollDelta,
+        onIndexChange: vi.fn(),
+        onHoverTilt,
+        onHoverStart,
+        onHoverEnd,
+      });
+
+      container.dispatchEvent(
+        new PointerEvent('pointerenter', {
+          clientX: 300,
+          clientY: 200,
+          pointerType: 'touch',
+          pointerId: 1,
+        })
+      );
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          clientX: 500,
+          clientY: 300,
+          pointerType: 'touch',
+          pointerId: 1,
+        })
+      );
+      container.dispatchEvent(
+        new PointerEvent('pointermove', {
+          clientX: 460,
+          clientY: 300,
+          pointerType: 'touch',
+          pointerId: 1,
+        })
+      );
+      container.dispatchEvent(
+        new PointerEvent('pointerup', {
+          clientX: 460,
+          clientY: 300,
+          pointerType: 'touch',
+          pointerId: 1,
+        })
+      );
+      container.dispatchEvent(
+        new PointerEvent('pointerleave', {
+          clientX: 460,
+          clientY: 300,
+          pointerType: 'touch',
+          pointerId: 1,
+        })
+      );
+
+      expect(onHoverStart).not.toHaveBeenCalled();
+      expect(onHoverEnd).not.toHaveBeenCalled();
+      expect(onScrollDelta).toHaveBeenCalledTimes(1);
+      expect(onScrollDelta).toHaveBeenLastCalledWith(-40);
+      expect(onHoverTilt).toHaveBeenLastCalledWith(0, 0);
+
+      controller.destroy();
+    });
+
+    it('handles optional onHoverStart and onHoverEnd callbacks gracefully when omitted', () => {
+      const controller = new CarouselGestureController({
+        container,
+        totalProjects: 6,
+        onScrollDelta: vi.fn(),
+        onIndexChange: vi.fn(),
+      });
+
+      expect(() => {
+        container.dispatchEvent(
+          new PointerEvent('pointerenter', { clientX: 200, clientY: 150, pointerType: 'mouse' })
+        );
+        container.dispatchEvent(
+          new PointerEvent('pointermove', { clientX: 220, clientY: 160, pointerType: 'mouse' })
+        );
+        container.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+      }).not.toThrow();
+
+      controller.destroy();
+    });
+  });
+
   describe('Mouse Wheel Navigation', () => {
     it('advances index on wheel down and rewinds on wheel up with bounds clamping', () => {
       const onIndexChange = vi.fn();
@@ -530,6 +675,8 @@ describe('CarouselGestureController', () => {
       const onScrollDelta = vi.fn();
       const onIndexChange = vi.fn();
       const onHoverTilt = vi.fn();
+      const onHoverStart = vi.fn();
+      const onHoverEnd = vi.fn();
       const onCardDoubleClick = vi.fn();
 
       const controller = new CarouselGestureController({
@@ -538,6 +685,8 @@ describe('CarouselGestureController', () => {
         onScrollDelta,
         onIndexChange,
         onHoverTilt,
+        onHoverStart,
+        onHoverEnd,
         onCardDoubleClick,
       });
 
@@ -545,19 +694,60 @@ describe('CarouselGestureController', () => {
 
       // Firing events after destroy should do nothing
       container.dispatchEvent(
+        new PointerEvent('pointerenter', { clientX: 500, clientY: 300, pointerType: 'mouse' })
+      );
+      container.dispatchEvent(
         new PointerEvent('pointerdown', { clientX: 500, clientY: 300, pointerId: 1 })
       );
       container.dispatchEvent(
-        new PointerEvent('pointermove', { clientX: 450, clientY: 300, pointerId: 1 })
+        new PointerEvent('pointermove', {
+          clientX: 450,
+          clientY: 300,
+          pointerId: 1,
+          pointerType: 'mouse',
+        })
       );
-      container.dispatchEvent(new PointerEvent('pointerleave'));
+      container.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
       container.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 }));
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
 
       expect(onScrollDelta).not.toHaveBeenCalled();
       expect(onIndexChange).not.toHaveBeenCalled();
       expect(onHoverTilt).not.toHaveBeenCalled();
+      expect(onHoverStart).not.toHaveBeenCalled();
+      expect(onHoverEnd).not.toHaveBeenCalled();
       expect(onCardDoubleClick).not.toHaveBeenCalled();
+    });
+
+    it('guards hover callbacks against post-destroy invocation even if DOM listeners remain attached', () => {
+      const onHoverStart = vi.fn();
+      const onHoverEnd = vi.fn();
+      const onHoverTilt = vi.fn();
+      vi.spyOn(container, 'removeEventListener').mockImplementation(() => {});
+
+      const controller = new CarouselGestureController({
+        container,
+        totalProjects: 6,
+        onScrollDelta: vi.fn(),
+        onIndexChange: vi.fn(),
+        onHoverTilt,
+        onHoverStart,
+        onHoverEnd,
+      });
+
+      controller.destroy();
+
+      container.dispatchEvent(
+        new PointerEvent('pointerenter', { clientX: 300, clientY: 200, pointerType: 'mouse' })
+      );
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 320, clientY: 210, pointerType: 'mouse' })
+      );
+      container.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+
+      expect(onHoverStart).not.toHaveBeenCalled();
+      expect(onHoverEnd).not.toHaveBeenCalled();
+      expect(onHoverTilt).not.toHaveBeenCalled();
     });
 
     it('calling destroy multiple times is safe and idempotent', () => {
@@ -590,13 +780,22 @@ describe('CarouselGestureController', () => {
       const containerAddCount = containerAddSpy.mock.calls.length;
       const windowAddCount = windowAddSpy.mock.calls.length;
 
-      expect(containerAddCount).toBe(6);
+      expect(containerAddCount).toBe(7);
       expect(windowAddCount).toBe(1);
+
+      const addedContainerPairs = containerAddSpy.mock.calls.map(([type, fn]) => [type, fn]);
+      expect(addedContainerPairs.map(([type]) => type)).toContain('pointerenter');
 
       controller.destroy();
 
       expect(containerRemoveSpy).toHaveBeenCalledTimes(containerAddCount);
       expect(windowRemoveSpy).toHaveBeenCalledTimes(windowAddCount);
+
+      const removedContainerPairs = containerRemoveSpy.mock.calls.map(([type, fn]) => [type, fn]);
+      expect(removedContainerPairs).toEqual(addedContainerPairs);
+      expect(windowRemoveSpy.mock.calls[0]?.slice(0, 2)).toEqual(
+        windowAddSpy.mock.calls[0]?.slice(0, 2)
+      );
     });
   });
 
