@@ -762,5 +762,35 @@ describe('Task 6: Complete 3D WebGL Carousel Engine (CarouselGLEngine)', () => {
       expect(engine.getIsHovered()).toBe(false);
       expect(engine.getAutoScrollActive()).toBe(false);
     });
+
+    it('drags smoothly from current rendered scrollX when interrupting an in-flight hoverTween without jumping to its target', () => {
+      engine = new CarouselGLEngine(PROJECTS, { autoScroll: true });
+      engine.mount(container);
+
+      // Start hoverTween on right-clipped edge card (index 1)
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 1150, clientY: 400, pointerType: 'mouse' })
+      );
+
+      // Advance only partially through the 0.45s hoverTween (e.g. ~0.05s)
+      gsap.globalTimeline.time(gsap.globalTimeline.time() + 0.05);
+      engine.renderFrame(0.016);
+      const midTweenX = engine.getTrack()!.position.x;
+
+      // Immediately grab and drag by 10px (+0.12 world units): must move from midTweenX, not teleport to tween end
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 1150, clientY: 400, button: 0, pointerType: 'mouse' })
+      );
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 1160, clientY: 400, pointerType: 'mouse' })
+      );
+
+      const afterDragX = engine.getTrack()!.position.x;
+      expect(afterDragX).toBeCloseTo(midTweenX + 10 * CarouselGLEngine.DRAG_SENSITIVITY, 3);
+
+      container.dispatchEvent(
+        new PointerEvent('pointerup', { clientX: 1160, clientY: 400, pointerType: 'mouse' })
+      );
+    });
   });
 });

@@ -449,13 +449,19 @@ export class CarouselGLEngine implements Engine {
   private handleScrollDelta = (delta: number): void => {
     if (this.isDestroyed || !this.track) return;
 
+    let killedTween = false;
     if (this.snapTween) {
       this.snapTween.kill();
       this.snapTween = null;
+      killedTween = true;
     }
     if (this.hoverTween) {
       this.hoverTween.kill();
       this.hoverTween = null;
+      killedTween = true;
+    }
+    if (killedTween) {
+      this.targetScrollX = this.scrollX;
     }
     this.isHoverSettling = false;
     this.lastHoverAdjustedKey = null;
