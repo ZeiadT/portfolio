@@ -45,6 +45,8 @@ export interface CarouselGLEngineOptions {
   onProjectSelect?: (project: Project, index: number) => void;
   onIndexChange?: (index: number) => void;
   audioEnabled?: boolean;
+  autoScroll?: boolean;
+  autoScrollSpeed?: number;
 }
 
 /**
@@ -69,10 +71,11 @@ export class CarouselGLEngine implements Engine {
   // Physical & Camera Dimensions
   public static readonly CAM_FOV = 50;
   public static readonly CAM_Z = 8.0;
-  public static readonly TILE_HEIGHT = 2.25;
-  public static readonly TILE_WIDTH = 2.25 * (16 / 9); // 4.0
-  public static readonly TILE_GAP = 0.1;
-  public static readonly TILE_UNIT = CarouselGLEngine.TILE_WIDTH + CarouselGLEngine.TILE_GAP; // 4.1
+  public static readonly TILE_HEIGHT = 4.6;
+  public static readonly TILE_WIDTH = CarouselGLEngine.TILE_HEIGHT * (16 / 9);
+  public static readonly TILE_GAP = 0.25;
+  public static readonly TILE_UNIT = CarouselGLEngine.TILE_WIDTH + CarouselGLEngine.TILE_GAP;
+  public static readonly AUTO_SCROLL_SPEED = 0.55;
   public static readonly SPRING_DAMPING = 0.92;
   public static readonly DRAG_SENSITIVITY = 0.012;
   public static readonly SNAP_EASE = 'power3.out';
@@ -101,10 +104,24 @@ export class CarouselGLEngine implements Engine {
   private lastFrameTime = 0;
   private isDestroyed = false;
   private snapTween: gsap.core.Tween | null = null;
+  private hoverTween: gsap.core.Tween | null = null;
+
+  private autoScrollEnabled: boolean;
+  private autoScrollSpeed: number;
+  private prefersReducedMotion = false;
+  private reducedMotionQuery: MediaQueryList | null = null;
+  private isHovered = false;
+  private isHoverSettling = false;
+  private hoveredTile: CarouselTile | null = null;
+  private lastHoverAdjustedKey: string | null = null;
+  private settledPointerPos: { x: number; y: number } | null = null;
+  private projectGrays: number[] = [];
 
   constructor(projects: Project[], options?: CarouselGLEngineOptions) {
     this.projects = projects;
     this.options = options ?? {};
+    this.autoScrollEnabled = options?.autoScroll ?? true;
+    this.autoScrollSpeed = options?.autoScrollSpeed ?? CarouselGLEngine.AUTO_SCROLL_SPEED;
   }
 
   /**
@@ -148,17 +165,26 @@ export class CarouselGLEngine implements Engine {
         this.triggerShockwave();
       },
       onHoverTilt: (tiltX, tiltY) => {
-        if (this.track) {
-          this.track.rotation.y = THREE.MathUtils.degToRad(tiltX * 0.3);
-          this.track.rotation.x = THREE.MathUtils.degToRad(-tiltY * 0.3);
+        const rotY = THREE.MathUtils.degToRad(tiltX * 0.3);
+        const rotX = THREE.MathUtils.degToRad(-tiltY * 0.3);
+        for (let i = 0; i < this.tiles.length; i++) {
+          this.tiles[i].mesh.rotation.y = rotY;
+          this.tiles[i].mesh.rotation.x = rotX;
         }
       },
+      onHoverStart: this.handleHoverStart,
+      onHoverEnd: this.handleHoverEnd,
       getCurrentIndex: () => this.selectedIndex,
     });
 
-    // 5. Event Listeners
+    // 5. Event Listeners & Reduced Motion Preference
     if (typeof window !== 'undefined') {
       window.addEventListener('resize', this.resize);
+      if (typeof window.matchMedia === 'function') {
+        this.reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+        this.prefersReducedMotion = Boolean(this.reducedMotionQuery?.matches);
+        this.reducedMotionQuery?.addEventListener?.('change', this.handleReducedMotionChange);
+      }
     }
     this.container.addEventListener('click', this.handleClick);
 
@@ -228,6 +254,7 @@ export class CarouselGLEngine implements Engine {
 
     const count = this.projects.length;
     this.tiles = [];
+    this.projectGrays = this.projects.map((_, index) => (index === 0 ? 0.0 : 1.0));
 
     // 3 replicas (-1, 0, 1) for infinite curved track feel
     for (let rep = -1; rep <= 1; rep++) {
@@ -243,7 +270,7 @@ export class CarouselGLEngine implements Engine {
         const geometry = new THREE.PlaneGeometry(
           CarouselGLEngine.TILE_WIDTH,
           CarouselGLEngine.TILE_HEIGHT,
-          16,
+          24,
           16
         );
         const mesh = new THREE.Mesh(geometry, material);
@@ -269,6 +296,156 @@ export class CarouselGLEngine implements Engine {
     this.track.updateMatrixWorld(true);
   }
 
+  private handleReducedMotionChange = (event: MediaQueryListEvent): void => {
+    this.prefersReducedMotion = Boolean(event.matches);
+  };
+
+  private getPointerNDC(clientX: number, clientY: number): THREE.Vector2 | null {
+    if (!this.container) return null;
+    const rect = this.container.getBoundingClientRect();
+    const width = rect.width || this.container.clientWidth || 1;
+    const height = rect.height || this.container.clientHeight || 1;
+    const localX = clientX - (rect.left || 0);
+    const localY = clientY - (rect.top || 0);
+    return new THREE.Vector2((localX / width) * 2 - 1, -(localY / height) * 2 + 1);
+  }
+
+  private applyWrappedScroll(nextScrollX: number): void {
+    const wrapped = CarouselKinematics.wrapScroll(
+      nextScrollX,
+      this.projects.length,
+      CarouselGLEngine.TILE_UNIT
+    );
+    const shift = wrapped - nextScrollX;
+    this.scrollX = wrapped;
+    this.targetScrollX += shift;
+    this.lastScrollX += shift;
+  }
+
+  private getNearestTileToCenter(): CarouselTile | null {
+    let best: CarouselTile | null = null;
+    let bestDist = Infinity;
+
+    for (let i = 0; i < this.tiles.length; i++) {
+      const tile = this.tiles[i];
+      const dist = Math.abs(tile.mesh.position.x + this.scrollX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = tile;
+      }
+    }
+
+    return best;
+  }
+
+  private raycastTile(clientX: number, clientY: number): CarouselTile | null {
+    if (!this.camera || !this.track || this.tiles.length === 0) return null;
+    const mouse = this.getPointerNDC(clientX, clientY);
+    if (!mouse) return null;
+
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(mouse, this.camera);
+    this.track.updateMatrixWorld(true);
+
+    const meshes = this.tiles.map((t) => t.mesh);
+    const hits = raycaster.intersectObjects(meshes);
+    if (hits.length === 0) return null;
+
+    const hitMesh = hits[0].object;
+    return this.tiles.find((t) => t.mesh === hitMesh) ?? null;
+  }
+
+  private handleHoverStart = (clientX: number, clientY: number): void => {
+    if (this.isDestroyed) return;
+    this.isHovered = true;
+
+    if (
+      this.gestureController?.isDragging ||
+      this.snapTween !== null ||
+      this.isHoverSettling
+    ) {
+      return;
+    }
+
+    if (
+      this.settledPointerPos &&
+      Math.hypot(clientX - this.settledPointerPos.x, clientY - this.settledPointerPos.y) < 4
+    ) {
+      return;
+    }
+
+    const hitTile = this.raycastTile(clientX, clientY);
+    this.hoveredTile = hitTile;
+    const targetTile = hitTile ?? this.getNearestTileToCenter();
+    if (!targetTile) return;
+
+    const tileKey = `${targetTile.rep}:${targetTile.index}`;
+    if (tileKey === this.lastHoverAdjustedKey) {
+      return;
+    }
+
+    const safeMargin = Math.min(0.45, Math.max(0.15, this.viewportWidth * 0.025));
+    const adjustDelta = CarouselKinematics.computeSafeVisibilityDelta(
+      targetTile.mesh.position.x + this.scrollX,
+      CarouselGLEngine.TILE_WIDTH,
+      this.viewportWidth,
+      safeMargin
+    );
+
+    this.lastHoverAdjustedKey = tileKey;
+
+    if (Math.abs(adjustDelta) <= 0.01) {
+      this.settledPointerPos = null;
+      return;
+    }
+
+    if (this.hoverTween) {
+      this.hoverTween.kill();
+      this.hoverTween = null;
+    }
+
+    this.isHoverSettling = true;
+    this.settledPointerPos = { x: clientX, y: clientY };
+    this.targetScrollX = this.scrollX + adjustDelta;
+
+    const proxy = { x: 0 };
+    let prevOffset = 0;
+
+    this.hoverTween = gsap.to(proxy, {
+      x: adjustDelta,
+      duration: 0.45,
+      ease: CarouselGLEngine.SNAP_EASE,
+      onUpdate: () => {
+        const step = proxy.x - prevOffset;
+        prevOffset = proxy.x;
+        this.applyWrappedScroll(this.scrollX + step);
+        if (this.track) {
+          this.track.position.x = this.scrollX;
+        }
+      },
+      onComplete: () => {
+        this.hoverTween = null;
+        this.isHoverSettling = false;
+        this.targetScrollX = this.scrollX;
+      },
+    });
+  };
+
+  private handleHoverEnd = (): void => {
+    if (this.isDestroyed) return;
+    this.isHovered = false;
+    this.hoveredTile = null;
+    this.lastHoverAdjustedKey = null;
+    this.settledPointerPos = null;
+    this.isHoverSettling = false;
+
+    if (this.hoverTween) {
+      this.hoverTween.kill();
+      this.hoverTween = null;
+    }
+    this.targetScrollX = this.scrollX;
+  };
+
   private handleScrollDelta = (delta: number): void => {
     if (this.isDestroyed || !this.track) return;
 
@@ -276,16 +453,20 @@ export class CarouselGLEngine implements Engine {
       this.snapTween.kill();
       this.snapTween = null;
     }
+    if (this.hoverTween) {
+      this.hoverTween.kill();
+      this.hoverTween = null;
+    }
+    this.isHoverSettling = false;
+    this.lastHoverAdjustedKey = null;
+    this.settledPointerPos = null;
 
-    this.targetScrollX = CarouselKinematics.clampScroll(
-      this.targetScrollX + delta * CarouselGLEngine.DRAG_SENSITIVITY,
-      this.projects.length,
-      CarouselGLEngine.TILE_UNIT
-    );
-    this.scrollX = this.targetScrollX;
+    const nextTarget = this.targetScrollX + delta * CarouselGLEngine.DRAG_SENSITIVITY;
+    this.targetScrollX = nextTarget;
+    this.applyWrappedScroll(nextTarget);
     this.track.position.x = this.scrollX;
 
-    const liveIndex = CarouselKinematics.indexFromScroll(
+    const liveIndex = CarouselKinematics.wrappedIndexFromScroll(
       this.scrollX,
       this.projects.length,
       CarouselGLEngine.TILE_UNIT
@@ -300,37 +481,13 @@ export class CarouselGLEngine implements Engine {
   };
 
   private handleClick = (event: MouseEvent): void => {
-    if (!this.container || !this.camera || !this.scene || this.tiles.length === 0) return;
+    if (this.isDestroyed || !this.container || !this.scene) return;
     if (this.gestureController?.isDragging) return;
 
-    const rect = this.container.getBoundingClientRect();
-    const width = rect.width || this.container.clientWidth || 1;
-    const height = rect.height || this.container.clientHeight || 1;
-    const clientX = event.clientX - (rect.left || 0);
-    const clientY = event.clientY - (rect.top || 0);
-
-    const mouse = new THREE.Vector2(
-      (clientX / width) * 2 - 1,
-      -(clientY / height) * 2 + 1
-    );
-
-    const raycaster = new THREE.Raycaster();
-    raycaster.setFromCamera(mouse, this.camera);
-
-    if (this.track) {
-      this.track.updateMatrixWorld(true);
-    }
-
-    const meshes = this.tiles.map((t) => t.mesh);
-    const hits = raycaster.intersectObjects(meshes);
-
-    if (hits.length > 0) {
-      const hitMesh = hits[0].object as THREE.Mesh;
-      const logicalIndex = hitMesh.userData?.logicalIndex;
-      if (typeof logicalIndex === 'number' && logicalIndex >= 0 && logicalIndex < this.projects.length) {
-        this.setSelectedIndex(logicalIndex, false);
-        this.options.onProjectSelect?.(this.projects[logicalIndex], logicalIndex);
-      }
+    const hitTile = this.raycastTile(event.clientX, event.clientY);
+    if (hitTile && hitTile.index >= 0 && hitTile.index < this.projects.length) {
+      this.setSelectedIndex(hitTile.index, false);
+      this.options.onProjectSelect?.(this.projects[hitTile.index], hitTile.index);
     }
   };
 
@@ -339,10 +496,10 @@ export class CarouselGLEngine implements Engine {
     this.animId = requestAnimationFrame(this.animate);
 
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    const dt = Math.min(0.1, (now - this.lastFrameTime) / 1000);
+    const dt = Math.min(0.1, Math.max(0, (now - this.lastFrameTime) / 1000));
     this.lastFrameTime = now;
 
-    this.renderFrame(dt > 0 ? dt : 0.016);
+    this.renderFrame(dt);
   };
 
   /**
@@ -352,20 +509,22 @@ export class CarouselGLEngine implements Engine {
     if (this.isDestroyed || !this.track) return;
 
     const isDragging = this.gestureController?.isDragging ?? false;
+    const isAutoScrolling = this.getAutoScrollActive();
 
-    if (this.snapTween) {
+    if (this.snapTween || this.hoverTween) {
       // Advance GSAP ticker if in a headless/manual frame environment
       gsap.ticker.tick();
-    } else if (!isDragging) {
+    } else if (isAutoScrolling) {
+      if (deltaTime > 0) {
+        this.targetScrollX -= this.autoScrollSpeed * deltaTime;
+        this.applyWrappedScroll(this.targetScrollX);
+      }
+    } else if (!isDragging && Math.abs(this.targetScrollX - this.scrollX) > 0) {
       // Smooth interpolation to target scroll coordinate
-      this.scrollX += (this.targetScrollX - this.scrollX) * 0.15;
+      const nextScroll = this.scrollX + (this.targetScrollX - this.scrollX) * 0.15;
+      this.applyWrappedScroll(nextScroll);
     }
 
-    this.scrollX = CarouselKinematics.clampScroll(
-      this.scrollX,
-      this.projects.length,
-      CarouselGLEngine.TILE_UNIT
-    );
     this.track.position.x = this.scrollX;
 
     // Kinematic velocity and warp deformation
@@ -384,9 +543,9 @@ export class CarouselGLEngine implements Engine {
     // Update tile uniforms and desaturation focus
     this.updateTileFocus(false);
 
-    // If settled on a new index while drifting
+    // If settled on a new index while drifting or auto-scrolling
     if (!isDragging) {
-      const settledIndex = CarouselKinematics.indexFromScroll(
+      const settledIndex = CarouselKinematics.wrappedIndexFromScroll(
         this.scrollX,
         this.projects.length,
         CarouselGLEngine.TILE_UNIT
@@ -394,7 +553,9 @@ export class CarouselGLEngine implements Engine {
       if (settledIndex !== this.selectedIndex) {
         this.selectedIndex = settledIndex;
         this.gestureController?.setCurrentIndex(settledIndex);
-        this.audioSynth?.triggerIndexCrossing(settledIndex);
+        if (!isAutoScrolling) {
+          this.audioSynth?.triggerIndexCrossing(settledIndex);
+        }
         this.options.onIndexChange?.(settledIndex);
       }
     }
@@ -409,28 +570,73 @@ export class CarouselGLEngine implements Engine {
   }
 
   private updateTileFocus(immediate: boolean): void {
-    this.tiles.forEach((tile) => {
-      const worldX = tile.mesh.position.x + this.scrollX;
-      tile.material.uniforms.uWarpIntensity.value = this.warpIntensity;
+    const count = this.projects.length;
+    if (count === 0) return;
 
-      // Receding cards desaturate proportional to distance from center (rep === 0 at worldX === 0)
-      const distFromCenter = tile.rep === 0 ? Math.abs(worldX) / CarouselGLEngine.TILE_UNIT : 1.0;
-      const targetGray = Math.min(1.0, Math.max(0.0, distFromCenter));
+    if (this.projectGrays.length !== count) {
+      this.projectGrays = new Array<number>(count).fill(1.0);
+    }
+
+    const minDistByProject = new Array<number>(count).fill(Infinity);
+    const nearestTileByProject = new Array<CarouselTile | null>(count).fill(null);
+
+    for (let i = 0; i < this.tiles.length; i++) {
+      const tile = this.tiles[i];
+      const absWorldX = Math.abs(tile.mesh.position.x + this.scrollX);
+      if (absWorldX < minDistByProject[tile.index]) {
+        minDistByProject[tile.index] = absWorldX;
+        nearestTileByProject[tile.index] = tile;
+      }
+    }
+
+    for (let idx = 0; idx < count; idx++) {
+      const isHoveredProject = this.hoveredTile?.index === idx;
+      const targetGray = isHoveredProject
+        ? 0.0
+        : Math.min(1.0, Math.max(0.0, minDistByProject[idx] / CarouselGLEngine.TILE_UNIT));
 
       if (immediate) {
-        tile.material.uniforms.uGray.value = targetGray;
+        this.projectGrays[idx] = targetGray;
       } else {
-        const curGray = tile.material.uniforms.uGray.value;
-        tile.material.uniforms.uGray.value += (targetGray - curGray) * 0.15;
+        this.projectGrays[idx] += (targetGray - this.projectGrays[idx]) * 0.15;
       }
-    });
+    }
+
+    for (let i = 0; i < this.tiles.length; i++) {
+      const tile = this.tiles[i];
+      tile.material.uniforms.uWarpIntensity.value = this.warpIntensity;
+
+      if (nearestTileByProject[tile.index] === tile) {
+        tile.material.uniforms.uGray.value = this.projectGrays[tile.index];
+      } else {
+        const absWorldX = Math.abs(tile.mesh.position.x + this.scrollX);
+        tile.material.uniforms.uGray.value = Math.min(
+          1.0,
+          Math.max(0.0, absWorldX / CarouselGLEngine.TILE_UNIT)
+        );
+      }
+    }
   }
 
   private updateViewportWidth(width: number, height: number): void {
     const safeHeight = Math.max(1, height);
     const aspect = width / safeHeight;
-    const vHeight = 2 * Math.tan((CarouselGLEngine.CAM_FOV * Math.PI) / 360) * CarouselGLEngine.CAM_Z;
-    this.viewportWidth = vHeight * aspect;
+    const effectiveCamZ = CarouselKinematics.calculateEffectiveCamZ(
+      CarouselGLEngine.CAM_Z,
+      CarouselGLEngine.CAM_FOV,
+      aspect,
+      CarouselGLEngine.TILE_WIDTH * 1.08
+    );
+
+    if (this.camera) {
+      this.camera.aspect = aspect;
+      this.camera.position.z = effectiveCamZ;
+      this.camera.updateProjectionMatrix();
+      this.camera.updateMatrixWorld(true);
+    }
+
+    this.viewportWidth =
+      2 * Math.tan((CarouselGLEngine.CAM_FOV * Math.PI) / 360) * effectiveCamZ * aspect;
   }
 
   /**
@@ -442,11 +648,7 @@ export class CarouselGLEngine implements Engine {
     const width = this.container.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 1200);
     const height = this.container.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : 800);
 
-    this.camera.aspect = width / Math.max(height, 1);
-    this.camera.updateProjectionMatrix();
-
     this.renderer.setSize(width, height);
-
     this.updateViewportWidth(width, height);
 
     this.tiles.forEach((tile) => {
@@ -462,10 +664,19 @@ export class CarouselGLEngine implements Engine {
    */
   public setSelectedIndex(index: number, immediate: boolean = false): void {
     if (this.projects.length === 0) return;
+
+    if (this.hoverTween) {
+      this.hoverTween.kill();
+      this.hoverTween = null;
+    }
+    this.isHoverSettling = false;
+    this.lastHoverAdjustedKey = null;
+    this.settledPointerPos = null;
+
     const clamped = Math.max(0, Math.min(this.projects.length - 1, Math.floor(index)));
     const previousIndex = this.selectedIndex;
     this.selectedIndex = clamped;
-    this.targetScrollX = CarouselKinematics.scrollForIndex(
+    const desiredScrollX = CarouselKinematics.scrollForIndex(
       clamped,
       this.projects.length,
       CarouselGLEngine.TILE_UNIT
@@ -488,7 +699,8 @@ export class CarouselGLEngine implements Engine {
         this.snapTween.kill();
         this.snapTween = null;
       }
-      this.scrollX = this.targetScrollX;
+      this.targetScrollX = desiredScrollX;
+      this.applyWrappedScroll(desiredScrollX);
       this.lastScrollX = this.scrollX;
       if (this.track) {
         this.track.position.x = this.scrollX;
@@ -498,17 +710,33 @@ export class CarouselGLEngine implements Engine {
       if (this.snapTween) {
         this.snapTween.kill();
       }
-      this.snapTween = gsap.to(this, {
-        scrollX: this.targetScrollX,
+      const span = this.projects.length * CarouselGLEngine.TILE_UNIT;
+      const startScroll = this.scrollX;
+      const shortestDelta = CarouselKinematics.shortestWrappedDelta(
+        startScroll,
+        desiredScrollX,
+        span
+      );
+      this.targetScrollX = startScroll + shortestDelta;
+
+      const proxy = { x: startScroll };
+      let prevProxyX = startScroll;
+
+      this.snapTween = gsap.to(proxy, {
+        x: startScroll + shortestDelta,
         duration: 0.8,
         ease: CarouselGLEngine.SNAP_EASE,
         onUpdate: () => {
+          const step = proxy.x - prevProxyX;
+          prevProxyX = proxy.x;
+          this.applyWrappedScroll(this.scrollX + step);
           if (this.track) {
             this.track.position.x = this.scrollX;
           }
         },
         onComplete: () => {
           this.snapTween = null;
+          this.targetScrollX = this.scrollX;
         },
       });
     }
@@ -549,7 +777,38 @@ export class CarouselGLEngine implements Engine {
   }
 
   public getCenterTile(): CarouselTile | null {
-    return this.tiles.find((t) => t.rep === 0 && t.index === this.selectedIndex) ?? this.tiles[0] ?? null;
+    let best: CarouselTile | null = null;
+    let bestDist = Infinity;
+
+    for (let i = 0; i < this.tiles.length; i++) {
+      const tile = this.tiles[i];
+      if (tile.index !== this.selectedIndex) continue;
+      const dist = Math.abs(tile.mesh.position.x + this.scrollX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = tile;
+      }
+    }
+
+    return best ?? this.tiles[0] ?? null;
+  }
+
+  public getAutoScrollActive(): boolean {
+    if (this.isDestroyed) return false;
+    const isDragging = this.gestureController?.isDragging ?? false;
+    return (
+      this.autoScrollEnabled &&
+      !this.prefersReducedMotion &&
+      !isDragging &&
+      !this.isHovered &&
+      !this.snapTween &&
+      !this.hoverTween &&
+      this.projects.length > 1
+    );
+  }
+
+  public getIsHovered(): boolean {
+    return this.isHovered;
   }
 
   public getSelectedIndex(): number {
@@ -620,6 +879,22 @@ export class CarouselGLEngine implements Engine {
     if (this.snapTween) {
       this.snapTween.kill();
       this.snapTween = null;
+    }
+
+    if (this.hoverTween) {
+      this.hoverTween.kill();
+      this.hoverTween = null;
+    }
+    this.isHovered = false;
+    this.isHoverSettling = false;
+    this.hoveredTile = null;
+    this.lastHoverAdjustedKey = null;
+    this.settledPointerPos = null;
+    this.projectGrays = [];
+
+    if (this.reducedMotionQuery) {
+      this.reducedMotionQuery?.removeEventListener?.('change', this.handleReducedMotionChange);
+      this.reducedMotionQuery = null;
     }
 
     if (typeof window !== 'undefined') {
