@@ -270,3 +270,14 @@ Enhance the portfolio header and about bento grid by:
 2. **Test Specifications**:
    - In `portfolio/src/data/__tests__/profile.test.ts`:
      - Assert `PROFILE_DATA.resumeUrl` equals `https://drive.google.com/file/d/1TggAkrzcIyOsg6D0HJKYSSG3vCgCL41i/view?usp=sharing`.
+
+---
+
+## 16. Phase 11: Update Google Drive Resume URL
+
+1. **Requirements & Intent**:
+   - Update `PROFILE_DATA.resumeUrl` in `portfolio/src/data/profile.ts` to the updated Google Drive resume link:
+     `https://drive.google.com/file/d/1DwpbwAISr1VtZ7DaOOsSYgNN1O3rBYNc/view?usp=sharing`
+2. **Test Specifications**:
+   - In `portfolio/src/data/__tests__/profile.test.ts`:
+     - Assert `PROFILE_DATA.resumeUrl` equals `https://drive.google.com/file/d/1DwpbwAISr1VtZ7DaOOsSYgNN1O3rBYNc/view?usp=sharing`.
