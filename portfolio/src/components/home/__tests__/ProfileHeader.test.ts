@@ -4,16 +4,6 @@ import { BentoRevealController } from '../BentoRevealController';
 import { CardSummonEngine } from '@/engines/card/CardSummonEngine';
 import type { ProfileData } from '@/domain/types';
 
-// Mock cobe to avoid canvas/WebGL execution during unit testing
-vi.mock('cobe', () => {
-  return {
-    default: vi.fn(() => ({
-      update: vi.fn(),
-      destroy: vi.fn(),
-    })),
-  };
-});
-
 describe('ProfileHeader Component', () => {
   let container: HTMLElement;
   const mockData: ProfileData = {
