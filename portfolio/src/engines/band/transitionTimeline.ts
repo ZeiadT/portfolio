@@ -140,10 +140,12 @@ export function buildBandToNavTimeline(options: BandToNavOptions): gsap.core.Tim
     flyingClone.classList.add('flying-wordmark-clone');
     flyingClone.style.transition = 'none';
 
-    // Strip black color classes from all descendants and set color: inherit
-    flyingClone.querySelectorAll<HTMLElement>('*').forEach((el) => {
+    // Strip black color classes from all descendants (including inline SVGs) and set color: inherit
+    flyingClone.querySelectorAll<HTMLElement | SVGElement>('*').forEach((el) => {
       el.classList.remove('text-[#0d0d0d]');
-      el.style.color = 'inherit';
+      if ('style' in el) {
+        el.style.color = 'inherit';
+      }
     });
 
     document.body.appendChild(flyingClone);

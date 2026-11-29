@@ -16,17 +16,56 @@ describe('Marquee Track Module', () => {
 
     it('places the hero wordmark wrapper at the specified heroIndex', () => {
       const html = generateMarqueeTrackHtml({ totalUnits: 6, heroIndex: 2 });
-      expect(html).toContain('id="hero-wordmark-wrapper"');
-      expect(html).toContain('id="hero-wordmark"');
+      const container = document.createElement('div');
+      container.innerHTML = html;
+
+      const heroUnit = container.querySelector('.marquee-unit[data-unit-index="2"]');
+      expect(heroUnit?.querySelector('#hero-wordmark-wrapper')).not.toBeNull();
+      expect(heroUnit?.querySelector('#hero-wordmark')).not.toBeNull();
+      expect(heroUnit?.querySelectorAll('g.hero-char').length).toBe(14);
+      expect(container.querySelectorAll('#hero-wordmark-wrapper').length).toBe(1);
+      expect(container.querySelectorAll('g.hero-char').length).toBe(14);
+      expect(container.querySelectorAll('g.static-char').length).toBe(5 * 14);
     });
 
-    it('contains all Option B satellite content phrases', () => {
+    it('contains all Option B SVG drawables in order across each unit and accessible text content', () => {
       const html = generateMarqueeTrackHtml({ totalUnits: 6, heroIndex: 2 });
-      expect(html).toContain(MARQUEE_SATELLITES.phrase1); // "Mobile Architecture & Motion"
-      expect(html).toContain(MARQUEE_SATELLITES.symbol1); // "✦"
-      expect(html).toContain(MARQUEE_SATELLITES.phrase2); // "High-Performance Systems"
-      expect(html).toContain(MARQUEE_SATELLITES.symbol2); // "●"
-      expect(html).toContain(MARQUEE_SATELLITES.action);  // "View Engineering Work"
+      const container = document.createElement('div');
+      container.innerHTML = html;
+
+      const text = container.textContent || '';
+      expect(text).toContain(MARQUEE_SATELLITES.phrase1); // "MOBILE ARCHITECTURE & MOTION"
+      expect(text).toContain(MARQUEE_SATELLITES.symbol1); // "✦"
+      expect(text).toContain(MARQUEE_SATELLITES.phrase2); // "HIGH-PERFORMANCE SYSTEMS"
+      expect(text).toContain(MARQUEE_SATELLITES.symbol2); // "●"
+      expect(text).toContain(MARQUEE_SATELLITES.action);  // "VIEW ENGINEERING WORK"
+
+      const units = Array.from(container.querySelectorAll('.marquee-unit'));
+      expect(units.length).toBe(6);
+
+      units.forEach((unit, idx) => {
+        const drawables = Array.from(unit.querySelectorAll('[data-drawable]'));
+        expect(drawables.map((el) => el.getAttribute('data-drawable'))).toEqual([
+          'wordmark',
+          'phrase1',
+          'symbol1',
+          'phrase2',
+          'symbol2',
+          'action',
+        ]);
+
+        if (idx === 2) {
+          drawables.forEach((el) => {
+            expect(el.getAttribute('role')).toBe('img');
+            expect(el.getAttribute('aria-hidden')).toBeNull();
+          });
+        } else {
+          drawables.forEach((el) => {
+            expect(el.getAttribute('aria-hidden')).toBe('true');
+            expect(el.getAttribute('role')).toBeNull();
+          });
+        }
+      });
     });
 
     it('wraps satellite items in .satellite-item class with opacity-0 initial state', () => {
@@ -55,10 +94,11 @@ describe('Marquee Track Module', () => {
         const renderItems = unit.querySelectorAll('.track-render-item');
         expect(renderItems.length).toBe(6);
 
-        // Verify none of the render items are nested inside another render item
+        // Verify none of the render items are nested inside another render item and each wraps an SVG drawable
         renderItems.forEach((item) => {
           const nested = item.querySelectorAll('.track-render-item');
           expect(nested.length).toBe(0);
+          expect(item.querySelectorAll('svg[data-drawable]').length).toBe(1);
         });
       });
     });

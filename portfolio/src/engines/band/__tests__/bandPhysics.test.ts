@@ -1,7 +1,16 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { BandSpringGrid, createPhysicsConfig } from '../bandPhysics';
+import { BAND_DRAWABLES, renderDrawableSvgHtml, type BandDrawableId } from '../bandDrawables';
+
+class MockPath2D {
+  public readonly d: string;
+  constructor(d: string) {
+    this.d = d;
+  }
+}
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   if (typeof document !== 'undefined') {
     document.body.innerHTML = '';
   }
@@ -90,296 +99,367 @@ describe('BandPhysicsEngine WebGL Adapter Lifecycle', () => {
     brandBar.remove();
   });
 
-
-
-  it('extracts and applies the computed DOM font-family to canvas snapshot elements', async () => {
+  it('preserves unrounded fractional CSS barWidth and barHeight while rounding pixel buffers and scaling setTransform', async () => {
     const { BandPhysicsEngine } = await import('../bandPhysics');
     const canvas = document.createElement('canvas');
     const brandBar = document.createElement('div');
-    brandBar.id = 'brand-bar';
-    const track = document.createElement('div');
-    track.id = 'brand-track';
-    const item = document.createElement('div');
-    item.className = 'track-render-item wordmark-label';
-    item.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    item.style.fontSize = '26px';
-    item.style.fontWeight = '900';
-    item.textContent = 'ZEIAD MOHAMMED';
-    track.appendChild(item);
-    brandBar.appendChild(track);
-    brandBar.appendChild(canvas);
     document.body.appendChild(brandBar);
+    brandBar.appendChild(canvas);
+
+    brandBar.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 800.4,
+      height: 56.37,
+      right: 800.4,
+      bottom: 56.37,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
+    });
 
     const engine = new BandPhysicsEngine(canvas, brandBar);
+    engine.updateDimensions();
 
-    let lastFont = '';
+    const expectedTotalHeight = 56.37 + 72; // 128.37
+    expect(canvas.style.width).toBe('800.4px');
+    expect(canvas.style.height).toBe(`${expectedTotalHeight}px`);
+    expect(canvas.style.top).toBe('-36px');
+
+    const offscreen = (engine as unknown as { offscreen: HTMLCanvasElement }).offscreen;
+    expect(Number.isInteger(canvas.width)).toBe(true);
+    expect(Number.isInteger(canvas.height)).toBe(true);
+    expect(Number.isInteger(offscreen.width)).toBe(true);
+    expect(Number.isInteger(offscreen.height)).toBe(true);
+
+    const transforms: Array<[number, number, number, number, number, number]> = [];
+    const fillRects: Array<[number, number, number, number]> = [];
     const mockCtx = {
-      set font(val: string) {
-        lastFont = val;
+      globalAlpha: 1,
+      fillStyle: '',
+      setTransform: (a: number, b: number, c: number, d: number, e: number, f: number) => {
+        transforms.push([a, b, c, d, e, f]);
       },
-      get font() {
-        return lastFont;
-      },
-      setTransform: () => {},
       clearRect: () => {},
-      scale: () => {},
-      fillRect: () => {},
+      fillRect: (x: number, y: number, w: number, h: number) => {
+        fillRects.push([x, y, w, h]);
+      },
       save: () => {},
       restore: () => {},
-      fillText: () => {},
-      measureText: () => ({ width: 150 }),
+      translate: () => {},
+      scale: () => {},
+      fill: () => {},
     };
-
     (engine as unknown as { ctx: unknown }).ctx = mockCtx;
 
     engine.renderFrame();
 
-    expect(lastFont).toContain('Segoe UI');
-    expect(lastFont).toContain('Roboto');
-    // Normalization should map 900 down to 700 to prevent faux-bold stroke dilation
-    expect(lastFont).toContain('700');
-
-    // Test satellite item font resolution
-    item.className = 'track-render-item satellite-item';
-    item.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    item.style.fontWeight = '600';
-    item.textContent = 'Mobile Architecture & Motion';
-    engine.renderFrame();
-
-    expect(lastFont).toContain('Segoe UI');
-    expect(lastFont).toContain('Roboto');
-    expect(lastFont).toContain('600');
+    expect(transforms).toHaveLength(2);
+    expect(transforms[0]).toEqual([1, 0, 0, 1, 0, 0]);
+    expect(transforms[1][0]).toBeCloseTo(offscreen.width / 800.4, 6);
+    expect(transforms[1][3]).toBeCloseTo(offscreen.height / expectedTotalHeight, 6);
+    expect(fillRects[0]).toEqual([0, 36, 800.4, 56.37]);
 
     engine.destroy();
     brandBar.remove();
   });
 
-
-
-  it('renders satellite items and wordmark defensively in uppercase to match DOM styling', async () => {
+  it('renders [data-drawable] SVG elements via Path2D at exact coordinates (zero +1 offset) with exact scale, fillStyle, and globalAlpha', async () => {
+    vi.stubGlobal('Path2D', MockPath2D);
     const { BandPhysicsEngine } = await import('../bandPhysics');
+
     const canvas = document.createElement('canvas');
     const brandBar = document.createElement('div');
     brandBar.id = 'brand-bar';
     const track = document.createElement('div');
     track.id = 'brand-track';
+
     const item = document.createElement('div');
-    item.className = 'track-render-item satellite-item';
-    item.textContent = 'Mixed Case satellite text';
+    item.className = 'track-render-item phrase-item';
+    item.style.opacity = '0.85';
+    item.innerHTML = renderDrawableSvgHtml('phrase1');
+    const svgEl = item.querySelector('svg[data-drawable="phrase1"]')!;
+
     track.appendChild(item);
     brandBar.appendChild(track);
     brandBar.appendChild(canvas);
     document.body.appendChild(brandBar);
 
-    const engine = new BandPhysicsEngine(canvas, brandBar);
-
-    const filledTexts: string[] = [];
-    const mockCtx = {
-      font: '',
-      setTransform: () => {},
-      clearRect: () => {},
-      scale: () => {},
-      fillRect: () => {},
-      save: () => {},
-      restore: () => {},
-      fillText: (text: string) => {
-        filledTexts.push(text);
-      },
-      measureText: () => ({ width: 150 }),
+    const barRect = {
+      left: 100,
+      top: 200,
+      width: 1200,
+      height: 56,
+      right: 1300,
+      bottom: 256,
+      x: 100,
+      y: 200,
+      toJSON: () => {},
     };
-
-    (engine as unknown as { ctx: unknown }).ctx = mockCtx;
-    engine.renderFrame();
-
-    expect(filledTexts).toContain('MIXED CASE SATELLITE TEXT');
-
-    engine.destroy();
-    brandBar.remove();
-  });
-
-
-
-  it('applies baseline optical calibration (+1px) to snapshot y position after rollback', async () => {
-    const { BandPhysicsEngine } = await import('../bandPhysics');
-    const canvas = document.createElement('canvas');
-    const brandBar = document.createElement('div');
-    brandBar.id = 'brand-bar';
-    const track = document.createElement('div');
-    track.id = 'brand-track';
-    const item = document.createElement('div');
-    item.className = 'track-render-item wordmark-label';
-    item.textContent = 'ZEIAD MOHAMMED';
-    track.appendChild(item);
-    brandBar.appendChild(track);
-    brandBar.appendChild(canvas);
-    document.body.appendChild(brandBar);
-
-    const engine = new BandPhysicsEngine(canvas, brandBar);
-
-    let capturedY = 0;
-    const mockCtx = {
-      font: '',
-      setTransform: () => {},
-      clearRect: () => {},
-      scale: () => {},
-      fillRect: () => {},
-      save: () => {},
-      restore: () => {},
-      fillText: (text: string, _x: number, y: number) => {
-        if (text === 'ZEIAD MOHAMMED') {
-          capturedY = y;
-        }
-      },
-      measureText: () => ({ width: 150 }),
+    const svgRect = {
+      left: 150.25,
+      top: 219.5,
+      width: 456.2,
+      height: 36,
+      right: 150.25 + 456.2,
+      bottom: 219.5 + 36,
+      x: 150.25,
+      y: 219.5,
+      toJSON: () => {},
     };
-
-    (engine as unknown as { ctx: unknown }).ctx = mockCtx;
-
-    // Mock getBoundingClientRect
-    const barRect = { left: 0, top: 0, width: 600, height: 55 };
-    const itemRect = { left: 50, top: 14.5, width: 250, height: 26 };
     brandBar.getBoundingClientRect = () => barRect as DOMRect;
-    item.getBoundingClientRect = () => itemRect as DOMRect;
+    svgEl.getBoundingClientRect = () => svgRect as DOMRect;
 
+    const engine = new BandPhysicsEngine(canvas, brandBar);
+
+    const translated: Array<[number, number]> = [];
+    const scaled: Array<[number, number]> = [];
+    const filledPaths: Array<{ path: MockPath2D; fillStyle: string; globalAlpha: number }> = [];
+
+    const mockCtx = {
+      globalAlpha: 1,
+      fillStyle: '',
+      setTransform: () => {},
+      clearRect: () => {},
+      fillRect: () => {},
+      save: () => {},
+      restore: () => {},
+      translate: (x: number, y: number) => translated.push([x, y]),
+      scale: (sx: number, sy: number) => scaled.push([sx, sy]),
+      fill: (p: MockPath2D) => {
+        filledPaths.push({
+          path: p,
+          fillStyle: mockCtx.fillStyle,
+          globalAlpha: mockCtx.globalAlpha,
+        });
+      },
+    };
+
+    (engine as unknown as { ctx: unknown }).ctx = mockCtx;
     engine.renderFrame();
 
-    // Expected y = (itemRect.top - barRect.top) + (itemRect.height / 2) + air (36) + 1 (optical offset)
-    // = 14.5 - 0 + 13 + 36 + 1 = 64.5
-    expect(capturedY).toBeCloseTo(64.5, 2);
+    const def = BAND_DRAWABLES.phrase1;
+    // Exact x = svgRect.left - barRect.left = 150.25 - 100 = 50.25
+    // Exact y = svgRect.top - barRect.top + air(36) = 219.5 - 200 + 36 = 55.5 (zero +1 offset!)
+    expect(translated).toHaveLength(1);
+    expect(translated[0][0]).toBeCloseTo(50.25, 5);
+    expect(translated[0][1]).toBeCloseTo(55.5, 5);
+
+    expect(scaled).toHaveLength(1);
+    expect(scaled[0][0]).toBeCloseTo(svgRect.width / def.width, 5);
+    expect(scaled[0][1]).toBeCloseTo(svgRect.height / def.height, 5);
+
+    expect(filledPaths).toHaveLength(def.paths.length);
+    expect(filledPaths[0].path).toBeInstanceOf(MockPath2D);
+    expect(filledPaths[0].path.d).toBe(def.paths[0]);
+    expect(filledPaths[0].fillStyle).toBe('#0d0d0d');
+    expect(filledPaths[0].globalAlpha).toBeCloseTo(0.85, 5);
 
     engine.destroy();
     brandBar.remove();
   });
 
-
-
-  it('renders individual character spans at their exact DOM coordinates when character spans are present', async () => {
+  it('renders all 6 drawable IDs (wordmark, phrase1, symbol1, phrase2, symbol2, action) cleanly via Path2D', async () => {
+    vi.stubGlobal('Path2D', MockPath2D);
     const { BandPhysicsEngine } = await import('../bandPhysics');
+
     const canvas = document.createElement('canvas');
     const brandBar = document.createElement('div');
     brandBar.id = 'brand-bar';
     const track = document.createElement('div');
     track.id = 'brand-track';
-    const item = document.createElement('div');
-    item.className = 'track-render-item wordmark-label';
 
-    const charZ = document.createElement('span');
-    charZ.className = 'hero-char';
-    charZ.textContent = 'Z';
-    const charE = document.createElement('span');
-    charE.className = 'hero-char';
-    charE.textContent = 'E';
+    const ids: BandDrawableId[] = ['wordmark', 'phrase1', 'symbol1', 'phrase2', 'symbol2', 'action'];
+    ids.forEach((id, index) => {
+      const item = document.createElement('div');
+      item.className = 'track-render-item';
+      item.innerHTML = renderDrawableSvgHtml(id);
+      const svgEl = item.querySelector('svg[data-drawable]')!;
+      const def = BAND_DRAWABLES[id];
+      const left = 20 + index * 150;
+      svgEl.getBoundingClientRect = () =>
+        ({
+          left,
+          top: 15,
+          width: def.width,
+          height: def.height,
+          right: left + def.width,
+          bottom: 15 + def.height,
+          x: left,
+          y: 15,
+          toJSON: () => {},
+        }) as DOMRect;
+      track.appendChild(item);
+    });
 
-    item.appendChild(charZ);
-    item.appendChild(charE);
-    track.appendChild(item);
+    brandBar.appendChild(track);
+    brandBar.appendChild(canvas);
+    document.body.appendChild(brandBar);
+
+    brandBar.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        top: 0,
+        width: 1400,
+        height: 56,
+        right: 1400,
+        bottom: 56,
+        x: 0,
+        y: 0,
+        toJSON: () => {},
+      }) as DOMRect;
+
+    const engine = new BandPhysicsEngine(canvas, brandBar);
+
+    const translated: Array<[number, number]> = [];
+    const scaled: Array<[number, number]> = [];
+    const filledPaths: MockPath2D[] = [];
+
+    const mockCtx = {
+      globalAlpha: 1,
+      fillStyle: '',
+      setTransform: () => {},
+      clearRect: () => {},
+      fillRect: () => {},
+      save: () => {},
+      restore: () => {},
+      translate: (x: number, y: number) => translated.push([x, y]),
+      scale: (sx: number, sy: number) => scaled.push([sx, sy]),
+      fill: (p: MockPath2D) => filledPaths.push(p),
+    };
+
+    (engine as unknown as { ctx: unknown }).ctx = mockCtx;
+    engine.renderFrame();
+
+    expect(translated).toHaveLength(6);
+    expect(scaled).toHaveLength(6);
+    scaled.forEach(([sx, sy]) => {
+      expect(sx).toBeCloseTo(1, 5);
+      expect(sy).toBeCloseTo(1, 5);
+    });
+
+    const expectedPathCount = ids.reduce((sum, id) => sum + BAND_DRAWABLES[id].paths.length, 0);
+    expect(filledPaths).toHaveLength(expectedPathCount);
+
+    engine.destroy();
+    brandBar.remove();
+  });
+
+  it('skips items with opacity <= 0.05, zero-sized rects, unknown data-drawable IDs, or items culled outside [barRect.left - pullX, barRect.right + pullX]', async () => {
+    vi.stubGlobal('Path2D', MockPath2D);
+    const { BandPhysicsEngine } = await import('../bandPhysics');
+
+    const canvas = document.createElement('canvas');
+    const brandBar = document.createElement('div');
+    brandBar.id = 'brand-bar';
+    const track = document.createElement('div');
+    track.id = 'brand-track';
+
+    const barRect = {
+      left: 100,
+      top: 50,
+      width: 800,
+      height: 56,
+      right: 900,
+      bottom: 106,
+      x: 100,
+      y: 50,
+      toJSON: () => {},
+    };
+    brandBar.getBoundingClientRect = () => barRect as DOMRect;
+
+    const makeRect = (left: number, width: number, height = 10): DOMRect =>
+      ({
+        left,
+        top: 60,
+        width,
+        height,
+        right: left + width,
+        bottom: 60 + height,
+        x: left,
+        y: 60,
+        toJSON: () => {},
+      }) as DOMRect;
+
+    // 1. Low opacity (<= 0.05) -> skipped
+    const lowOpacityItem = document.createElement('div');
+    lowOpacityItem.className = 'track-render-item';
+    lowOpacityItem.style.opacity = '0.05';
+    lowOpacityItem.innerHTML = renderDrawableSvgHtml('symbol1');
+    lowOpacityItem.querySelector('svg')!.getBoundingClientRect = () => makeRect(200, 10);
+    track.appendChild(lowOpacityItem);
+
+    // 2. Zero width rect -> skipped
+    const zeroWidthItem = document.createElement('div');
+    zeroWidthItem.className = 'track-render-item';
+    zeroWidthItem.innerHTML = renderDrawableSvgHtml('symbol1');
+    zeroWidthItem.querySelector('svg')!.getBoundingClientRect = () => makeRect(220, 0, 10);
+    track.appendChild(zeroWidthItem);
+
+    // 3. Zero height rect -> skipped
+    const zeroHeightItem = document.createElement('div');
+    zeroHeightItem.className = 'track-render-item';
+    zeroHeightItem.innerHTML = renderDrawableSvgHtml('symbol1');
+    zeroHeightItem.querySelector('svg')!.getBoundingClientRect = () => makeRect(240, 10, 0);
+    track.appendChild(zeroHeightItem);
+
+    // 4. Unknown data-drawable id -> skipped
+    const unknownIdItem = document.createElement('div');
+    unknownIdItem.className = 'track-render-item';
+    unknownIdItem.innerHTML = '<svg data-drawable="unknown-id"></svg>';
+    unknownIdItem.querySelector('svg')!.getBoundingClientRect = () => makeRect(260, 10);
+    track.appendChild(unknownIdItem);
+
+    // 5. Left culled: r.right < barRect.left - pullX (100 - 32 = 68). Let left=50, width=10 -> right=60 < 68 -> skipped
+    const leftCulledItem = document.createElement('div');
+    leftCulledItem.className = 'track-render-item';
+    leftCulledItem.innerHTML = renderDrawableSvgHtml('symbol1');
+    leftCulledItem.querySelector('svg')!.getBoundingClientRect = () => makeRect(50, 10);
+    track.appendChild(leftCulledItem);
+
+    // 6. Right culled: r.left > barRect.right + pullX (900 + 32 = 932). Let left=933, width=10 -> skipped
+    const rightCulledItem = document.createElement('div');
+    rightCulledItem.className = 'track-render-item';
+    rightCulledItem.innerHTML = renderDrawableSvgHtml('symbol1');
+    rightCulledItem.querySelector('svg')!.getBoundingClientRect = () => makeRect(933, 10);
+    track.appendChild(rightCulledItem);
+
+    // 7. Valid visible item directly carrying [data-drawable] attribute -> rendered
+    const validDirectItem = document.createElement('div');
+    validDirectItem.className = 'track-render-item';
+    validDirectItem.setAttribute('data-drawable', 'symbol2');
+    validDirectItem.getBoundingClientRect = () => makeRect(300, 8, 8);
+    track.appendChild(validDirectItem);
+
     brandBar.appendChild(track);
     brandBar.appendChild(canvas);
     document.body.appendChild(brandBar);
 
     const engine = new BandPhysicsEngine(canvas, brandBar);
 
-    const renderedChars: { char: string; x: number; y: number }[] = [];
+    const translated: Array<[number, number]> = [];
+    const filledPaths: MockPath2D[] = [];
     const mockCtx = {
-      font: '',
+      globalAlpha: 1,
+      fillStyle: '',
       setTransform: () => {},
       clearRect: () => {},
-      scale: () => {},
       fillRect: () => {},
       save: () => {},
       restore: () => {},
-      fillText: (text: string, x: number, y: number) => {
-        renderedChars.push({ char: text, x, y });
-      },
-      measureText: () => ({ width: 150 }),
-    };
-
-    (engine as unknown as { ctx: unknown }).ctx = mockCtx;
-
-    const barRect = { left: 100, top: 200, width: 800, height: 55 };
-    const zRect = { left: 150, top: 215, width: 18, height: 26 };
-    const eRect = { left: 172, top: 215, width: 16, height: 26 };
-    brandBar.getBoundingClientRect = () => barRect as DOMRect;
-    item.getBoundingClientRect = () => ({ left: 150, top: 215, width: 250, height: 26 }) as DOMRect;
-    charZ.getBoundingClientRect = () => zRect as DOMRect;
-    charE.getBoundingClientRect = () => eRect as DOMRect;
-
-    engine.renderFrame();
-
-    expect(renderedChars.slice(0, 2).map((r) => r.char)).toEqual(['Z', 'E']);
-    // x = zRect.left - barRect.left = 150 - 100 = 50
-    expect(renderedChars[0].x).toBeCloseTo(50, 1);
-    // x = eRect.left - barRect.left = 172 - 100 = 72
-    expect(renderedChars[1].x).toBeCloseTo(72, 1);
-    // y = (215 - 200) + 13 + 36 + 1 = 65
-    expect(renderedChars[0].y).toBeCloseTo(65, 1);
-
-    engine.destroy();
-    brandBar.remove();
-  });
-
-
-
-  it('dynamically measures and positions .trademark-char at exact DOM coordinates', async () => {
-    const { BandPhysicsEngine } = await import('../bandPhysics');
-    const canvas = document.createElement('canvas');
-    const brandBar = document.createElement('div');
-    brandBar.id = 'brand-bar';
-    const track = document.createElement('div');
-    track.id = 'brand-track';
-    const item = document.createElement('div');
-    item.className = 'track-render-item wordmark-label';
-
-    const nameSpan = document.createElement('span');
-    nameSpan.textContent = 'ZEIAD MOHAMMED';
-    const tmSpan = document.createElement('span');
-    tmSpan.className = 'trademark-char';
-    tmSpan.textContent = '®';
-
-    item.appendChild(nameSpan);
-    item.appendChild(tmSpan);
-    track.appendChild(item);
-    brandBar.appendChild(track);
-    brandBar.appendChild(canvas);
-    document.body.appendChild(brandBar);
-
-    const engine = new BandPhysicsEngine(canvas, brandBar);
-
-    let tmCapturedX = 0;
-    let tmCapturedY = 0;
-    const mockCtx = {
-      font: '',
-      setTransform: () => {},
-      clearRect: () => {},
+      translate: (x: number, y: number) => translated.push([x, y]),
       scale: () => {},
-      fillRect: () => {},
-      save: () => {},
-      restore: () => {},
-      fillText: (text: string, x: number, y: number) => {
-        if (text === '®') {
-          tmCapturedX = x;
-          tmCapturedY = y;
-        }
-      },
-      measureText: () => ({ width: 150 }),
+      fill: (p: MockPath2D) => filledPaths.push(p),
     };
 
     (engine as unknown as { ctx: unknown }).ctx = mockCtx;
-
-    const barRect = { left: 0, top: 0, width: 600, height: 55 };
-    const itemRect = { left: 50, top: 14.5, width: 250, height: 26 };
-    const tmRect = { left: 300, top: 10, width: 14, height: 14 };
-
-    brandBar.getBoundingClientRect = () => barRect as DOMRect;
-    item.getBoundingClientRect = () => itemRect as DOMRect;
-    tmSpan.getBoundingClientRect = () => tmRect as DOMRect;
-
     engine.renderFrame();
 
-    // tmX should match tmRect.left - barRect.left = 300 - 0 = 300
-    // tmY should match tmRect.top - barRect.top + tmRect.height / 2 + air (36) + 1 = 10 + 7 + 36 + 1 = 54
-    expect(tmCapturedX).toBe(300);
-    expect(tmCapturedY).toBe(54);
+    // Only item #7 (symbol2 at left=300) should render
+    expect(translated).toHaveLength(1);
+    expect(translated[0]).toEqual([300 - 100, 60 - 50 + 36]);
+    expect(filledPaths).toHaveLength(1);
+    expect(filledPaths[0].d).toBe(BAND_DRAWABLES.symbol2.paths[0]);
 
     engine.destroy();
     brandBar.remove();
@@ -396,17 +476,6 @@ describe('BandPhysicsEngine WebGL Adapter Lifecycle', () => {
     // Should destroy without error
     expect(() => engine.destroy()).not.toThrow();
     brandBar.remove();
-  });
-
-  it('normalizes font weights correctly to prevent synthetic stroke dilation', async () => {
-    const { normalizeFontWeight } = await import('../bandPhysics');
-    expect(normalizeFontWeight(900)).toBe('700');
-    expect(normalizeFontWeight('900')).toBe('700');
-    expect(normalizeFontWeight(800)).toBe('700');
-    expect(normalizeFontWeight('black')).toBe('700');
-    expect(normalizeFontWeight(700)).toBe('700');
-    expect(normalizeFontWeight(600)).toBe('600');
-    expect(normalizeFontWeight(400)).toBe('400');
   });
 
   it('super-samples the offscreen 2D buffer at minimum 2x or 1.5x DPR for high resolution antialiasing', async () => {

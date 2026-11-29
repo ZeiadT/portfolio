@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { gsap } from 'gsap';
 import { findNearestLockup, buildBandToNavTimeline, type BandToNavOptions } from '../transitionTimeline';
 import { TRANSITION_EASES, TRANSITION_TIMINGS } from '../constants';
+import { createWordmarkHtml } from '../wordmark';
 import type { BentoRevealController } from '@/components/home/BentoRevealController';
 
 describe('transitionTimeline', () => {
@@ -451,6 +452,104 @@ describe('transitionTimeline', () => {
 
       // Verify appContainer inline styles or gsap properties
       expect(appContainer.style.opacity).toBe('1');
+    });
+
+    it('morphs real SVG wordmark clone to white and computes exact uniform scale against nav SVG wordmark', () => {
+      lockup.innerHTML = createWordmarkHtml(true);
+      navLogoAnchor.innerHTML = `
+        <a href="/" data-nav-home="true" class="inline-flex items-center text-white">
+          ${createWordmarkHtml(false, 'nav')}
+        </a>
+      `;
+
+      const navLink = navLogoAnchor.querySelector('a')!;
+      vi.spyOn(navLink, 'getBoundingClientRect').mockReturnValue({
+        top: 418,
+        bottom: 432,
+        left: 24,
+        right: 166.54,
+        width: 142.54,
+        height: 14,
+        x: 24,
+        y: 418,
+        toJSON: () => {},
+      });
+
+      vi.spyOn(lockup, 'getBoundingClientRect').mockReturnValue({
+        top: 417,
+        bottom: 443,
+        left: 600,
+        right: 864.72,
+        width: 264.72,
+        height: 26,
+        x: 600,
+        y: 417,
+        toJSON: () => {},
+      });
+
+      const options: BandToNavOptions = {
+        brandBar,
+        brandTrack,
+        navLogoAnchor,
+        heroHeader,
+        background,
+        appContainer,
+        marqueeCanvas,
+      };
+
+      const tl = buildBandToNavTimeline(options);
+      const clone = document.querySelector('.flying-wordmark-clone') as HTMLElement;
+      expect(clone).toBeTruthy();
+
+      // Verify black color class was stripped from all descendants
+      expect(clone.querySelectorAll('.text-\\[\\#0d0d0d\\]').length).toBe(0);
+
+      // Verify style.color = 'inherit' on both wrapper span and inline SVG wordmark
+      const wrapperSpan = clone.querySelector<HTMLElement>('span.wordmark-label');
+      const svg = clone.querySelector<SVGSVGElement>('svg[data-drawable="wordmark"]');
+      expect(wrapperSpan).toBeTruthy();
+      expect(svg).toBeTruthy();
+      expect(wrapperSpan?.style.color).toBe('inherit');
+      expect(svg?.style.color).toBe('inherit');
+      expect(svg?.getAttribute('fill')).toBe('currentColor');
+
+      // Verify color morph tween to #ffffff starting at t = 0
+      const cloneTweens = tl.getChildren().filter((child: any) => child.targets?.().includes(clone));
+      const colorTween = cloneTweens.find((t: any) => t.vars.color === '#ffffff');
+      expect(colorTween).toBeDefined();
+      expect(colorTween?.startTime()).toBe(0);
+
+      // Verify exact uniform scale ratio g.width / lockupRect.width
+      const scaleTween = cloneTweens.find((t: any) => t.vars.scale !== undefined);
+      expect(scaleTween).toBeDefined();
+      expect(scaleTween?.vars.scale).toBeCloseTo(142.54 / 264.72, 6);
+      expect(scaleTween?.vars.scaleX).toBeUndefined();
+      expect(scaleTween?.vars.scaleY).toBeUndefined();
+    });
+
+    it('safely strips black class from non-styled XML descendants without throwing', () => {
+      lockup.innerHTML = createWordmarkHtml(true);
+      const nonStyledNode = document.createElementNS('http://example.com/ns', 'custom-meta');
+      nonStyledNode.setAttribute('class', 'text-[#0d0d0d]');
+      lockup.appendChild(nonStyledNode);
+
+      const options: BandToNavOptions = {
+        brandBar,
+        brandTrack,
+        navLogoAnchor,
+        heroHeader,
+        background,
+        appContainer,
+        marqueeCanvas,
+      };
+
+      expect(() => buildBandToNavTimeline(options)).not.toThrow();
+
+      const clone = document.querySelector('.flying-wordmark-clone') as HTMLElement;
+      expect(clone).toBeTruthy();
+      const clonedCustom = clone.querySelector('custom-meta');
+      expect(clonedCustom).toBeTruthy();
+      expect(clonedCustom?.classList.contains('text-[#0d0d0d]')).toBe(false);
     });
   });
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { buildIntroTimeline, registerCustomEases } from '../introTimeline';
+import { createWordmarkHtml } from '../wordmark';
 
 describe('Band Intro Timeline Module', () => {
   let container: HTMLDivElement;
@@ -94,5 +95,36 @@ describe('Band Intro Timeline Module', () => {
 
     expect(heroHeader.style.opacity).toBe('0');
     tl.kill();
+  });
+
+  it('animates SVG <g class="hero-char"> elements from createWordmarkHtml(true) cleanly', () => {
+    wordmark.innerHTML = createWordmarkHtml(true);
+    const svgChars = wordmark.querySelectorAll<SVGElement>('g.hero-char');
+    expect(svgChars.length).toBe(14);
+
+    const onZoomComplete = vi.fn();
+    const onMarqueeReady = vi.fn();
+
+    const tl = buildIntroTimeline({
+      curtain: container,
+      wrapper,
+      chars: svgChars,
+      initialScale: 2.2,
+      onZoomComplete,
+      onMarqueeReady,
+    });
+
+    svgChars.forEach((charEl) => {
+      expect(charEl.style.opacity).toBe('0');
+    });
+
+    expect(() => tl.progress(1)).not.toThrow();
+    svgChars.forEach((charEl) => {
+      expect(Number(charEl.style.opacity)).toBe(1);
+    });
+    expect(onZoomComplete).toHaveBeenCalledTimes(1);
+    expect(onMarqueeReady).toHaveBeenCalledTimes(1);
+
+    expect(() => tl.kill()).not.toThrow();
   });
 });

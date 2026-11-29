@@ -99,6 +99,34 @@ describe('NavBarController', () => {
     expect(contactTab.classList.contains('text-white')).toBe(true);
   });
 
+  it('renders shared inline SVG wordmark inside nav home anchor without band-only classes', () => {
+    const onHomeClick = vi.fn();
+    const nav = new NavBarController({ container, onHomeClick });
+
+    const homeLink = container.querySelector<HTMLAnchorElement>('[data-nav-anchor] a[data-nav-home="true"]');
+    expect(homeLink).toBeTruthy();
+    expect(homeLink?.classList.contains('inline-flex')).toBe(true);
+    expect(homeLink?.classList.contains('text-white')).toBe(true);
+
+    const svg = homeLink?.querySelector('svg[data-drawable="wordmark"]');
+    expect(svg).toBeTruthy();
+    expect(svg?.getAttribute('fill')).toBe('currentColor');
+    expect(svg?.getAttribute('role')).toBe('img');
+    expect(svg?.getAttribute('aria-label')).toBe('ZEIAD MOHAMMED ®');
+    expect(svg?.querySelector('title')?.textContent).toBe('ZEIAD MOHAMMED ®');
+    expect(svg?.classList.contains('h-[12px]')).toBe(true);
+    expect(svg?.classList.contains('sm:h-[14px]')).toBe(true);
+
+    expect(homeLink?.querySelectorAll('.hero-char').length).toBe(0);
+    expect(homeLink?.querySelectorAll('.static-char').length).toBe(0);
+    expect(homeLink?.querySelectorAll('.track-render-item').length).toBe(0);
+    expect(homeLink?.querySelectorAll('path').length).toBe(14);
+
+    homeLink?.click();
+    expect(onHomeClick).toHaveBeenCalledTimes(1);
+    nav.destroy();
+  });
+
   it('cleans up DOM and listeners on destroy', () => {
     const nav = new NavBarController({ container });
     nav.destroy();
