@@ -1004,6 +1004,59 @@ describe('Task 6: Complete 3D WebGL Carousel Engine (CarouselGLEngine)', () => {
       expect(engine.getHoveredTile()?.index).toBe(2);
     });
 
+    it('eases auto-scroll speed in from 0 to full speed over 0.6s after hover ends (pointerleave or empty space)', () => {
+      expect(CarouselGLEngine.AUTO_SCROLL_EASE_IN_DURATION).toBe(0.6);
+
+      engine = new CarouselGLEngine(PROJECTS, { autoScroll: true, autoScrollSpeed: 1.0 });
+      engine.mount(container);
+
+      // Initial mount cruises at full autoScrollSpeed
+      expect(engine.getCurrentAutoScrollSpeed()).toBeCloseTo(1.0, 5);
+
+      // Hovering a card pauses auto-scroll and resets ramp to 0
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 600, clientY: 400, pointerType: 'mouse' })
+      );
+      expect(engine.getIsHovered()).toBe(true);
+      expect(engine.getCurrentAutoScrollSpeed()).toBe(0);
+
+      // End hover via pointerleave -> speed starts at 0 and eases in quadratically
+      container.dispatchEvent(
+        new PointerEvent('pointerleave', { clientX: 600, clientY: 400, pointerType: 'mouse' })
+      );
+      expect(engine.getAutoScrollActive()).toBe(true);
+      expect(engine.getCurrentAutoScrollSpeed()).toBe(0);
+
+      const x0 = engine.getTrack()!.position.x;
+      engine.renderFrame(0.15); // t = 0.25 -> (0.25)^2 = 0.0625
+      const speedAt150ms = engine.getCurrentAutoScrollSpeed();
+      expect(speedAt150ms).toBeCloseTo(0.0625, 4);
+      expect(engine.getTrack()!.position.x).toBeCloseTo(x0 - 0.0625 * 0.15, 5);
+
+      engine.renderFrame(0.15); // t = 0.50 -> (0.50)^2 = 0.25
+      const speedAt300ms = engine.getCurrentAutoScrollSpeed();
+      expect(speedAt300ms).toBeCloseTo(0.25, 4);
+      expect(speedAt300ms).toBeGreaterThan(speedAt150ms);
+
+      // Re-hovering mid-ramp resets ramp back to 0
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 600, clientY: 400, pointerType: 'mouse' })
+      );
+      expect(engine.getCurrentAutoScrollSpeed()).toBe(0);
+
+      // Move off card into empty space -> resumes from 0 and reaches full speed at >= 0.6s
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 1200, clientY: 0, pointerType: 'mouse' })
+      );
+      expect(engine.getIsHovered()).toBe(false);
+      expect(engine.getCurrentAutoScrollSpeed()).toBe(0);
+
+      engine.renderFrame(0.3);
+      expect(engine.getCurrentAutoScrollSpeed()).toBeCloseTo(0.25, 4);
+      engine.renderFrame(0.3);
+      expect(engine.getCurrentAutoScrollSpeed()).toBeCloseTo(1.0, 5);
+    });
+
     it('exposes calibrated phase-2 constants and clears coasting, hover, pointer, and cursor state on destroy()', () => {
       expect(CarouselGLEngine.MAX_CARD_TILT_DEG).toBe(7);
       expect(CarouselGLEngine.TILT_LERP_SPEED).toBe(12);

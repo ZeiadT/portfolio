@@ -116,3 +116,16 @@ Expected: PASS across all carousel tests with zero warnings.
 - [ ] **Step 5: Commit**
 `git add portfolio/src/engines/carousel/index.ts portfolio/src/engines/carousel/__tests__/CarouselGLEngine.test.ts`
 `git commit -m "feat(carousel): add per-project hover raycast, swipe coasting, pin threshold, and local card tilt"`
+
+---
+
+### Task 3: Post-Hover Auto-Scroll Ease-In Speed Ramp (`CarouselGLEngine`)
+
+**Files:**
+- Modify: `portfolio/src/engines/carousel/__tests__/CarouselGLEngine.test.ts`
+- Modify: `portfolio/src/engines/carousel/index.ts`
+
+**Interfaces & Constants:**
+- `CarouselGLEngine.AUTO_SCROLL_EASE_IN_DURATION = 0.6` (seconds)
+- `public getCurrentAutoScrollSpeed(): number`
+- Behavior: Initial `mount()` cruises at full `autoScrollSpeed` (`autoScrollRampProgress = 1` unless `prefersReducedMotion` is active). Pausing auto-scroll (hovering a card, dragging, snapping, coasting, reduced motion) resets `autoScrollRampProgress = 0`. When auto-scroll resumes after hover end, `autoScrollRampProgress` advances `+= deltaTime / 0.6` (clamped to `1`) and scales speed by `progress * progress` (quadratic ease-in) from `0` to `autoScrollSpeed`.

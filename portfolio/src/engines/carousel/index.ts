@@ -85,6 +85,7 @@ export class CarouselGLEngine implements Engine {
   public static readonly SWIPE_STOP_VELOCITY = 0.04;
   public static readonly PIN_REENABLE_SNAP_DELTA = 0.25;
   public static readonly MAX_INERTIA_SPEED = 24.0;
+  public static readonly AUTO_SCROLL_EASE_IN_DURATION = 0.6;
 
   private container: HTMLElement | null = null;
   private renderer: THREE.WebGLRenderer | null = null;
@@ -114,6 +115,7 @@ export class CarouselGLEngine implements Engine {
 
   private autoScrollEnabled: boolean;
   private autoScrollSpeed: number;
+  private autoScrollRampProgress = 1;
   private prefersReducedMotion = false;
   private reducedMotionQuery: MediaQueryList | null = null;
   private isHovered = false;
@@ -189,6 +191,9 @@ export class CarouselGLEngine implements Engine {
       if (typeof window.matchMedia === 'function') {
         this.reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
         this.prefersReducedMotion = Boolean(this.reducedMotionQuery?.matches);
+        if (this.prefersReducedMotion) {
+          this.autoScrollRampProgress = 0;
+        }
         this.reducedMotionQuery?.addEventListener?.('change', this.handleReducedMotionChange);
       }
     }
@@ -304,6 +309,9 @@ export class CarouselGLEngine implements Engine {
 
   private handleReducedMotionChange = (event: MediaQueryListEvent): void => {
     this.prefersReducedMotion = Boolean(event.matches);
+    if (this.prefersReducedMotion) {
+      this.autoScrollRampProgress = 0;
+    }
   };
 
   private getPointerNDC(clientX: number, clientY: number): THREE.Vector2 | null {
@@ -436,6 +444,7 @@ export class CarouselGLEngine implements Engine {
     }
 
     this.isHovered = true;
+    this.autoScrollRampProgress = 0;
     this.hoveredTile = hit.tile;
     this.hoveredUv = hit.uv;
     this.updateCursor();
@@ -542,6 +551,7 @@ export class CarouselGLEngine implements Engine {
     this.isCoasting = false;
     this.inertiaVelocity = 0;
     this.snapRemainingDelta = 0;
+    this.autoScrollRampProgress = 0;
     this.updateCursor();
   };
 
@@ -580,6 +590,7 @@ export class CarouselGLEngine implements Engine {
     this.snapRemainingDelta = 0;
     this.isCoasting = false;
     this.inertiaVelocity = 0;
+    this.autoScrollRampProgress = 0;
     this.clearHoverState(false);
 
     if (delta === 0) {
@@ -644,7 +655,14 @@ export class CarouselGLEngine implements Engine {
       gsap.ticker.tick();
     } else if (isAutoScrolling) {
       if (deltaTime > 0) {
-        this.targetScrollX -= this.autoScrollSpeed * deltaTime;
+        if (this.autoScrollRampProgress < 1) {
+          this.autoScrollRampProgress = Math.min(
+            1,
+            this.autoScrollRampProgress + deltaTime / CarouselGLEngine.AUTO_SCROLL_EASE_IN_DURATION
+          );
+        }
+        const easedFactor = this.autoScrollRampProgress * this.autoScrollRampProgress;
+        this.targetScrollX -= this.autoScrollSpeed * easedFactor * deltaTime;
         this.applyWrappedScroll(this.targetScrollX);
       }
     } else if (!isDragging && this.isCoasting) {
@@ -859,6 +877,7 @@ export class CarouselGLEngine implements Engine {
     this.settledPointerPos = null;
     this.isCoasting = false;
     this.inertiaVelocity = 0;
+    this.autoScrollRampProgress = 0;
 
     const clamped = Math.max(0, Math.min(this.projects.length - 1, Math.floor(index)));
     const previousIndex = this.selectedIndex;
@@ -1014,6 +1033,12 @@ export class CarouselGLEngine implements Engine {
     return this.isHovered;
   }
 
+  public getCurrentAutoScrollSpeed(): number {
+    if (!this.getAutoScrollActive()) return 0;
+    const easedFactor = this.autoScrollRampProgress * this.autoScrollRampProgress;
+    return this.autoScrollSpeed * easedFactor;
+  }
+
   public getIsCoasting(): boolean {
     return this.isCoasting;
   }
@@ -1099,6 +1124,7 @@ export class CarouselGLEngine implements Engine {
     this.snapRemainingDelta = 0;
     this.inertiaVelocity = 0;
     this.isCoasting = false;
+    this.autoScrollRampProgress = 0;
     this.isHovered = false;
     this.isHoverSettling = false;
     this.hoveredTile = null;
