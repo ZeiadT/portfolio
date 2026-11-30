@@ -405,7 +405,7 @@ describe('CarouselGestureController', () => {
   });
 
   describe('Mouse Wheel Navigation', () => {
-    it('advances index on wheel down and rewinds on wheel up with bounds clamping', () => {
+    it('ignores vertical wheel/touchpad scroll and does not call preventDefault so the page scrolls naturally', () => {
       const onIndexChange = vi.fn();
       const controller = new CarouselGestureController({
         container,
@@ -415,18 +415,23 @@ describe('CarouselGestureController', () => {
         wheelThrottleMs: 50,
       });
 
-      expect(controller.getCurrentIndex()).toBe(0);
+      const verticalDown = new WheelEvent('wheel', { deltaY: 100, deltaX: 0, bubbles: true, cancelable: true });
+      const preventSpyDown = vi.spyOn(verticalDown, 'preventDefault');
+      container.dispatchEvent(verticalDown);
 
-      // Wheel down
-      container.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true }));
-      expect(onIndexChange).toHaveBeenCalledTimes(1);
-      expect(onIndexChange).toHaveBeenLastCalledWith(1, true);
-      expect(controller.getCurrentIndex()).toBe(1);
+      const diagonalVertical = new WheelEvent('wheel', { deltaY: 80, deltaX: 40, bubbles: true, cancelable: true });
+      const preventSpyDiag = vi.spyOn(diagonalVertical, 'preventDefault');
+      container.dispatchEvent(diagonalVertical);
+
+      expect(preventSpyDown).not.toHaveBeenCalled();
+      expect(preventSpyDiag).not.toHaveBeenCalled();
+      expect(onIndexChange).not.toHaveBeenCalled();
+      expect(controller.getCurrentIndex()).toBe(0);
 
       controller.destroy();
     });
 
-    it('throttles rapid wheel events within throttle interval', async () => {
+    it('throttles rapid horizontal wheel events within throttle interval', async () => {
       const onIndexChange = vi.fn();
       const controller = new CarouselGestureController({
         container,
@@ -436,20 +441,23 @@ describe('CarouselGestureController', () => {
         wheelThrottleMs: 150,
       });
 
-      // First wheel event
-      container.dispatchEvent(new WheelEvent('wheel', { deltaY: 80 }));
+      // First horizontal wheel event
+      const firstEvent = new WheelEvent('wheel', { deltaX: 80, deltaY: 0, cancelable: true });
+      const preventSpy = vi.spyOn(firstEvent, 'preventDefault');
+      container.dispatchEvent(firstEvent);
+      expect(preventSpy).toHaveBeenCalledTimes(1);
       expect(onIndexChange).toHaveBeenCalledTimes(1);
       expect(onIndexChange).toHaveBeenLastCalledWith(1, true);
 
       // Rapid consecutive event 20ms later should be ignored
-      container.dispatchEvent(new WheelEvent('wheel', { deltaY: 80 }));
+      container.dispatchEvent(new WheelEvent('wheel', { deltaX: 80, deltaY: 0 }));
       expect(onIndexChange).toHaveBeenCalledTimes(1);
 
       // Wait past throttle interval
       await new Promise((r) => setTimeout(r, 160));
 
-      // Subsequent wheel event should fire
-      container.dispatchEvent(new WheelEvent('wheel', { deltaY: 80 }));
+      // Subsequent horizontal wheel event should fire
+      container.dispatchEvent(new WheelEvent('wheel', { deltaX: 80, deltaY: 0 }));
       expect(onIndexChange).toHaveBeenCalledTimes(2);
       expect(onIndexChange).toHaveBeenLastCalledWith(2, true);
 
@@ -479,7 +487,7 @@ describe('CarouselGestureController', () => {
       controller.destroy();
     });
 
-    it('ignores micro wheel movements below threshold (< 5)', () => {
+    it('ignores micro horizontal wheel movements below threshold (< 5)', () => {
       const onIndexChange = vi.fn();
       const controller = new CarouselGestureController({
         container,
@@ -489,13 +497,13 @@ describe('CarouselGestureController', () => {
         wheelThrottleMs: 0,
       });
 
-      container.dispatchEvent(new WheelEvent('wheel', { deltaY: 2 }));
+      container.dispatchEvent(new WheelEvent('wheel', { deltaX: 2, deltaY: 0 }));
       expect(onIndexChange).not.toHaveBeenCalled();
 
       controller.destroy();
     });
 
-    it('clamps wheel navigation between 0 and totalProjects - 1', () => {
+    it('clamps horizontal wheel navigation between 0 and totalProjects - 1', () => {
       const onIndexChange = vi.fn();
       const controller = new CarouselGestureController({
         container,
@@ -505,21 +513,21 @@ describe('CarouselGestureController', () => {
         wheelThrottleMs: 0,
       });
 
-      // At index 0, wheel up should not go below 0
-      container.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 }));
+      // At index 0, wheel left should not go below 0
+      container.dispatchEvent(new WheelEvent('wheel', { deltaX: -100, deltaY: 0 }));
       expect(onIndexChange).not.toHaveBeenCalled();
       expect(controller.getCurrentIndex()).toBe(0);
 
       // Advance to 1
-      container.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 }));
+      container.dispatchEvent(new WheelEvent('wheel', { deltaX: 100, deltaY: 0 }));
       expect(onIndexChange).toHaveBeenCalledWith(1, true);
 
       // Advance to 2
-      container.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 }));
+      container.dispatchEvent(new WheelEvent('wheel', { deltaX: 100, deltaY: 0 }));
       expect(onIndexChange).toHaveBeenCalledWith(2, true);
 
-      // At max (2), wheel down should not exceed 2
-      container.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 }));
+      // At max (2), wheel right should not exceed 2
+      container.dispatchEvent(new WheelEvent('wheel', { deltaX: 100, deltaY: 0 }));
       expect(onIndexChange).toHaveBeenCalledTimes(2);
       expect(controller.getCurrentIndex()).toBe(2);
 

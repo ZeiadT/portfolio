@@ -277,6 +277,11 @@ export class CarouselGestureController {
   private handleWheel = (event: WheelEvent): void => {
     if (this.isDestroyed) return;
 
+    // Allow vertical wheel / two-finger vertical touchpad scroll to scroll the page naturally
+    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) {
+      return;
+    }
+
     if (typeof event.preventDefault === 'function') {
       event.preventDefault();
     }
@@ -286,7 +291,7 @@ export class CarouselGestureController {
       return;
     }
 
-    const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+    const delta = event.deltaX;
     if (Math.abs(delta) < 5) {
       return;
     }
@@ -295,14 +300,14 @@ export class CarouselGestureController {
     const current = this.getCurrentIndex();
 
     if (delta > 0) {
-      // Forward / down -> next project
+      // Horizontal scroll right -> next project
       const next = Math.min(this.totalProjects - 1, current + 1);
       if (next !== current) {
         this.currentIndex = next;
         this.options.onIndexChange(next, true);
       }
     } else if (delta < 0) {
-      // Backward / up -> previous project
+      // Horizontal scroll left -> previous project
       const prev = Math.max(0, current - 1);
       if (prev !== current) {
         this.currentIndex = prev;

@@ -129,3 +129,16 @@ Expected: PASS across all carousel tests with zero warnings.
 - `CarouselGLEngine.AUTO_SCROLL_EASE_IN_DURATION = 0.6` (seconds)
 - `public getCurrentAutoScrollSpeed(): number`
 - Behavior: Initial `mount()` cruises at full `autoScrollSpeed` (`autoScrollRampProgress = 1` unless `prefersReducedMotion` is active). Pausing auto-scroll (hovering a card, dragging, snapping, coasting, reduced motion) resets `autoScrollRampProgress = 0`. When auto-scroll resumes after hover end, `autoScrollRampProgress` advances `+= deltaTime / 0.6` (clamped to `1`) and scales speed by `progress * progress` (quadratic ease-in) from `0` to `autoScrollSpeed`.
+
+---
+
+### Task 4: Horizontal-Only Wheel Navigation (`CarouselGestureController`)
+
+**Files:**
+- Modify: `portfolio/src/engines/carousel/__tests__/CarouselGestureController.test.ts`
+- Modify: `portfolio/src/engines/carousel/CarouselGestureController.ts`
+
+**Behavior:**
+- In `handleWheel(event)`:
+  - If `Math.abs(event.deltaX) <= Math.abs(event.deltaY)` (vertical wheel / two-finger vertical touchpad scroll, or zero delta), return immediately **without** calling `event.preventDefault()` and **without** changing carousel index, allowing the page to scroll naturally.
+  - Only when `Math.abs(event.deltaX) > Math.abs(event.deltaY)` (horizontal wheel / two-finger horizontal touchpad scroll), call `event.preventDefault()`, enforce `< 5` micro-delta threshold and `wheelThrottleMs`, and navigate `next`/`prev` with bounds clamping.
