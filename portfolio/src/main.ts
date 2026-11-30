@@ -1,23 +1,34 @@
 import './style.css';
 import { PROJECTS } from '@/data/projects';
 import { PROFILE_DATA } from '@/data/profile';
-import { CarouselGLEngine } from '@/engines/carousel';
 import { ElasticBandEngine } from '@/engines/band';
 import { BackgroundCanvasEngine } from '@/engines/background';
 import { GlareNavEngine } from '@/engines/glare';
 import { ProfileHeader } from '@/components/home/ProfileHeader';
+import { ProjectsSection } from '@/components/home/ProjectsSection';
+import { ContactHub } from '@/components/contact';
+import { ProjectDetailsModal } from '@/components/projects/ProjectDetailsModal';
+import type { ProjectDetails } from '@/domain/types';
 
 class App {
-  private carouselEngine: CarouselGLEngine;
+  private projectsSection: ProjectsSection;
   private bandEngine: ElasticBandEngine;
   private backgroundEngine: BackgroundCanvasEngine;
   private glareEngine: GlareNavEngine;
   private profileHeader: ProfileHeader;
+  private contactHub: ContactHub;
+  private projectDetailsModal: ProjectDetailsModal;
 
   constructor() {
-    this.carouselEngine = new CarouselGLEngine(PROJECTS);
+    this.projectDetailsModal = new ProjectDetailsModal();
+    this.projectsSection = new ProjectsSection(PROJECTS, {
+      onProjectSelect: (project) => {
+        this.projectDetailsModal.open(project as ProjectDetails);
+      },
+    });
     this.backgroundEngine = new BackgroundCanvasEngine();
     this.profileHeader = new ProfileHeader(PROFILE_DATA);
+    this.contactHub = new ContactHub({ profileData: PROFILE_DATA });
     this.bandEngine = new ElasticBandEngine({
       bentoController: () => this.profileHeader.getRevealController(),
       onCollapseStart: () => {
@@ -64,17 +75,44 @@ class App {
       });
     }
 
-    // 4. Mount Carousel Engine (hidden/ready for subsequent phase)
+    // 4. Mount Projects Section & 3D Carousel Engine
     const carouselContainer = document.getElementById('carousel-container');
-    if (carouselContainer && !carouselContainer.classList.contains('hidden')) {
-      this.carouselEngine.mount(carouselContainer);
+    if (carouselContainer) {
+      this.projectsSection.mount(carouselContainer);
     }
 
     // 5. Mount Glare Navigation Engine
     const glareContainer = document.body;
     this.glareEngine.mount(glareContainer);
 
-    console.log(`[Portfolio] Bootstrapped with ${PROJECTS.length} domain projects.`);
+    // 6. Mount Contact Hub
+    const contactContainer = document.getElementById('contact-hub-container');
+    if (contactContainer) {
+      this.contactHub.mount(contactContainer);
+    }
+
+    // 7. Mount Project Details Deep-Dive Modal into body
+    this.projectDetailsModal.mount(document.body);
+
+    // 8. Global resize dispatch
+    window.addEventListener('resize', this.handleResize);
+
+    console.log(`[Portfolio] Bootstrapped with ${PROJECTS.length} domain projects and Contact Transmission Hub.`);
+  }
+
+  private handleResize = (): void => {
+    this.projectsSection.resize();
+  };
+
+  public destroy(): void {
+    window.removeEventListener('resize', this.handleResize);
+    this.projectsSection.destroy();
+    this.profileHeader.destroy();
+    this.contactHub.destroy();
+    this.projectDetailsModal.destroy();
+    this.backgroundEngine.destroy();
+    this.bandEngine.destroy();
+    this.glareEngine.destroy();
   }
 }
 
