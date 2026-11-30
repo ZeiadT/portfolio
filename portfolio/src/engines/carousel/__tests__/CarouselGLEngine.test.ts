@@ -327,6 +327,66 @@ describe('Task 6: Complete 3D WebGL Carousel Engine (CarouselGLEngine)', () => {
       container.dispatchEvent(clickEvent);
       expect(newSelect).toHaveBeenCalledWith(PROJECTS[0], 0);
     });
+
+    it('suppresses onProjectSelect and double-click shockwave after a >6px swipe, while <=6px click still selects', () => {
+      const onSelect = vi.fn();
+      engine = new CarouselGLEngine(PROJECTS, { onProjectSelect: onSelect, autoScroll: false });
+      engine.mount(container);
+
+      const burst = engine.getParticleBurst()!;
+      const burstSpy = vi.spyOn(burst, 'trigger');
+
+      // Advance past t=0 so performance.now() reflects normal runtime (> 300ms)
+      vi.advanceTimersByTime(1000);
+
+      // Swipe > 6px over center card, release, then synthetic click fires
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 600, clientY: 400, button: 0, pointerType: 'mouse' })
+      );
+      vi.advanceTimersByTime(16);
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 625, clientY: 400, pointerType: 'mouse' })
+      );
+      vi.advanceTimersByTime(16);
+      container.dispatchEvent(
+        new PointerEvent('pointerup', { clientX: 625, clientY: 400, pointerType: 'mouse' })
+      );
+      container.dispatchEvent(
+        new MouseEvent('click', { clientX: 625, clientY: 400, button: 0, bubbles: true })
+      );
+
+      expect(onSelect).not.toHaveBeenCalled();
+
+      // Quick tap within 300ms right after swipe must NOT fire double-click shockwave
+      vi.advanceTimersByTime(120);
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 625, clientY: 400, button: 0, pointerType: 'mouse' })
+      );
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 628, clientY: 402, pointerType: 'mouse' })
+      );
+      container.dispatchEvent(
+        new PointerEvent('pointerup', { clientX: 628, clientY: 402, pointerType: 'mouse' })
+      );
+      container.dispatchEvent(
+        new MouseEvent('click', { clientX: 628, clientY: 402, button: 0, bubbles: true })
+      );
+
+      expect(burstSpy).not.toHaveBeenCalled();
+      // Stationary micro-jitter tap (<= 6px) DOES invoke onProjectSelect
+      expect(onSelect).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores non-primary button clicks', () => {
+      const onSelect = vi.fn();
+      engine = new CarouselGLEngine(PROJECTS, { onProjectSelect: onSelect });
+      engine.mount(container);
+
+      container.dispatchEvent(
+        new MouseEvent('click', { clientX: 600, clientY: 400, button: 2, bubbles: true })
+      );
+      expect(onSelect).not.toHaveBeenCalled();
+    });
   });
 
   describe('5. Responsive Resize & Shader Uniforms', () => {
@@ -725,22 +785,263 @@ describe('Task 6: Complete 3D WebGL Carousel Engine (CarouselGLEngine)', () => {
       expect(engine.getAutoScrollActive()).toBe(true);
     });
 
-    it('applies hover tilt per tile mesh while keeping track rotation at (0, 0) and direct child of scene', () => {
-      engine = new CarouselGLEngine(PROJECTS);
+    it('keeps empty viewport space unhovered, auto-scrolling, grab-cursored, and all 18 tiles flat at (0, 0)', () => {
+      engine = new CarouselGLEngine(PROJECTS, { autoScroll: true });
       engine.mount(container);
 
+      expect(container.style.cursor).toBe('grab');
+
+      // Top-right empty corner, top empty band, and inter-card gap (~1052px in 1200x800)
+      const emptyCoords = [
+        { x: 1200, y: 0 },
+        { x: 600, y: 50 },
+        { x: 1052, y: 400 },
+      ];
+
+      for (const pos of emptyCoords) {
+        container.dispatchEvent(
+          new PointerEvent('pointermove', { clientX: pos.x, clientY: pos.y, pointerType: 'mouse' })
+        );
+        engine.renderFrame(0.05);
+
+        expect(engine.getIsHovered()).toBe(false);
+        expect(engine.getHoveredTile()).toBeNull();
+        expect(engine.getAutoScrollActive()).toBe(true);
+        expect(container.style.cursor).toBe('grab');
+
+        const track = engine.getTrack()!;
+        expect(track.parent).toBe(engine.getScene());
+        expect(track.rotation.x).toBe(0);
+        expect(track.rotation.y).toBe(0);
+
+        engine.getTiles().forEach((tile) => {
+          expect(tile.mesh.rotation.x).toBe(0);
+          expect(tile.mesh.rotation.y).toBe(0);
+        });
+      }
+    });
+
+    it('tilts only the hovered card mesh via local raycast UV (±7°) while keeping track and other 17 tiles flat, then resets in empty space', () => {
+      engine = new CarouselGLEngine(PROJECTS, { autoScroll: true });
+      engine.mount(container);
+
+      // Hover upper-right quadrant of centered card 0 (worldX=0 spans ~[161px, 1039px], y spans ~[153px, 647px])
       container.dispatchEvent(
-        new PointerEvent('pointermove', { clientX: 1200, clientY: 0, pointerType: 'mouse' })
+        new PointerEvent('pointermove', { clientX: 780, clientY: 280, pointerType: 'mouse' })
       );
+
+      const hoveredTile = engine.getHoveredTile();
+      expect(engine.getIsHovered()).toBe(true);
+      expect(hoveredTile).not.toBeNull();
+      expect(hoveredTile!.rep).toBe(0);
+      expect(hoveredTile!.index).toBe(0);
+      expect(container.style.cursor).toBe('pointer');
+      expect(engine.getAutoScrollActive()).toBe(false);
+
+      for (let i = 0; i < 25; i++) {
+        engine.renderFrame(0.05);
+      }
+
+      const maxRad = THREE.MathUtils.degToRad(CarouselGLEngine.MAX_CARD_TILT_DEG);
+      expect(hoveredTile!.mesh.rotation.y).toBeGreaterThan(0);
+      expect(hoveredTile!.mesh.rotation.y).toBeLessThanOrEqual(maxRad + 1e-4);
+      expect(hoveredTile!.mesh.rotation.x).toBeLessThan(0);
+      expect(hoveredTile!.mesh.rotation.x).toBeGreaterThanOrEqual(-maxRad - 1e-4);
 
       const track = engine.getTrack()!;
       expect(track.parent).toBe(engine.getScene());
       expect(track.rotation.x).toBe(0);
       expect(track.rotation.y).toBe(0);
 
-      const firstTileMesh = engine.getTiles()[0].mesh;
-      expect(firstTileMesh.rotation.y).toBeCloseTo(THREE.MathUtils.degToRad(12 * 0.3), 4);
-      expect(firstTileMesh.rotation.x).toBeCloseTo(THREE.MathUtils.degToRad(12 * 0.3), 4);
+      // All 17 other tiles must remain completely flat at (0, 0)
+      engine.getTiles().forEach((tile) => {
+        if (tile !== hoveredTile) {
+          expect(tile.mesh.rotation.x).toBe(0);
+          expect(tile.mesh.rotation.y).toBe(0);
+        }
+      });
+
+      // Moving pointer into empty space clears hover and lerps the tilted tile back to (0, 0)
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 600, clientY: 50, pointerType: 'mouse' })
+      );
+      expect(engine.getIsHovered()).toBe(false);
+      expect(engine.getHoveredTile()).toBeNull();
+      expect(container.style.cursor).toBe('grab');
+
+      for (let i = 0; i < 40; i++) {
+        engine.renderFrame(0.05);
+      }
+      expect(hoveredTile!.mesh.rotation.x).toBe(0);
+      expect(hoveredTile!.mesh.rotation.y).toBe(0);
+    });
+
+    it('detects hover automatically when auto-scroll moves a card beneath a stationary cursor parked in empty gap', () => {
+      engine = new CarouselGLEngine(PROJECTS, { autoScroll: true, autoScrollSpeed: 2.0 });
+      engine.mount(container);
+
+      // Park cursor in the gap between card 0 and card 1 (~1052px in 1200x800)
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 1052, clientY: 400, pointerType: 'mouse' })
+      );
+      expect(engine.getIsHovered()).toBe(false);
+      expect(engine.getHoveredTile()).toBeNull();
+      expect(container.style.cursor).toBe('grab');
+
+      // Advance simulation without moving the mouse: card 1 scrolls leftward under (1052, 400)
+      for (let i = 0; i < 10 && !engine.getIsHovered(); i++) {
+        engine.renderFrame(0.05);
+      }
+
+      expect(engine.getIsHovered()).toBe(true);
+      expect(engine.getHoveredTile()?.index).toBe(1);
+      expect(container.style.cursor).toBe('pointer');
+      expect(engine.getAutoScrollActive()).toBe(false);
+    });
+
+    it('coasts with 0.92 damping after fast swipe release, disables hover-pin until velocity <= 0.35, and resumes auto-scroll over empty space', () => {
+      engine = new CarouselGLEngine(PROJECTS, { autoScroll: true });
+      engine.mount(container);
+
+      // Park pointer at right-clipped card 1 edge (1150, 400) and perform a fast swipe
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 1150, clientY: 400, pointerType: 'mouse' })
+      );
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 1150, clientY: 400, button: 0, pointerType: 'mouse' })
+      );
+      expect(container.style.cursor).toBe('grabbing');
+
+      vi.advanceTimersByTime(16);
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 1120, clientY: 400, pointerType: 'mouse' })
+      );
+      vi.advanceTimersByTime(16);
+      container.dispatchEvent(
+        new PointerEvent('pointerup', { clientX: 1120, clientY: 400, pointerType: 'mouse' })
+      );
+
+      // Right after swipe release: coasting active, auto-scroll off, hover-pin disabled, cursor 'grab'
+      expect(engine.getIsCoasting()).toBe(true);
+      expect(engine.getAutoScrollActive()).toBe(false);
+      expect(engine.getIsHovered()).toBe(false);
+      expect(container.style.cursor).toBe('grab');
+
+      // Initial coasting frames (velocity > PIN_REENABLE_VELOCITY): track moves, hover stays disabled
+      const scrollAtRelease = engine.getTrack()!.position.x;
+      engine.renderFrame(0.016);
+      expect(engine.getTrack()!.position.x).toBeLessThan(scrollAtRelease);
+      expect(engine.getIsHovered()).toBe(false);
+
+      // Move pointer over center card location (600, 400) while still coasting fast
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 600, clientY: 400, pointerType: 'mouse' })
+      );
+      expect(engine.getIsHovered()).toBe(false);
+
+      // Step frames until velocity crosses <= 0.35 and hands off cleanly to hover over card
+      let handedOffToHover = false;
+      for (let i = 0; i < 100; i++) {
+        engine.renderFrame(0.016);
+        if (engine.getIsHovered()) {
+          handedOffToHover = true;
+          break;
+        }
+      }
+      expect(handedOffToHover).toBe(true);
+      expect(engine.getIsCoasting()).toBe(false);
+      expect(container.style.cursor).toBe('pointer');
+
+      // Now test coasting over empty space (600, 50): coasts all the way below 0.04, then resumes auto-scroll
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 600, clientY: 50, pointerType: 'mouse' })
+      );
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 600, clientY: 50, button: 0, pointerType: 'mouse' })
+      );
+      vi.advanceTimersByTime(16);
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 575, clientY: 50, pointerType: 'mouse' })
+      );
+      vi.advanceTimersByTime(16);
+      container.dispatchEvent(
+        new PointerEvent('pointerup', { clientX: 575, clientY: 50, pointerType: 'mouse' })
+      );
+      expect(engine.getIsCoasting()).toBe(true);
+      expect(engine.getAutoScrollActive()).toBe(false);
+
+      for (let i = 0; i < 120 && engine.getIsCoasting(); i++) {
+        engine.renderFrame(0.016);
+      }
+
+      expect(engine.getIsCoasting()).toBe(false);
+      expect(engine.getIsHovered()).toBe(false);
+      expect(engine.getAutoScrollActive()).toBe(true);
+    });
+
+    it('keeps hover-pin disabled during snapTween until snapRemainingDelta <= 0.25', () => {
+      engine = new CarouselGLEngine(PROJECTS, { autoScroll: false });
+      engine.mount(container);
+
+      // Park pointer at center where card 0 currently is, then snap to index 2 (large delta > 0.25)
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 600, clientY: 400, pointerType: 'mouse' })
+      );
+      expect(engine.getIsHovered()).toBe(true);
+
+      engine.setSelectedIndex(2, false);
+      gsap.globalTimeline.time(gsap.globalTimeline.time() + 0.05);
+      engine.renderFrame(0.016);
+
+      // Mid-snap (> 0.25 remaining): hover stays disabled
+      expect(engine.getIsHovered()).toBe(false);
+
+      // Near completion (0.8s duration -> advance to 0.78s, remaining delta <= 0.25): hover re-enables on card 2
+      gsap.globalTimeline.time(gsap.globalTimeline.time() + 0.73);
+      engine.renderFrame(0.016);
+
+      expect(engine.getIsHovered()).toBe(true);
+      expect(engine.getHoveredTile()?.index).toBe(2);
+    });
+
+    it('exposes calibrated phase-2 constants and clears coasting, hover, pointer, and cursor state on destroy()', () => {
+      expect(CarouselGLEngine.MAX_CARD_TILT_DEG).toBe(7);
+      expect(CarouselGLEngine.TILT_LERP_SPEED).toBe(12);
+      expect(CarouselGLEngine.PIN_REENABLE_VELOCITY).toBe(0.35);
+      expect(CarouselGLEngine.SWIPE_STOP_VELOCITY).toBe(0.04);
+      expect(CarouselGLEngine.PIN_REENABLE_SNAP_DELTA).toBe(0.25);
+      expect(CarouselGLEngine.MAX_INERTIA_SPEED).toBe(24.0);
+
+      engine = new CarouselGLEngine(PROJECTS, { autoScroll: true });
+      engine.mount(container);
+
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 600, clientY: 400, button: 0, pointerType: 'mouse' })
+      );
+      vi.advanceTimersByTime(16);
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 520, clientY: 400, pointerType: 'mouse' })
+      );
+      vi.advanceTimersByTime(16);
+      container.dispatchEvent(
+        new PointerEvent('pointerup', { clientX: 520, clientY: 400, pointerType: 'mouse' })
+      );
+      expect(engine.getIsCoasting()).toBe(true);
+
+      engine.destroy();
+      expect(engine.getIsCoasting()).toBe(false);
+      expect(engine.getIsHovered()).toBe(false);
+      expect(engine.getHoveredTile()).toBeNull();
+      expect(engine.getAutoScrollActive()).toBe(false);
+      expect(container.style.cursor).toBe('');
+
+      // Post-destroy calls are safe no-ops
+      expect(() => {
+        engine!.renderFrame(0.016);
+        container.dispatchEvent(new PointerEvent('pointermove', { clientX: 600, clientY: 400 }));
+      }).not.toThrow();
+      expect(engine.getIsHovered()).toBe(false);
+      expect(engine.getIsCoasting()).toBe(false);
     });
 
     it('highlights a hovered side card toward full color (uGray -> 0) and cleans up active hover tween on destroy()', () => {
