@@ -2,9 +2,18 @@
 
 - **Status**: Approved — Ready for Execution
 - **Created**: 2026-11-20
-- **Last Updated**: 2026-11-20
+- **Last Updated**: 2026-11-30 (Phase 2 Amendment: Per-Project Hover, Swipe-vs-Click, Coasting & Local UV Card Tilt)
 - **Design Spec**: `docs/superpowers/specs/2026-11-20-carousel-autoscroll-hover-layout-design.md`
+- **Phase 2 Amendment Spec**: `docs/superpowers/specs/2026-11-30-carousel-hover-swipe-ux-design.md`
+- **Phase 2 Implementation Plan**: `docs/plans/051-carousel-hover-swipe-ux.md`
 - **Prior Plan**: `docs/plans/044-projects-3d-carousel-engine.md`
+
+> [!NOTE]
+> **Phase 2 UX & Visual Amendment (2026-11-30)**: Per `AGENTS.md`, Task 2 (`onHoverStart`/`onHoverEnd`) and Task 3 (hover-stop, safe-visibility nudge, per-tile tilt, drag coasting, and click handling) are amended by `docs/plans/051-carousel-hover-swipe-ux.md`:
+> - Hover detection is strictly **per-project** (raycast hit required; empty-space fallback `getNearestTileToCenter()` removed; raycast re-evaluated per frame for stationary pointers).
+> - Left-click swipes (`> 6px` displacement) suppress `click` (`onProjectSelect`) and double-click shockwaves, and launch `0.92`-damped inertial coasting on release.
+> - Hover-stop & pin-to-screen (`hoverTween`) remain disabled during drag and slide animations until velocity/delta drops below small thresholds (`0.35` units/s coast, `0.25` units snap) just before stopping.
+> - Only the single hovered card mesh rotates (`±7°` via local raycast UV `[-1, +1]`), with smooth exponential lerping back to `(0, 0)` on unhovered cards.
 
 ---
 
