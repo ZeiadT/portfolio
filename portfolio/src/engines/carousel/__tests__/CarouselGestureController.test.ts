@@ -38,6 +38,11 @@ describe('CarouselGestureController', () => {
       expect(CarouselGestureController.DOUBLE_CLICK_THRESHOLD_MS).toBe(300);
     });
 
+    it('defines drag click threshold and velocity staleness constants', () => {
+      expect(CarouselGestureController.DRAG_CLICK_THRESHOLD_PX).toBe(6);
+      expect(CarouselGestureController.VELOCITY_STALE_MS).toBe(80);
+    });
+
     it('initializes with default currentIndex = 0 and isDragging = false', () => {
       const onScrollDelta = vi.fn();
       const onIndexChange = vi.fn();
@@ -835,6 +840,257 @@ describe('CarouselGestureController', () => {
       expect(controller.getCurrentIndex()).toBe(4);
 
       controller.destroy();
+    });
+  });
+
+  describe('Drag Threshold, Click Suppression & Release Velocity', () => {
+    it('treats micro-movement <= 6px as a click: no scroll delta, no suppression, onDragEnd(0), and double-click works', () => {
+      const onScrollDelta = vi.fn();
+      const onDragStart = vi.fn();
+      const onDragEnd = vi.fn();
+      const onCardDoubleClick = vi.fn();
+
+      let mockNow = 1000;
+      vi.spyOn(performance, 'now').mockImplementation(() => mockNow);
+
+      const controller = new CarouselGestureController({
+        container,
+        totalProjects: 6,
+        onScrollDelta,
+        onIndexChange: vi.fn(),
+        onCardDoubleClick,
+        onDragStart,
+        onDragEnd,
+      });
+
+      // First tap with exact boundary movement of 6px (6, 0)
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 500, clientY: 300, pointerId: 1, button: 0 })
+      );
+      expect(onDragStart).toHaveBeenCalledTimes(1);
+
+      mockNow = 1016;
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 506, clientY: 300, pointerId: 1 })
+      );
+      expect(onScrollDelta).not.toHaveBeenCalled();
+
+      mockNow = 1032;
+      container.dispatchEvent(
+        new PointerEvent('pointerup', { clientX: 506, clientY: 300, pointerId: 1 })
+      );
+
+      expect(onScrollDelta).not.toHaveBeenCalled();
+      expect(controller.consumeClickSuppression()).toBe(false);
+      expect(onDragEnd).toHaveBeenCalledTimes(1);
+      expect(onDragEnd).toHaveBeenLastCalledWith(0);
+
+      // Second tap within 300ms with 5px diagonal jitter (hypot(3, 4) = 5 <= 6) should trigger double-click
+      mockNow = 1180;
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 503, clientY: 304, pointerId: 1, button: 0 })
+      );
+      expect(onCardDoubleClick).toHaveBeenCalledTimes(1);
+      expect(onCardDoubleClick).toHaveBeenCalledWith(0);
+
+      controller.destroy();
+    });
+
+    it('emits full displacement once > 6px, suppresses next click once or on next pointerdown, and cancels double-click', () => {
+      const onScrollDelta = vi.fn();
+      const onDragStart = vi.fn();
+      const onDragEnd = vi.fn();
+      const onCardDoubleClick = vi.fn();
+
+      let mockNow = 1000;
+      vi.spyOn(performance, 'now').mockImplementation(() => mockNow);
+
+      const controller = new CarouselGestureController({
+        container,
+        totalProjects: 6,
+        onScrollDelta,
+        onIndexChange: vi.fn(),
+        onCardDoubleClick,
+        onDragStart,
+        onDragEnd,
+      });
+
+      // Swipe gesture starting at x=500
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 500, clientY: 300, pointerId: 1, button: 0 })
+      );
+      expect(onDragStart).toHaveBeenCalledTimes(1);
+
+      // Sub-threshold move (+4px) does not emit delta
+      mockNow = 1010;
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 504, clientY: 300, pointerId: 1 })
+      );
+      expect(onScrollDelta).not.toHaveBeenCalled();
+
+      // Exceeds threshold (+7px from pointerdown at 500) -> emits full displacement +7
+      mockNow = 1020;
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 507, clientY: 300, pointerId: 1 })
+      );
+      expect(onScrollDelta).toHaveBeenCalledTimes(1);
+      expect(onScrollDelta).toHaveBeenLastCalledWith(7);
+
+      mockNow = 1030;
+      container.dispatchEvent(
+        new PointerEvent('pointerup', { clientX: 507, clientY: 300, pointerId: 1 })
+      );
+
+      // consumeClickSuppression() returns true once, then resets to false
+      expect(controller.consumeClickSuppression()).toBe(true);
+      expect(controller.consumeClickSuppression()).toBe(false);
+
+      // Swipe + quick tap (< 300ms) must NOT trigger double-click
+      mockNow = 1150;
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 507, clientY: 300, pointerId: 1, button: 0 })
+      );
+      expect(onCardDoubleClick).not.toHaveBeenCalled();
+
+      // Also verify unread suppressNextClick is cleared on next pointerdown
+      mockNow = 1160;
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 520, clientY: 300, pointerId: 1 })
+      );
+      mockNow = 1170;
+      container.dispatchEvent(
+        new PointerEvent('pointerup', { clientX: 520, clientY: 300, pointerId: 1 })
+      );
+      // Do NOT consume; start a new pointerdown
+      mockNow = 1500;
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 520, clientY: 300, pointerId: 1, button: 0 })
+      );
+      expect(controller.consumeClickSuppression()).toBe(false);
+
+      controller.destroy();
+    });
+
+    it('delivers non-zero signed EMA velocity on rapid release (<= 80ms) and 0 when rested > 80ms', () => {
+      const onDragEnd = vi.fn();
+
+      let mockNow = 1000;
+      vi.spyOn(performance, 'now').mockImplementation(() => mockNow);
+
+      const controller = new CarouselGestureController({
+        container,
+        totalProjects: 6,
+        onScrollDelta: vi.fn(),
+        onIndexChange: vi.fn(),
+        onDragEnd,
+      });
+
+      // Leftward rapid drag -> negative signed velocity
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 500, clientY: 300, pointerId: 1 })
+      );
+      mockNow = 1016; // dt = 0.016s
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 460, clientY: 300, pointerId: 1 })
+      );
+      // instantVel = -40 / 0.016 = -2500; EMA = 0 * 0.6 + (-2500) * 0.4 = -1000
+      mockNow = 1096; // exactly 80ms since last move (<= VELOCITY_STALE_MS)
+      container.dispatchEvent(
+        new PointerEvent('pointerup', { clientX: 460, clientY: 300, pointerId: 1 })
+      );
+      expect(onDragEnd).toHaveBeenCalledTimes(1);
+      expect(onDragEnd.mock.calls[0][0]).toBeCloseTo(-1000, 5);
+
+      // Rightward rapid drag -> positive signed velocity
+      mockNow = 2000;
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 400, clientY: 300, pointerId: 1 })
+      );
+      mockNow = 2020; // dt = 0.02s, delta = +40 => instantVel = 2000 => EMA = 800
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 440, clientY: 300, pointerId: 1 })
+      );
+      mockNow = 2030; // 10ms since last move
+      container.dispatchEvent(
+        new PointerEvent('pointerup', { clientX: 440, clientY: 300, pointerId: 1 })
+      );
+      expect(onDragEnd).toHaveBeenCalledTimes(2);
+      expect(onDragEnd.mock.calls[1][0]).toBeCloseTo(800, 5);
+
+      // Stale release (> 80ms rest after last move) -> 0 velocity
+      mockNow = 3000;
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 500, clientY: 300, pointerId: 1 })
+      );
+      mockNow = 3016;
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 460, clientY: 300, pointerId: 1 })
+      );
+      mockNow = 3097; // 81ms since last move (> 80ms)
+      container.dispatchEvent(
+        new PointerEvent('pointerup', { clientX: 460, clientY: 300, pointerId: 1 })
+      );
+      expect(onDragEnd).toHaveBeenCalledTimes(3);
+      expect(onDragEnd).toHaveBeenLastCalledWith(0);
+
+      controller.destroy();
+    });
+
+    it('sets suppressNextClick = true and invokes onDragEnd on pointercancel after > 6px drag', () => {
+      const onDragEnd = vi.fn();
+
+      let mockNow = 1000;
+      vi.spyOn(performance, 'now').mockImplementation(() => mockNow);
+
+      const controller = new CarouselGestureController({
+        container,
+        totalProjects: 6,
+        onScrollDelta: vi.fn(),
+        onIndexChange: vi.fn(),
+        onDragEnd,
+      });
+
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 500, clientY: 300, pointerId: 1 })
+      );
+      mockNow = 1016;
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 460, clientY: 300, pointerId: 1 })
+      );
+      mockNow = 1020;
+      container.dispatchEvent(
+        new PointerEvent('pointercancel', { clientX: 460, clientY: 300, pointerId: 1 })
+      );
+
+      expect(controller.isDragging).toBe(false);
+      expect(controller.consumeClickSuppression()).toBe(true);
+      expect(onDragEnd).toHaveBeenCalledTimes(1);
+      expect(onDragEnd.mock.calls[0][0]).toBeLessThan(0);
+
+      controller.destroy();
+    });
+
+    it('resets click suppression and drag state cleanly on destroy()', () => {
+      const controller = new CarouselGestureController({
+        container,
+        totalProjects: 6,
+        onScrollDelta: vi.fn(),
+        onIndexChange: vi.fn(),
+      });
+
+      container.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 500, clientY: 300, pointerId: 1 })
+      );
+      container.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 530, clientY: 300, pointerId: 1 })
+      );
+      container.dispatchEvent(
+        new PointerEvent('pointerup', { clientX: 530, clientY: 300, pointerId: 1 })
+      );
+
+      controller.destroy();
+      expect(controller.isDragging).toBe(false);
+      expect(controller.consumeClickSuppression()).toBe(false);
     });
   });
 });

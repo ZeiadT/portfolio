@@ -10,6 +10,8 @@ export interface CarouselGestureControllerOptions {
   onHoverTilt?: (tiltX: number, tiltY: number) => void;
   onHoverStart?: (clientX: number, clientY: number) => void;
   onHoverEnd?: () => void;
+  onDragStart?: () => void;
+  onDragEnd?: (velocityPxPerSec: number) => void;
   getCurrentIndex?: () => number;
   wheelThrottleMs?: number;
 }
@@ -31,6 +33,8 @@ export class CarouselGestureController {
   public static readonly SPRING_DAMPING = 0.92;
   public static readonly HOVER_TILT_MAX_DEG = 12;
   public static readonly DOUBLE_CLICK_THRESHOLD_MS = 300;
+  public static readonly DRAG_CLICK_THRESHOLD_PX = 6;
+  public static readonly VELOCITY_STALE_MS = 80;
 
   private options: CarouselGestureControllerOptions;
   private container: HTMLElement;
@@ -38,6 +42,11 @@ export class CarouselGestureController {
   private currentIndex = 0;
   private isDraggingInternal = false;
   private lastPointerX = 0;
+  private pointerDownPos = { x: 0, y: 0 };
+  private hasDraggedBeyondThreshold = false;
+  private suppressNextClick = false;
+  private lastMoveTime = 0;
+  private velocityPxPerSec = 0;
   private lastClickTime = 0;
   private lastWheelTime = 0;
   private wheelThrottleMs: number;
@@ -58,6 +67,16 @@ export class CarouselGestureController {
 
   public getIsDragging(): boolean {
     return this.isDraggingInternal;
+  }
+
+  /**
+   * Returns whether the last pointer gesture crossed the drag threshold and
+   * resets the flag on read so a single synthetic click event is suppressed.
+   */
+  public consumeClickSuppression(): boolean {
+    const suppressed = this.suppressNextClick;
+    this.suppressNextClick = false;
+    return suppressed;
   }
 
   public getCurrentIndex(): number {
@@ -138,6 +157,11 @@ export class CarouselGestureController {
 
     this.isDraggingInternal = true;
     this.lastPointerX = event.clientX;
+    this.pointerDownPos = { x: event.clientX, y: event.clientY };
+    this.hasDraggedBeyondThreshold = false;
+    this.suppressNextClick = false;
+    this.lastMoveTime = currentTime;
+    this.velocityPxPerSec = 0;
 
     if (typeof this.container.setPointerCapture === 'function') {
       try {
@@ -146,6 +170,8 @@ export class CarouselGestureController {
         // Safe fallthrough for headless / non-supporting environments
       }
     }
+
+    this.options.onDragStart?.();
   };
 
   private handlePointerMove = (event: PointerEvent): void => {
@@ -156,16 +182,49 @@ export class CarouselGestureController {
 
     if (!this.isDraggingInternal) return;
 
+    if (!this.hasDraggedBeyondThreshold) {
+      const dist = Math.hypot(
+        event.clientX - this.pointerDownPos.x,
+        event.clientY - this.pointerDownPos.y
+      );
+      if (dist <= CarouselGestureController.DRAG_CLICK_THRESHOLD_PX) {
+        return;
+      }
+      this.hasDraggedBeyondThreshold = true;
+      this.lastClickTime = 0;
+    }
+
+    const now = this.now();
+    const dtSec = Math.max(0.001, (now - this.lastMoveTime) / 1000);
     const deltaX = event.clientX - this.lastPointerX;
     this.lastPointerX = event.clientX;
+    this.lastMoveTime = now;
+
+    const instantVel = deltaX / dtSec;
+    this.velocityPxPerSec = this.velocityPxPerSec * 0.6 + instantVel * 0.4;
 
     this.options.onScrollDelta(deltaX);
   };
 
-  private handlePointerUp = (event: PointerEvent): void => {
+  private finishDrag(event: PointerEvent): void {
     if (this.isDestroyed || !this.isDraggingInternal) return;
 
     this.isDraggingInternal = false;
+    this.suppressNextClick = this.hasDraggedBeyondThreshold;
+
+    if (this.hasDraggedBeyondThreshold) {
+      this.lastClickTime = 0;
+    }
+
+    const timeSinceLastMove = this.now() - this.lastMoveTime;
+    const releaseVelocity =
+      this.hasDraggedBeyondThreshold &&
+      timeSinceLastMove <= CarouselGestureController.VELOCITY_STALE_MS
+        ? this.velocityPxPerSec
+        : 0;
+
+    this.hasDraggedBeyondThreshold = false;
+    this.velocityPxPerSec = 0;
 
     if (typeof this.container.releasePointerCapture === 'function') {
       try {
@@ -174,20 +233,16 @@ export class CarouselGestureController {
         // Safe fallthrough
       }
     }
+
+    this.options.onDragEnd?.(releaseVelocity);
+  }
+
+  private handlePointerUp = (event: PointerEvent): void => {
+    this.finishDrag(event);
   };
 
   private handlePointerCancel = (event: PointerEvent): void => {
-    if (this.isDestroyed || !this.isDraggingInternal) return;
-
-    this.isDraggingInternal = false;
-
-    if (typeof this.container.releasePointerCapture === 'function') {
-      try {
-        this.container.releasePointerCapture(event.pointerId);
-      } catch {
-        // Safe fallthrough
-      }
-    }
+    this.finishDrag(event);
   };
 
   private handlePointerLeave = (event: PointerEvent): void => {
@@ -297,6 +352,10 @@ export class CarouselGestureController {
     if (this.isDestroyed) return;
     this.unbindEvents();
     this.isDraggingInternal = false;
+    this.hasDraggedBeyondThreshold = false;
+    this.suppressNextClick = false;
+    this.velocityPxPerSec = 0;
+    this.lastClickTime = 0;
     this.isDestroyed = true;
   }
 }
