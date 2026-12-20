@@ -215,7 +215,8 @@ describe('Task 7: ProjectsSection DOM Component', () => {
       expect(classes).toContain('min-h-[620px]');
       expect(classes).toContain('sm:min-h-[680px]');
       expect(classes).toContain('lg:min-h-[760px]');
-      expect(classes).toContain('h-[80vh]');
+      expect(classes).toContain('py-12');
+      expect(classes).toContain('lg:py-16');
     });
   });
 

@@ -101,9 +101,9 @@ describe('DotGlobeEngine', () => {
 
   it('initializes oriented toward Egypt (EGYPT_FOCUS_PHI) and auto-rotates slowly', () => {
     mockWebGLEnvironment();
-    let rafCallback: FrameRequestCallback | null = null;
+    const rafRef: { cb: FrameRequestCallback | null } = { cb: null };
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
-      rafCallback = cb;
+      rafRef.cb = cb;
       return 1;
     });
 
@@ -116,8 +116,8 @@ describe('DotGlobeEngine', () => {
     expect(initialPhi).toBeCloseTo(EGYPT_FOCUS_PHI, 4);
 
     // Advance one animation frame
-    expect(rafCallback).not.toBeNull();
-    rafCallback!(16);
+    expect(rafRef.cb).not.toBeNull();
+    rafRef.cb!(16);
     const delta = engine.getPhi() - initialPhi;
     expect(delta).toBeGreaterThan(0);
     expect(delta).toBeLessThanOrEqual(0.002);
@@ -221,9 +221,9 @@ describe('DotGlobeEngine', () => {
 
   it('decouples sphereBaseColor from land dot baseColor, updates uLightMode via setStudioTheme(), and pauses spin under reduced motion', () => {
     const mock = mockWebGLEnvironment();
-    let rafCallback: FrameRequestCallback | null = null;
+    const rafRef: { cb: FrameRequestCallback | null } = { cb: null };
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
-      rafCallback = cb;
+      rafRef.cb = cb;
       return 1;
     });
 
@@ -251,7 +251,7 @@ describe('DotGlobeEngine', () => {
     expect(backdropMat.uniforms.uLightMode.value).toBe(0);
     expect(pointsMat.uniforms.uLightMode.value).toBe(0);
     expect(backdropMat.uniforms.uBaseColor.value.x).toBeCloseTo(0x14 / 255, 2);
-    expect(rafCallback).not.toBeNull();
+    expect(rafRef.cb).not.toBeNull();
     engine.destroy();
 
     vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
@@ -268,7 +268,7 @@ describe('DotGlobeEngine', () => {
     const reducedEngine = new DotGlobeEngine();
     reducedEngine.mount(container);
     const phi0 = reducedEngine.getPhi();
-    rafCallback?.(32);
+    rafRef.cb?.(32);
     expect(reducedEngine.getPhi()).toBeCloseTo(phi0, 6);
     reducedEngine.destroy();
   });

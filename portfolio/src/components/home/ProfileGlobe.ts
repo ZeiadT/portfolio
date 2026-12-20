@@ -39,7 +39,7 @@ function escapeHtml(str: string): string {
 /**
  * ProfileGlobeComponent
  * Renders an isolated interactive 3D dotted globe powered by `DotGlobeEngine`
- * inside an editorial Bento Card with Egypt's land colored in `#ff4421` by default.
+ * inside an editorial Bento Card with Egypt's land colored in Signal Cobalt by default.
  */
 export class ProfileGlobeComponent {
   private location: string;

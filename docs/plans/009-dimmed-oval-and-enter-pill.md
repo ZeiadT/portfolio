@@ -108,3 +108,13 @@ Create a dedicated controller for the enter pill with methods:
   - Watch intro sequence: verify frosted glass circle appears, smoothly expands into a pill, and "CLICK TO ENTER" text blurs into sharp focus.
   - Hover over the pill: verify subtle frosted glass highlight.
   - Click the pill: verify it blurs and fades out cleanly without jumping or throwing errors.
+
+
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+
+- **Light-primary oval vignette (`portfolio/index.html`)**: Replaced the hardcoded dark `rgba(9, 9, 11, ...)` inline radial gradient behind `#hero-header` with `style="background: var(--splash-oval-gradient);"`, seamlessly blending into Warm Alabaster (`#F9F7F3`) in Light Mode and Mineral Obsidian (`#0B0D12`) in Dark Mode.
+- **Headline & splash band tokens**: Updated `<h1>` from `text-neutral-100` to `text-ink-primary`, highlighted `"kinetic"` with `text-accent-text` (Signal Cobalt), and migrated `#brand-bar` and `#intro-curtain` to `bg-[var(--bg-band-splash)]` with zero `#ff4421` or `#09090b` references.
+- **Frosted enter pill**: Updated `#enter-pill` to `bg-surface-1/85 hover:bg-surface-1 text-ink-primary shadow-floating backdrop-blur-md transition-[background-color,box-shadow,transform] duration-200 ease-out active:scale-[0.96]`, replacing `border-white/15`, `text-neutral-200`, and `active:scale-95`.
+- **Single-page 5-zone `<main id="app">`**: Configured `max-w-[85rem]` containers for `#home-profile-section`, edge-to-edge `#carousel-container`, `#systems-craft-container`, and `#editorial-footer-container` under the docked `48px` desktop / `56px` mobile header.
