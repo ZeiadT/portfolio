@@ -317,3 +317,10 @@ Expected: Vite build succeeds with 0 TypeScript and bundling errors.
 
 - [ ] **Step 3: Commit final integration milestone**
 `git commit -m "chore(projects): verify full test suite and clean production build"`
+
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+- `ProjectCardTexture` now clips to a rounded rect (`ctx.clip()`), defaults to Light Mode porcelain (`#FFFFFF -> #F3F4F7`, `#0F1319` title, `#4A525C` body, `#F1EFEB` chips), and supports `{ width, height, theme }` for Dark Mode mineral (`#141820 -> #0E1117`).
+- `VermilionParticleBurst` (alias `AccentParticleBurst`, `DEFAULT_PARTICLE_HEX = 0x1753cb`) adds `setThemeStyle(hex, mode)` using `THREE.NormalBlending` in Light Mode and `THREE.AdditiveBlending` in Dark Mode.
+- `CarouselGLEngine` shares 6 per-project `ProjectCardTexture` instances across the 18 replica tiles, exposes `getScrollX()` / `getTheme()` / `setTheme(mode)` (hot-swapping `uTexture` across all 18 tiles and disposing the 6 superseded textures without losing scroll position), and guards `triggerShockwave` against `prefers-reduced-motion: reduce`.

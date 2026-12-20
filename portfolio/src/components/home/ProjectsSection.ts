@@ -1,9 +1,10 @@
-import type { Project } from '@/domain/types';
+import type { Project, ThemeMode } from '@/domain/types';
 import { CarouselGLEngine } from '@/engines/carousel';
 
 export interface ProjectsSectionOptions {
   onProjectSelect?: (project: Project, index: number) => void;
   engine?: CarouselGLEngine;
+  initialTheme?: ThemeMode;
 }
 
 /**
@@ -35,15 +36,22 @@ export class ProjectsSection {
   private nextBtn: HTMLButtonElement | null = null;
 
   private carouselEngine: CarouselGLEngine | null = null;
+  private themeMode: ThemeMode = 'light';
   private currentIndex = 0;
   private isDestroyed = false;
 
   constructor(projects: Project[], options?: ProjectsSectionOptions) {
     this.projects = projects;
     this.options = options ?? {};
+    this.themeMode = this.options.initialTheme ?? 'light';
     if (this.options.engine) {
       this.carouselEngine = this.options.engine;
     }
+  }
+
+  public setTheme(mode: ThemeMode): void {
+    this.themeMode = mode;
+    this.carouselEngine?.setTheme(mode);
   }
 
   /**
@@ -60,14 +68,14 @@ export class ProjectsSection {
     root.setAttribute('data-testid', 'projects-section');
     this.rootEl = root;
 
-    // 2. Build Header (Aligned with page horizontal padding while viewport spans full width)
+    // 2. Build Header (Aligned to Swiss 12-col 1360px grid while viewport spans 100vw edge-to-edge)
     const headerWrapper = document.createElement('div');
     headerWrapper.setAttribute('data-testid', 'projects-header-wrapper');
-    headerWrapper.className = 'w-full px-4 lg:px-6';
+    headerWrapper.className = 'w-full max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8';
 
     const header = document.createElement('div');
     header.className =
-      'w-full flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]';
+      'w-full flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-border-subtle';
 
     // Left info block (Badge + Project Title + Category)
     const leftBlock = document.createElement('div');
@@ -76,13 +84,13 @@ export class ProjectsSection {
     const badge = document.createElement('div');
     badge.setAttribute('data-testid', 'projects-badge');
     badge.className =
-      'inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ff4421]/10 border border-[#ff4421]/20 text-[#ff4421] text-xs font-mono font-semibold tracking-widest uppercase';
-    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#ff4421] animate-pulse"></span>SELECTED WORKS';
+      'inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-2 text-ink-muted text-xs font-mono font-semibold tracking-[0.12em] uppercase';
+    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-accent-solid"></span>SELECTED WORKS';
     leftBlock.appendChild(badge);
 
     const titleCategoryBlock = document.createElement('div');
     titleCategoryBlock.className =
-      'flex items-center gap-3 cursor-pointer group hover:opacity-90 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4421] rounded-lg px-2 py-1 -ml-2';
+      'flex items-center gap-3 cursor-pointer group hover:opacity-90 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-[8px] px-2 py-1 -ml-2';
     titleCategoryBlock.setAttribute('data-testid', 'active-project-trigger');
     titleCategoryBlock.setAttribute('role', 'button');
     titleCategoryBlock.setAttribute('tabindex', '0');
@@ -90,7 +98,7 @@ export class ProjectsSection {
 
     const titleEl = document.createElement('h2');
     titleEl.setAttribute('data-testid', 'active-project-title');
-    titleEl.className = 'text-xl sm:text-2xl font-light tracking-tight text-neutral-100 group-hover:text-white transition-colors';
+    titleEl.className = 'text-xl sm:text-2xl font-medium tracking-[-0.02em] text-ink-primary transition-colors duration-150';
     titleEl.textContent = this.projects[0]?.title ?? '';
     this.titleEl = titleEl;
     titleCategoryBlock.appendChild(titleEl);
@@ -98,16 +106,16 @@ export class ProjectsSection {
     const categoryEl = document.createElement('span');
     categoryEl.setAttribute('data-testid', 'active-project-category');
     categoryEl.className =
-      'px-2.5 py-0.5 text-xs font-mono rounded-full bg-white/5 border border-white/10 text-neutral-400';
+      'px-2.5 py-0.5 text-xs font-mono rounded-full bg-surface-2 text-ink-secondary';
     categoryEl.textContent = this.projects[0]?.category ?? '';
     this.categoryEl = categoryEl;
     titleCategoryBlock.appendChild(categoryEl);
 
     const exploreChip = document.createElement('span');
     exploreChip.className =
-      'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono tracking-wider uppercase rounded-full bg-[#ff4421]/10 border border-[#ff4421]/30 text-[#ff4421] group-hover:bg-[#ff4421] group-hover:text-white transition-colors duration-200';
+      'hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-mono tracking-[0.08em] uppercase rounded-full bg-accent-subtle text-accent-text group-hover:bg-accent-solid group-hover:text-white transition-[background-color,color] duration-150';
     exploreChip.innerHTML =
-      'CASE STUDY <svg class="w-3 h-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H7M17 7V17"/></svg>';
+      'CASE STUDY <svg class="w-3 h-3 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H7M17 7V17"/></svg>';
     titleCategoryBlock.appendChild(exploreChip);
 
     titleCategoryBlock.addEventListener('click', this.handleTitleClick);
@@ -123,7 +131,7 @@ export class ProjectsSection {
 
     const counterEl = document.createElement('span');
     counterEl.setAttribute('data-testid', 'projects-counter');
-    counterEl.className = 'font-mono text-sm tracking-widest text-neutral-400 tabular-nums';
+    counterEl.className = 'font-mono text-sm tracking-widest text-ink-muted tabular-nums';
     counterEl.textContent = this.formatCounter(0);
     this.counterEl = counterEl;
     rightBlock.appendChild(counterEl);
@@ -137,7 +145,7 @@ export class ProjectsSection {
     prevBtn.setAttribute('data-testid', 'projects-prev-btn');
     prevBtn.setAttribute('aria-label', 'Previous project');
     prevBtn.className =
-      'group relative flex items-center justify-center w-10 h-10 rounded-full border border-white/10 bg-white/[0.04] text-neutral-300 hover:text-white hover:border-[#ff4421]/50 hover:bg-[#ff4421]/10 transition-all duration-200 cursor-pointer active:scale-95';
+      'group relative flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-surface-1 shadow-control hover:shadow-control-hover text-ink-primary hover:text-accent-text transition-[background-color,color,box-shadow,transform] duration-150 ease-out cursor-pointer active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]';
     prevBtn.innerHTML =
       '<svg class="w-4 h-4 stroke-current stroke-2 fill-none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>';
     this.prevBtn = prevBtn;
@@ -149,7 +157,7 @@ export class ProjectsSection {
     nextBtn.setAttribute('data-testid', 'projects-next-btn');
     nextBtn.setAttribute('aria-label', 'Next project');
     nextBtn.className =
-      'group relative flex items-center justify-center w-10 h-10 rounded-full border border-white/10 bg-white/[0.04] text-neutral-300 hover:text-white hover:border-[#ff4421]/50 hover:bg-[#ff4421]/10 transition-all duration-200 cursor-pointer active:scale-95';
+      'group relative flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-surface-1 shadow-control hover:shadow-control-hover text-ink-primary hover:text-accent-text transition-[background-color,color,box-shadow,transform] duration-150 ease-out cursor-pointer active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]';
     nextBtn.innerHTML =
       '<svg class="w-4 h-4 stroke-current stroke-2 fill-none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>';
     this.nextBtn = nextBtn;
@@ -176,10 +184,12 @@ export class ProjectsSection {
       this.carouselEngine = new CarouselGLEngine(this.projects, {
         onIndexChange: this.handleEngineIndexChange,
         onProjectSelect: this.handleEngineProjectSelect,
+        theme: this.themeMode,
       });
     } else {
       this.carouselEngine.setOnIndexChange(this.handleEngineIndexChange);
       this.carouselEngine.setOnProjectSelect(this.handleEngineProjectSelect);
+      this.carouselEngine.setTheme(this.themeMode);
     }
 
     this.carouselEngine.mount(viewport);

@@ -185,9 +185,13 @@ describe('Task 7: ProjectsSection DOM Component', () => {
       const headerWrapper = container.querySelector('[data-testid="projects-header-wrapper"]');
       expect(headerWrapper).toBeTruthy();
       expect(headerWrapper?.classList.contains('w-full')).toBe(true);
+      expect(headerWrapper?.classList.contains('max-w-[85rem]')).toBe(true);
       expect(headerWrapper?.classList.contains('px-4')).toBe(true);
-      expect(headerWrapper?.classList.contains('lg:px-6')).toBe(true);
+      expect(headerWrapper?.classList.contains('lg:px-8')).toBe(true);
       expect(headerWrapper?.querySelector('[data-testid="projects-badge"]')).toBeTruthy();
+      expect(container.innerHTML).not.toContain('#ff4421');
+      expect(container.innerHTML).not.toContain('transition-all');
+      expect(container.innerHTML).not.toContain('active:scale-95');
 
       const viewportEl = container.querySelector('[data-testid="carousel-viewport"]');
       expect(viewportEl).toBeTruthy();

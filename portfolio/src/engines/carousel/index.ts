@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
-import type { Engine, Project } from '@/domain/types';
+import type { Engine, Project, ThemeMode } from '@/domain/types';
+import { getStudioPalette } from '@/data/studioPalettes';
 import { CarouselKinematics } from './CarouselKinematics';
 import { AudioClickSynth } from './AudioClickSynth';
 import { VermilionParticleBurst } from './VermilionParticleBurst';
@@ -10,7 +11,12 @@ import { CarouselGestureController } from './CarouselGestureController';
 
 export { CarouselKinematics } from './CarouselKinematics';
 export { AudioClickSynth, type AudioClickSynthOptions } from './AudioClickSynth';
-export { VermilionParticleBurst, VERMILION_HEX } from './VermilionParticleBurst';
+export {
+  VermilionParticleBurst,
+  AccentParticleBurst,
+  VERMILION_HEX,
+  DEFAULT_PARTICLE_HEX,
+} from './VermilionParticleBurst';
 export { ProjectCardTexture } from './ProjectCardTexture';
 export {
   CAROUSEL_VERT_SHADER,
@@ -47,6 +53,7 @@ export interface CarouselGLEngineOptions {
   audioEnabled?: boolean;
   autoScroll?: boolean;
   autoScrollSpeed?: number;
+  theme?: ThemeMode;
 }
 
 /**
@@ -57,7 +64,7 @@ export interface CarouselGLEngineOptions {
  * - 3-replica track geometry with 16:9 project cards
  * - Spring-damped inertial kinematics (0.92 damping)
  * - Zero-asset synthesized mechanical audio ticks (AudioClickSynth)
- * - Vermilion (#ff4421) kinetic particle shockwave burst easter egg (VermilionParticleBurst)
+ * - Signal Cobalt kinetic particle shockwave burst (AccentParticleBurst / VermilionParticleBurst)
  * - High-DPI canvas texture generation with Swiss typography (ProjectCardTexture)
  * - Cylindrical roll vertex shader and Rec.601 luma desaturation fragment shader
  * - Unified pointer drag, inertia, mouse wheel, and keyboard snapping with GSAP power3.out
@@ -99,6 +106,8 @@ export class CarouselGLEngine implements Engine {
   private gestureController: CarouselGestureController | null = null;
   private audioSynth: AudioClickSynth | null = null;
   private particleBurst: VermilionParticleBurst | null = null;
+  private sharedCardTextures: ProjectCardTexture[] = [];
+  private themeMode: ThemeMode;
 
   private selectedIndex = 0;
   private scrollX = 0;
@@ -133,6 +142,7 @@ export class CarouselGLEngine implements Engine {
   constructor(projects: Project[], options?: CarouselGLEngineOptions) {
     this.projects = projects;
     this.options = options ?? {};
+    this.themeMode = this.options.theme ?? 'light';
     this.autoScrollEnabled = options?.autoScroll ?? true;
     this.autoScrollSpeed = options?.autoScrollSpeed ?? CarouselGLEngine.AUTO_SCROLL_SPEED;
   }
@@ -165,7 +175,7 @@ export class CarouselGLEngine implements Engine {
 
     // 4. Sub-systems: Synthesizer, Particles, Gestures
     this.audioSynth = new AudioClickSynth({ enabled: this.options.audioEnabled ?? true });
-    this.particleBurst = new VermilionParticleBurst(this.scene);
+    this.particleBurst = new VermilionParticleBurst(this.scene, undefined, this.themeMode);
 
     this.gestureController = new CarouselGestureController({
       container: this.container,
@@ -267,10 +277,15 @@ export class CarouselGLEngine implements Engine {
     this.tiles = [];
     this.projectGrays = this.projects.map((_, index) => (index === 0 ? 0.0 : 1.0));
 
+    // Allocate 6 shared per-project card textures reused across all 3 track replicas
+    this.sharedCardTextures = this.projects.map(
+      (project) => new ProjectCardTexture(project, { theme: this.themeMode })
+    );
+
     // 3 replicas (-1, 0, 1) for infinite curved track feel
     for (let rep = -1; rep <= 1; rep++) {
       this.projects.forEach((project, index) => {
-        const cardTexture = new ProjectCardTexture(project);
+        const cardTexture = this.sharedCardTextures[index];
         const texture = cardTexture.getTexture();
         const material = createCarouselMaterial({ texture });
 
@@ -981,8 +996,46 @@ export class CarouselGLEngine implements Engine {
    * Triggers the vermilion shockwave particle burst easter egg centered at
    * the active project card's 3D position.
    */
+  public getTheme(): ThemeMode {
+    return this.themeMode;
+  }
+
+  public getScrollX(): number {
+    return this.scrollX;
+  }
+
+  public setTheme(mode: ThemeMode): void {
+    this.themeMode = mode;
+    const palette = getStudioPalette(mode);
+
+    if (this.particleBurst) {
+      this.particleBurst.setThemeStyle(palette.particleHex, mode);
+    }
+
+    if (this.tiles.length === 0) return;
+
+    const oldTextures = this.sharedCardTextures;
+    const nextTextures = this.projects.map(
+      (project) => new ProjectCardTexture(project, { theme: mode })
+    );
+    this.sharedCardTextures = nextTextures;
+
+    for (const tile of this.tiles) {
+      const nextCardTex = nextTextures[tile.index];
+      if (!nextCardTex) continue;
+      const nextTex = nextCardTex.getTexture();
+      tile.cardTexture = nextCardTex;
+      tile.texture = nextTex;
+      tile.material.uniforms.uTexture.value = nextTex;
+    }
+
+    for (const oldTex of oldTextures) {
+      oldTex.dispose();
+    }
+  }
+
   public triggerShockwave(origin?: THREE.Vector3): void {
-    if (this.isDestroyed || !this.particleBurst) return;
+    if (this.isDestroyed || this.prefersReducedMotion || !this.particleBurst) return;
 
     if (origin) {
       this.particleBurst.trigger(origin);
@@ -1166,9 +1219,11 @@ export class CarouselGLEngine implements Engine {
     this.tiles.forEach((tile) => {
       tile.mesh.geometry.dispose();
       tile.material.dispose();
-      tile.cardTexture.dispose();
     });
     this.tiles = [];
+
+    this.sharedCardTextures.forEach((ct) => ct.dispose());
+    this.sharedCardTextures = [];
 
     if (this.scene && this.track) {
       this.scene.remove(this.track);

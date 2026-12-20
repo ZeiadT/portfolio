@@ -1,14 +1,15 @@
 import * as THREE from 'three';
+import type { ThemeMode } from '@/domain/types';
 
 /**
- * Vermilion Particle Shockwave Burst (VermilionParticleBurst)
+ * Accent Particle Shockwave Burst (VermilionParticleBurst / AccentParticleBurst)
  *
- * Implements a 3D vermilion particle shockwave burst easter egg (`#ff4421`)
- * for the 3D Carousel Engine. It triggers on rapid double-clicking an active
- * project card, emitting particles radially outward in 3D with drag and fading alpha.
+ * Implements a 3D kinetic particle shockwave burst using Signal Cobalt tokens
+ * (`#1753CB` Light with NormalBlending, `#77ABF7` Dark with AdditiveBlending).
  */
 
-export const VERMILION_HEX = 0xff4421;
+export const DEFAULT_PARTICLE_HEX = 0x1753cb;
+export const VERMILION_HEX = DEFAULT_PARTICLE_HEX;
 export const DEFAULT_PARTICLE_COUNT = 48;
 export const DEFAULT_DRAG = 0.94;
 export const MIN_LIFETIME = 0.6;
@@ -30,7 +31,11 @@ export class VermilionParticleBurst {
   private _elapsed: number = 0;
   private _maxDuration: number = MAX_LIFETIME;
 
-  constructor(scene: THREE.Scene, particleCount: number = DEFAULT_PARTICLE_COUNT) {
+  constructor(
+    scene: THREE.Scene,
+    particleCount: number = DEFAULT_PARTICLE_COUNT,
+    theme: ThemeMode = 'light'
+  ) {
     this.scene = scene;
     this._particleCount = Math.max(1, Math.floor(particleCount));
 
@@ -43,11 +48,11 @@ export class VermilionParticleBurst {
     this._geometry.setAttribute('position', this._positionAttr);
 
     this._material = new THREE.PointsMaterial({
-      color: new THREE.Color(VERMILION_HEX),
+      color: new THREE.Color(theme === 'dark' ? 0x77abf7 : DEFAULT_PARTICLE_HEX),
       size: 0.25,
       transparent: true,
       opacity: 1.0,
-      blending: THREE.AdditiveBlending,
+      blending: theme === 'light' ? THREE.NormalBlending : THREE.AdditiveBlending,
       depthWrite: false,
       sizeAttenuation: true,
     });
@@ -56,6 +61,12 @@ export class VermilionParticleBurst {
     this._points.visible = false;
 
     this.scene.add(this._points);
+  }
+
+  public setThemeStyle(hex: number, mode: ThemeMode): void {
+    this._material.color.setHex(hex);
+    this._material.blending = mode === 'light' ? THREE.NormalBlending : THREE.AdditiveBlending;
+    this._material.needsUpdate = true;
   }
 
   public get isActive(): boolean {
@@ -185,3 +196,5 @@ export class VermilionParticleBurst {
     this._material.dispose();
   }
 }
+
+export { VermilionParticleBurst as AccentParticleBurst };
