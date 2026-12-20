@@ -13,16 +13,17 @@ describe('codeTokenizer Utility', () => {
   it('tokenizes Kotlin keywords and annotations', () => {
     const code = '@Composable\nsuspend fun loadWeather(): Flow<Forecast> = flow { emit(data) }';
     const output = tokenizeCode(code, 'kotlin');
-    expect(output).toContain('text-amber-400'); // annotation
-    expect(output).toContain('text-sky-400'); // keyword
+    expect(output).toContain('text-[var(--syntax-annotation)]'); // annotation
+    expect(output).toContain('text-[var(--syntax-keyword)]'); // keyword
+    expect(output).toContain('text-[var(--syntax-type)]'); // type
     expect(output).toContain('Flow');
   });
 
   it('tokenizes Swift keywords and comments', () => {
     const code = '// Fetch fixtures\nfunc fetchFixtures() async throws -> [Fixture]';
     const output = tokenizeCode(code, 'swift');
-    expect(output).toContain('text-neutral-500'); // comment
-    expect(output).toContain('text-sky-400'); // func, async
+    expect(output).toContain('text-[var(--syntax-comment)]'); // comment
+    expect(output).toContain('text-[var(--syntax-keyword)]'); // func, async
   });
 
   it('handles empty code or unknown language gracefully', () => {
@@ -33,28 +34,29 @@ describe('codeTokenizer Utility', () => {
   it('tokenizes Dart and C# languages properly', () => {
     const dartCode = '@override\nWidget build(BuildContext context) {\n  // build widget\n  return Container();\n}';
     const dartOutput = tokenizeCode(dartCode, 'dart');
-    expect(dartOutput).toContain('text-amber-400'); // @override
-    expect(dartOutput).toContain('text-sky-400'); // return
-    expect(dartOutput).toContain('text-neutral-500'); // comment
+    expect(dartOutput).toContain('text-[var(--syntax-annotation)]'); // @override
+    expect(dartOutput).toContain('text-[var(--syntax-keyword)]'); // return
+    expect(dartOutput).toContain('text-[var(--syntax-comment)]'); // comment
+    expect(dartOutput).toContain('text-[var(--syntax-type)]'); // Widget
 
     const csharpCode = 'public async Task<int> CalculateAsync() { return 42; }';
     const csharpOutput = tokenizeCode(csharpCode, 'csharp');
-    expect(csharpOutput).toContain('text-sky-400'); // public, async, return
-    expect(csharpOutput).toContain('text-emerald-400'); // numbers or strings
+    expect(csharpOutput).toContain('text-[var(--syntax-keyword)]'); // public, async, return
+    expect(csharpOutput).toContain('text-[var(--syntax-string)]'); // numbers or strings
   });
 
   it('tokenizes string literals with quotes', () => {
     const code = 'val greeting = "Hello, World!"';
     const output = tokenizeCode(code, 'kotlin');
-    expect(output).toContain('text-emerald-400');
+    expect(output).toContain('text-[var(--syntax-string)]');
     expect(output).toContain('&quot;Hello, World!&quot;');
   });
 
   it('handles multi-line comments and strings properly', () => {
     const code = '/* multi\n * line\n * comment */\nval multi = """hello\nworld"""';
     const output = tokenizeCode(code, 'kotlin');
-    expect(output).toContain('text-neutral-500');
-    expect(output).toContain('text-emerald-400');
+    expect(output).toContain('text-[var(--syntax-comment)]');
+    expect(output).toContain('text-[var(--syntax-string)]');
   });
 
   it('escapes HTML special characters even in unknown languages', () => {
@@ -71,6 +73,6 @@ describe('codeTokenizer Utility', () => {
     const output = tokenizeCode(code, 'kotlin');
     expect(output).toContain('0xFF');
     expect(output).toContain('3.14f');
-    expect(output).toContain('text-emerald-400');
+    expect(output).toContain('text-[var(--syntax-string)]');
   });
 });

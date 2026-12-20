@@ -103,23 +103,23 @@ export function tokenizeCode(code: string, language: string): string {
     TOKEN_REGEX,
     (_match, comment, str, annotation, num, ident, other) => {
       if (comment !== undefined) {
-        return `<span class="text-neutral-500">${escapeHtml(comment)}</span>`;
+        return `<span class="text-[var(--syntax-comment)]">${escapeHtml(comment)}</span>`;
       }
       if (str !== undefined) {
-        return `<span class="text-emerald-400">${escapeHtml(str)}</span>`;
+        return `<span class="text-[var(--syntax-string)]">${escapeHtml(str)}</span>`;
       }
       if (annotation !== undefined) {
-        return `<span class="text-amber-400">${escapeHtml(annotation)}</span>`;
+        return `<span class="text-[var(--syntax-annotation)]">${escapeHtml(annotation)}</span>`;
       }
       if (num !== undefined) {
-        return `<span class="text-emerald-400">${escapeHtml(num)}</span>`;
+        return `<span class="text-[var(--syntax-string)]">${escapeHtml(num)}</span>`;
       }
       if (ident !== undefined) {
         if (keywords.has(ident)) {
-          return `<span class="text-sky-400">${escapeHtml(ident)}</span>`;
+          return `<span class="text-[var(--syntax-keyword)]">${escapeHtml(ident)}</span>`;
         }
         if (/^[A-Z][A-Za-z0-9_]*$/.test(ident)) {
-          return `<span class="text-purple-400">${escapeHtml(ident)}</span>`;
+          return `<span class="text-[var(--syntax-type)]">${escapeHtml(ident)}</span>`;
         }
         return escapeHtml(ident);
       }

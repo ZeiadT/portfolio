@@ -31,11 +31,17 @@ describe('ProjectFooter Component', () => {
     // Verify key sticky glass styling classes
     expect(el.className).toContain('sticky');
     expect(el.className).toContain('bottom-0');
-    expect(el.className).toContain('bg-neutral-950/85');
+    expect(el.className).toContain('bg-nav');
     expect(el.className).toContain('backdrop-blur-xl');
     expect(el.className).toContain('border-t');
-    expect(el.className).toContain('border-white/10');
+    expect(el.className).toContain('border-border-subtle');
     expect(el.className).toContain('z-20');
+    expect(el.innerHTML).toContain('bg-signal-live');
+    expect(el.innerHTML).not.toContain('#ff4421');
+    expect(el.innerHTML).not.toContain('text-emerald-400');
+    expect(el.innerHTML).not.toContain('bg-emerald-400');
+    expect(el.innerHTML).not.toContain('transition-all');
+    expect(el.innerHTML).not.toContain('active:scale-95');
   });
 
   it('renders primary CTA "View GitHub Repository ↗" with target="_blank" and rel="noopener noreferrer"', () => {
@@ -58,22 +64,23 @@ describe('ProjectFooter Component', () => {
     expect(githubBtn.querySelector('svg')).toBeTruthy();
   });
 
-  it('applies custom accent color to primary CTA button when provided', () => {
+  it('styles primary CTA with Signal Cobalt tokens for guaranteed dual-mode contrast', () => {
     const links: ProjectLinks = {
       github: 'https://github.com/ZeiadT/Dusk',
     };
-    const accentColor = '#4f46e5';
 
-    const el = footer.render(links, accentColor);
+    const el = footer.render(links, '#8B9BFE');
     container.appendChild(el);
 
     const primaryBtn = el.querySelector('[data-primary-cta]') as HTMLElement;
     expect(primaryBtn).toBeTruthy();
-    const styleAttr = primaryBtn.getAttribute('style') || '';
-    expect(
-      styleAttr.includes('#4f46e5') ||
-      primaryBtn.style.backgroundColor.includes('79, 70, 229')
-    ).toBe(true);
+    expect(primaryBtn.className).toContain('bg-accent-solid');
+    expect(primaryBtn.className).toContain('hover:bg-accent-hover');
+    expect(primaryBtn.className).toContain('text-white');
+    expect(primaryBtn.className).toContain('rounded-[12px]');
+    expect(primaryBtn.className).toContain('min-h-[44px]');
+    expect(primaryBtn.className).toContain('active:scale-[0.96]');
+    expect(primaryBtn.getAttribute('style') || '').not.toContain('background-color');
   });
 
   it('falls back to default accent styling when accentColor is omitted', () => {
