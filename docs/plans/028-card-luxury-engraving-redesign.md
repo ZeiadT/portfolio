@@ -136,3 +136,9 @@
 - [x] **Step 4: Final commit**
   `git commit -m "chore(card): verify full test suite and clean production build"`
 
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+- Replaced default `primaryColor` `'#ff4421'` with Signal Cobalt `'#1753CB'` and `accentColor` with Studio Brass `'#DEAF56'` across `CardSummonEngine`, `CardTextureGenerator`, `EditorialCardFaceRenderer`, and `MythicCardFaceRenderer`.
+- Updated modal backdrop to `bg-[var(--scrim-modal)]` and replaced `transition-all` with property-specific transitions.
+

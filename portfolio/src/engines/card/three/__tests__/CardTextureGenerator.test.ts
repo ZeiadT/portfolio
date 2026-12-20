@@ -85,9 +85,9 @@ describe('CardTextureGenerator (Unit Tests)', () => {
   };
 
   const mockTheme: CardSummonTheme = {
-    primaryColor: '#ff4421',
+    primaryColor: '#1753CB',
     coreColor: '#ffffff',
-    accentColor: '#ffd700',
+    accentColor: '#DEAF56',
   };
 
   afterAll(() => {
@@ -162,7 +162,7 @@ describe('CardTextureGenerator (Unit Tests)', () => {
       const svg = CardTextureGenerator.generateGoldenCardBackSvg(mockTheme);
 
       expect(svg).toMatch(/#ffd700|#d4af37|#e5b85c|#8a6d2b/i);
-      expect(svg).toContain('#ff4421'); // primaryColor
+      expect(svg).toContain('#1753CB'); // primaryColor
       expect(svg).toContain('#ffffff'); // coreColor
     });
 
@@ -171,7 +171,7 @@ describe('CardTextureGenerator (Unit Tests)', () => {
 
       expect(typeof svg).toBe('string');
       expect(svg).toContain('viewBox="0 0 1050 1470"');
-      expect(svg).toContain('#ff4421'); // default primaryColor
+      expect(svg).toContain('#1753CB'); // default primaryColor
     });
 
     it('adapts custom theme primaryColor, coreColor, and accentColor', () => {

@@ -73,12 +73,10 @@ describe('ProfileGlobeComponent', () => {
       expect(root).toBeTruthy();
       expect(root?.className).toContain('p-5');
       expect(root?.className).toContain('sm:p-6');
-      expect(root?.className).toContain('rounded-2xl');
-      expect(root?.className).toContain('bg-white/[0.02]');
-      expect(root?.className).toContain('border');
-      expect(root?.className).toContain('border-white/10');
-      expect(root?.className).toContain('backdrop-blur-sm');
-      expect(root?.className).toContain('shadow-[0_8px_32px_rgba(0,0,0,0.37)]');
+      expect(root?.className).toContain('rounded-[24px]');
+      expect(root?.className).toContain('bg-surface-1');
+      expect(root?.className).toContain('shadow-card');
+      expect(root?.className).not.toContain('border-white/10');
       expect(root?.className).toContain('flex');
       expect(root?.className).toContain('flex-col');
       expect(root?.className).toContain('justify-between');
@@ -87,9 +85,7 @@ describe('ProfileGlobeComponent', () => {
       expect(root?.className).toContain('group/globe');
       expect(root?.className).toContain('overflow-hidden');
       expect(root?.className).toContain('relative');
-      expect(root?.className).toContain('transition-colors');
-      expect(root?.className).toContain('duration-200');
-      expect(root?.className).toContain('hover:border-white/20');
+      expect(root?.innerHTML).not.toContain('#ff4421');
 
       globe.destroy();
     });
@@ -103,9 +99,8 @@ describe('ProfileGlobeComponent', () => {
       expect(subtitle?.textContent?.trim()).toBe('FLEXIBLE WITH TIMEZONES');
       expect(subtitle?.className).toContain('text-[11px]');
       expect(subtitle?.className).toContain('uppercase');
-      expect(subtitle?.className).toContain('tracking-[0.2em]');
       expect(subtitle?.className).toContain('font-semibold');
-      expect(subtitle?.className).toContain('text-neutral-400');
+      expect(subtitle?.className).toContain('text-ink-muted');
       expect(subtitle?.className).toContain('mb-1.5');
       expect(subtitle?.className).toContain('block');
 
@@ -120,14 +115,14 @@ describe('ProfileGlobeComponent', () => {
       expect(title).toBeTruthy();
       expect(title?.className).toContain('text-base');
       expect(title?.className).toContain('sm:text-lg');
-      expect(title?.className).toContain('font-bold');
-      expect(title?.className).toContain('text-neutral-100');
+      expect(title?.className).toContain('font-medium');
+      expect(title?.className).toContain('text-ink-primary');
       expect(title?.className).toContain('leading-snug');
       expect(title?.innerHTML).toContain(
-        'Based in <span class="text-[#ff4421] font-bold">Egypt</span>'
+        'Based in <span class="text-accent-text font-semibold">Egypt</span>'
       );
       expect(title?.innerHTML).toContain(
-        '<span class="text-neutral-400 font-normal">available globally</span>'
+        '<span class="text-ink-secondary font-normal">available globally</span>'
       );
 
       globe.destroy();
@@ -139,10 +134,10 @@ describe('ProfileGlobeComponent', () => {
 
       const titleSF = container.querySelector<HTMLElement>('[data-globe-title]');
       expect(titleSF?.innerHTML).toContain(
-        'Based in <span class="text-[#ff4421] font-bold">San Francisco</span>'
+        'Based in <span class="text-accent-text font-semibold">San Francisco</span>'
       );
       expect(titleSF?.innerHTML).toContain(
-        '<span class="text-neutral-400 font-normal">available globally</span>'
+        '<span class="text-ink-secondary font-normal">available globally</span>'
       );
       globeSF.destroy();
 
@@ -151,7 +146,7 @@ describe('ProfileGlobeComponent', () => {
 
       const titleTokyo = container.querySelector<HTMLElement>('[data-globe-title]');
       expect(titleTokyo?.innerHTML).toContain(
-        'Based in <span class="text-[#ff4421] font-bold">Tokyo</span>'
+        'Based in <span class="text-accent-text font-semibold">Tokyo</span>'
       );
       globeTokyo.destroy();
     });
@@ -162,7 +157,7 @@ describe('ProfileGlobeComponent', () => {
 
       const title = container.querySelector<HTMLElement>('[data-globe-title]');
       expect(title?.innerHTML).toContain(
-        'Based in <span class="text-[#ff4421] font-bold">Egypt</span>'
+        'Based in <span class="text-accent-text font-semibold">Egypt</span>'
       );
       globeEmpty.destroy();
     });
@@ -177,14 +172,12 @@ describe('ProfileGlobeComponent', () => {
       globeXSS.destroy();
     });
 
-    it('renders ambient glow wrapper behind the canvas', () => {
+    it('omits the legacy red blur blob behind the globe stage', () => {
       const globe = new ProfileGlobeComponent();
       globe.mount(container);
 
-      const glow = container.querySelector<HTMLElement>('[data-globe-glow]');
-      expect(glow).toBeTruthy();
-      expect(glow?.getAttribute('aria-hidden')).toBe('true');
-      expect(glow?.innerHTML).toContain('bg-[#ff4421]/15');
+      expect(container.querySelector('[data-globe-glow]')).toBeNull();
+      expect(container.innerHTML).not.toContain('bg-[#ff4421]/15');
 
       globe.destroy();
     });
@@ -224,7 +217,7 @@ describe('ProfileGlobeComponent', () => {
       expect(engine?.getPhi()).toBeCloseTo(EGYPT_FOCUS_PHI, 4);
       expect(engine?.getTheta()).toBeCloseTo(0.3, 4);
 
-      // Verify default Egypt #ff4421 accent coloring and scale 1.2 (radius = 0.8 * 1.2 = 0.96)
+      // Verify default Egypt Signal Cobalt #1753CB accent coloring and scale 1.2 (radius = 0.8 * 1.2 = 0.96)
       expect(mockRenderer.render).toHaveBeenCalled();
       const renderedScene = mockRenderer.render.mock.calls[0][0] as THREE.Scene;
       const pointsMesh = renderedScene.children.find(
@@ -241,9 +234,9 @@ describe('ProfileGlobeComponent', () => {
       for (let i = 0; i < accentAttr.count; i++) {
         if (accentAttr.getX(i) > 0.5) {
           accentedCount++;
-          expect(colorAttr.getX(i)).toBeCloseTo(1, 2);
-          expect(colorAttr.getY(i)).toBeCloseTo(0x44 / 255, 2);
-          expect(colorAttr.getZ(i)).toBeCloseTo(0x21 / 255, 2);
+          expect(colorAttr.getX(i)).toBeCloseTo(0x17 / 255, 2);
+          expect(colorAttr.getY(i)).toBeCloseTo(0x53 / 255, 2);
+          expect(colorAttr.getZ(i)).toBeCloseTo(0xcb / 255, 2);
         }
       }
       expect(accentedCount).toBeGreaterThan(0);

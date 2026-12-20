@@ -1,4 +1,4 @@
-import type { ProfileData } from '@/domain/types';
+import type { ProfileData, ThemeMode } from '@/domain/types';
 import { ProfileEducationComponent } from './ProfileEducation';
 import { ProfileGlobeComponent } from './ProfileGlobe';
 
@@ -26,9 +26,16 @@ export class ProfileBio {
   private rootEl: HTMLElement | null = null;
   private educationComponent: ProfileEducationComponent | null = null;
   private globeComponent: ProfileGlobeComponent | null = null;
+  private themeMode: ThemeMode = 'light';
 
-  constructor(data: ProfileData) {
+  constructor(data: ProfileData, initialTheme: ThemeMode = 'light') {
     this.data = data;
+    this.themeMode = initialTheme;
+  }
+
+  public setTheme(mode: ThemeMode): void {
+    this.themeMode = mode;
+    this.globeComponent?.setTheme(mode);
   }
 
   public mount(container: HTMLElement): void {
@@ -50,7 +57,9 @@ export class ProfileBio {
     }
 
     // 2. Column 2: Globe Card (md: 6 cols, lg: 3 cols)
-    this.globeComponent = new ProfileGlobeComponent(this.data.location);
+    this.globeComponent = new ProfileGlobeComponent(this.data.location, {
+      theme: this.themeMode,
+    });
     this.globeComponent.mount(root);
     const globeEl = root.querySelector<HTMLElement>('[data-bento-globe="true"]');
     if (globeEl) {

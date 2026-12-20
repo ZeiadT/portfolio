@@ -9,7 +9,7 @@ import type {
 
 export const DEFAULT_BASE_COLOR: GlobeRgb = [0.3, 0.3, 0.3];
 export const DEFAULT_GLOW_COLOR: GlobeRgb = [0.15, 0.15, 0.15];
-export const DEFAULT_ACCENT_HEX = '#ff4421';
+export const DEFAULT_ACCENT_HEX = '#1753CB';
 
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;

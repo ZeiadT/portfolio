@@ -104,10 +104,10 @@ describe('CardSummonEngine Phase 1 - Dim & Bottom Glow', () => {
       expect(modal?.getAttribute('role')).toBe('dialog');
       expect(modal?.getAttribute('aria-modal')).toBe('true');
 
-      // Backdrop element with reduced 10% dimming (bg-black/75)
+      // Backdrop element using dual-mode scrim token
       const backdrop = modal?.querySelector<HTMLElement>('[data-summon-backdrop]');
       expect(backdrop).not.toBeNull();
-      expect(backdrop?.className).toContain('bg-black/75');
+      expect(backdrop?.className).toContain('bg-[var(--scrim-modal)]');
 
       // Bottom curved hill glow element
       const bottomGlow = modal?.querySelector<HTMLElement>('[data-summon-bottom-glow]');
@@ -138,14 +138,15 @@ describe('CardSummonEngine Phase 1 - Dim & Bottom Glow', () => {
   });
 
   describe('Swappable Color Theme', () => {
-    it('uses default colors (#ff4421 and #ffffff) in the bottom glow SVG/gradient', () => {
+    it('uses default Signal Cobalt (#1753CB) and white (#ffffff) in the bottom glow SVG/gradient', () => {
       engine = new CardSummonEngine();
       engine.open();
 
       const glow = document.querySelector('[data-summon-bottom-glow]');
       expect(glow).not.toBeNull();
       const html = glow?.outerHTML || '';
-      expect(html).toContain('#ff4421');
+      expect(html).toContain('#1753CB');
+      expect(html).not.toContain('#ff4421');
       expect(html).toContain('#ffffff');
     });
 
@@ -933,7 +934,7 @@ describe('Phase 4: TCG Mystic Sigil Card Back Design', () => {
     expect(cardBack).not.toBeNull();
     const svgHtml = cardBack?.innerHTML || '';
 
-    expect(svgHtml).toContain('#ff4421');
+    expect(svgHtml).toContain('#1753CB');
     expect(svgHtml).toContain('#ffffff');
   });
 

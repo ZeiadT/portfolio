@@ -47,11 +47,11 @@ describe('worldLandData', () => {
       }
     });
 
-    it('creates a polygon GlobeColorRule defaulting to #ff4421', () => {
+    it('creates a polygon GlobeColorRule defaulting to Signal Cobalt #1753CB', () => {
       const defaultRule = createEgyptColorRule();
       expect(defaultRule.type).toBe('polygon');
       if (defaultRule.type === 'polygon') {
-        expect(defaultRule.color).toBe('#ff4421');
+        expect(defaultRule.color).toBe('#1753CB');
         expect(defaultRule.ring).toBe(EGYPT_LAND_POLYGON);
         expect(defaultRule.id).toBe('egypt');
       }

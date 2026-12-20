@@ -144,10 +144,14 @@ describe('ProfileHeader Component', () => {
     expect(heroLeft?.className).toContain('bg-surface-1');
     expect(heroLeft?.className).toContain('shadow-card');
     expect(heroRight?.className).toContain('rounded-[24px]');
-    expect(heroLeft?.innerHTML).not.toContain('#ff4421');
-    expect(heroRight?.innerHTML).not.toContain('#ff4421');
+    expect(container.innerHTML).not.toContain('#ff4421');
     expect(container.innerHTML).not.toContain('transition-all');
     expect(container.innerHTML).not.toContain('active:scale-95');
+
+    const setThemeSpy = vi.fn();
+    (header as any).bioComponent.setTheme = setThemeSpy;
+    header.setTheme('dark');
+    expect(setThemeSpy).toHaveBeenCalledWith('dark');
   });
 
   it('cleans up all subcomponents and DOM on destroy', () => {

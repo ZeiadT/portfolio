@@ -10,9 +10,9 @@ export type { CardFaceRenderer };
 export { MythicCardFaceRenderer, EditorialCardFaceRenderer };
 
 export interface CardSummonTheme {
-  primaryColor?: string; // default: '#ff4421'
+  primaryColor?: string; // default: '#1753CB' (Signal Cobalt)
   coreColor?: string;    // default: '#ffffff'
-  accentColor?: string;  // default: '#ff7700'
+  accentColor?: string;  // default: '#DEAF56' (Studio Brass)
 }
 
 export interface CardSummonStats {
@@ -270,7 +270,7 @@ export class CardSummonEngine implements Engine {
     }
 
     // Resolve theme colors
-    const primaryColor = this.options.theme?.primaryColor ?? '#ff4421';
+    const primaryColor = this.options.theme?.primaryColor ?? '#1753CB';
     const coreColor = this.options.theme?.coreColor ?? '#ffffff';
     const gradientId = `summon-glow-${Math.random().toString(36).slice(2, 9)}`;
 
@@ -286,7 +286,7 @@ export class CardSummonEngine implements Engine {
     const backdrop = document.createElement('div');
     backdrop.setAttribute('data-summon-backdrop', '');
     backdrop.setAttribute('aria-hidden', 'true');
-    backdrop.className = 'absolute inset-0 bg-black/75 backdrop-blur-xl';
+    backdrop.className = 'absolute inset-0 bg-[var(--scrim-modal)] backdrop-blur-md';
     modal.appendChild(backdrop);
 
     // Fullscreen optical flash veil element (ethereal warm amber-gold radial bloom)

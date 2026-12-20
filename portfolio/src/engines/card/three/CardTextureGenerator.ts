@@ -123,9 +123,9 @@ export class CardTextureGenerator {
    * - Gilded metallic gold border frames with concentric corner radii
    */
   public static generateGoldenCardBackSvg(theme: CardSummonTheme = {}): string {
-    const primaryColor = theme.primaryColor ?? '#ff4421';
+    const primaryColor = theme.primaryColor ?? '#1753CB';
     const coreColor = theme.coreColor ?? '#ffffff';
-    const accentColor = theme.accentColor ?? '#ffd700';
+    const accentColor = theme.accentColor ?? '#DEAF56';
 
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 1470" width="1050" height="1470" fill="none">
   <defs>

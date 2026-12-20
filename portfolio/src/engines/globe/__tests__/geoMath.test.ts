@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  DEFAULT_ACCENT_HEX,
   DEFAULT_BASE_COLOR,
   latLonToUnitVector,
   unitVectorToLatLon,
@@ -107,11 +108,15 @@ describe('globe geoMath', () => {
   });
 
   describe('parseGlobeColor', () => {
+    it('defaults DEFAULT_ACCENT_HEX to Signal Cobalt #1753CB', () => {
+      expect(DEFAULT_ACCENT_HEX).toBe('#1753CB');
+    });
+
     it('parses 6-digit hex, 3-digit hex, missing #, and RGB tuples', () => {
-      const vermilion = parseGlobeColor('#ff4421');
-      expect(vermilion[0]).toBeCloseTo(1, 2);
-      expect(vermilion[1]).toBeCloseTo(68 / 255, 3);
-      expect(vermilion[2]).toBeCloseTo(33 / 255, 3);
+      const cobalt = parseGlobeColor('#1753CB');
+      expect(cobalt[0]).toBeCloseTo(0x17 / 255, 3);
+      expect(cobalt[1]).toBeCloseTo(0x53 / 255, 3);
+      expect(cobalt[2]).toBeCloseTo(0xcb / 255, 3);
 
       const shortHex = parseGlobeColor('f42');
       expect(shortHex[0]).toBeCloseTo(1, 2);

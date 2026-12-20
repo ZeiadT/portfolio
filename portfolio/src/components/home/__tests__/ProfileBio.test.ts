@@ -146,7 +146,7 @@ describe('ProfileBio Component', () => {
       expect(summaryCard?.className).toContain('bg-surface-1');
       expect(summaryCard?.className).toContain('shadow-card');
       expect(summaryCard?.className).not.toContain('border-white/10');
-      expect(summaryCard?.innerHTML).not.toContain('#ff4421');
+      expect(container.innerHTML).not.toContain('#ff4421');
     });
   });
 

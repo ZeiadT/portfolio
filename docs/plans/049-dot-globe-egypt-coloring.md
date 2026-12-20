@@ -2277,3 +2277,10 @@ Expected: All tests pass, `tsc && vite build` passes with 0 errors.
 git add portfolio/src/components/home/ProfileGlobe.ts portfolio/src/components/home/__tests__/ProfileGlobe.test.ts
 git commit -m "feat(home): replace cobe with DotGlobeEngine and highlight Egypt in #ff4421"
 ```
+
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+- Decoupled `sphereBaseColor` (`#EEF1F6` Light / `#141923` Dark) from `baseColor` (land dot base `#7A8394` Light / `#687282` Dark).
+- Added `uniform float uLightMode` (`1.0` Light / `0.0` Dark) to both `GLOBE_BACKDROP_FRAG` (un-premultiplied Light halo to prevent gray soot rings) and `GLOBE_DOTS_VERT` (elevated Light horizon limb luminance).
+- Updated `DEFAULT_ACCENT_HEX` to Signal Cobalt `'#1753CB'`, added `setStudioTheme(mode)` in-place updater, paused auto-rotation under `prefers-reduced-motion: reduce`, and connected `ProfileHeader.setTheme -> ProfileBio.setTheme -> ProfileGlobeComponent.setTheme -> DotGlobeEngine.setStudioTheme`.

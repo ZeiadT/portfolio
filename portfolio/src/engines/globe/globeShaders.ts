@@ -17,6 +17,7 @@ uniform float uRadius;
 uniform vec3 uBaseColor;
 uniform vec3 uGlowColor;
 uniform float uOpacity;
+uniform float uLightMode;
 
 varying vec2 vLocalPos;
 
@@ -29,15 +30,18 @@ void main() {
   float edgeMask = 1.0 - smoothstep(0.985, 1.015, r);
   float nz = sqrt(max(0.0, 1.0 - min(r * r, 1.0)));
 
-  vec3 sphereColor =
-    uBaseColor * (pow(nz, 0.4) * 0.25 + 0.08) +
-    pow(1.0 - nz, 4.0) * uGlowColor * 1.4;
+  float lm = clamp(uLightMode, 0.0, 1.0);
+  vec3 darkSphere = uBaseColor * (pow(nz, 0.4) * 0.25 + 0.08) + pow(1.0 - nz, 4.0) * uGlowColor * 1.4;
+  vec3 lightSphere = mix(uGlowColor, uBaseColor, pow(nz, 0.35)) - pow(1.0 - nz, 3.0) * 0.03;
+  vec3 sphereColor = mix(darkSphere, lightSphere, lm);
 
   float haloDist = max(0.0, r - 1.0);
   float halo = exp(-haloDist * 7.5) * 0.35 * (1.0 - smoothstep(1.0, 1.35, r));
 
-  vec3 color = mix(uGlowColor * halo, sphereColor, edgeMask);
-  float alpha = max(edgeMask * 0.92, halo) * uOpacity;
+  vec3 haloRgb = mix(uGlowColor * halo, uGlowColor, lm);
+  float haloAlpha = halo * mix(1.0, 0.35, lm);
+  vec3 color = mix(haloRgb, sphereColor, edgeMask);
+  float alpha = max(edgeMask * 0.94, haloAlpha) * uOpacity;
 
   gl_FragColor = vec4(color, alpha);
 }
@@ -54,6 +58,7 @@ uniform float uDotSize;
 uniform float uPixelRatio;
 uniform float uMapBrightness;
 uniform float uDiffuse;
+uniform float uLightMode;
 
 varying vec3 vColor;
 varying float vAlpha;
@@ -85,7 +90,9 @@ void main() {
 
   float limb = clamp(z2, 0.0, 1.0);
   float brightnessFactor = pow(limb, clamp(uMapBrightness * 0.14, 0.25, 1.5));
-  float baseShade = mix(0.35, 0.9 + 0.2 * uDiffuse, brightnessFactor);
+  float darkBaseShade = mix(0.35, 0.9 + 0.2 * uDiffuse, brightnessFactor);
+  float lightBaseShade = mix(0.84, 1.0, brightnessFactor);
+  float baseShade = mix(darkBaseShade, lightBaseShade, clamp(uLightMode, 0.0, 1.0));
   float accentShade = mix(0.75, 1.15, brightnessFactor);
 
   vColor = aColor;
@@ -127,6 +134,7 @@ export interface GlobeBackdropMaterialConfig {
   baseColor: GlobeRgb;
   glowColor: GlobeRgb;
   opacity: number;
+  lightMode?: number;
 }
 
 export function createGlobeBackdropMaterial(
@@ -143,6 +151,7 @@ export function createGlobeBackdropMaterial(
       uBaseColor: { value: new THREE.Vector3(...config.baseColor) },
       uGlowColor: { value: new THREE.Vector3(...config.glowColor) },
       uOpacity: { value: config.opacity },
+      uLightMode: { value: config.lightMode ?? 1.0 },
     },
   });
 }
@@ -156,6 +165,7 @@ export interface GlobeDotsMaterialConfig {
   mapBrightness: number;
   diffuse: number;
   opacity: number;
+  lightMode?: number;
 }
 
 export function createGlobeDotsMaterial(config: GlobeDotsMaterialConfig): THREE.ShaderMaterial {
@@ -174,6 +184,7 @@ export function createGlobeDotsMaterial(config: GlobeDotsMaterialConfig): THREE.
       uMapBrightness: { value: config.mapBrightness },
       uDiffuse: { value: config.diffuse },
       uOpacity: { value: config.opacity },
+      uLightMode: { value: config.lightMode ?? 1.0 },
     },
   });
 }

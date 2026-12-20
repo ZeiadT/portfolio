@@ -1,4 +1,4 @@
-import type { ProfileData } from '@/domain/types';
+import type { ProfileData, ThemeMode } from '@/domain/types';
 import { ProfileQuote } from './ProfileQuote';
 import { ProfileBio } from './ProfileBio';
 import { ProfileLinksComponent } from './ProfileLinks';
@@ -30,9 +30,16 @@ export class ProfileHeader {
   private bioComponent: ProfileBio | null = null;
   private cardSummonEngine: CardSummonEngine | null = null;
   private revealController: BentoRevealController | null = null;
+  private themeMode: ThemeMode = 'light';
 
-  constructor(data: ProfileData) {
+  constructor(data: ProfileData, initialTheme: ThemeMode = 'light') {
     this.data = data;
+    this.themeMode = initialTheme;
+  }
+
+  public setTheme(mode: ThemeMode): void {
+    this.themeMode = mode;
+    this.bioComponent?.setTheme(mode);
   }
 
   public mount(container: HTMLElement): void {
@@ -115,7 +122,7 @@ export class ProfileHeader {
     const bottomRow = document.createElement('div');
     bottomRow.className = 'w-full mt-[22px] lg:flex-1 flex flex-col';
 
-    this.bioComponent = new ProfileBio(this.data);
+    this.bioComponent = new ProfileBio(this.data, this.themeMode);
     this.bioComponent.mount(bottomRow);
     root.appendChild(bottomRow);
 
