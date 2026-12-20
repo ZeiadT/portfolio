@@ -1,17 +1,158 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @layer base {
-  :root {
-    --bg-primary: #0a0a0c;
-    --text-primary: #f5f5f7;
-    --text-secondary: #86868b;
-    --accent: #3b82f6;
-    --brand-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  :root,
+  [data-theme="light"] {
+    color-scheme: light;
+
+    /* 60% Dominant Canvas */
+    --bg-canvas: oklch(0.976 0.005 85);
+    --bg-nav: oklch(0.976 0.005 85 / 0.84);
+
+    /* 30% Secondary Surfaces & Ink */
+    --bg-surface-1: oklch(1 0 0);
+    --bg-surface-2: oklch(0.952 0.006 85);
+    --bg-surface-3: oklch(0.926 0.008 85);
+    --bg-band-splash: oklch(0.185 0.014 260);
+    --ink-on-band: oklch(0.976 0.005 85);
+
+    --ink-primary: oklch(0.185 0.014 260);
+    --ink-secondary: oklch(0.435 0.020 258);
+    --ink-muted: oklch(0.515 0.016 258);
+
+    --border-subtle: oklch(0.185 0.014 260 / 0.08);
+    --border-strong: oklch(0.185 0.014 260 / 0.16);
+    --image-outline: oklch(0 0 0 / 0.10);
+
+    /* 10% Signal & Accent Budget */
+    --accent-solid: oklch(0.485 0.195 262);
+    --accent-hover: oklch(0.435 0.190 262);
+    --accent-text: oklch(0.455 0.190 262);
+    --accent-subtle: oklch(0.948 0.024 262);
+    --focus-ring: oklch(0.485 0.195 262 / 0.45);
+    --signal-live: oklch(0.505 0.120 155);
+    --foil-brass: oklch(0.550 0.110 78);
+    --scrim-modal: oklch(0.155 0.010 260 / 0.52);
+
+    /* Dual-Mode Accessible Code Syntax Tokens (>= 4.82:1 on --bg-surface-2) */
+    --syntax-comment: #626871;
+    --syntax-string: #0F7845;
+    --syntax-annotation: #9C4A16;
+    --syntax-keyword: #104BBE;
+    --syntax-type: #6B3AB2;
+
+    /* Splash Hero Editorial Oval Vignette */
+    --splash-oval-gradient: radial-gradient(
+      ellipse 60% 55% at 50% 50%,
+      oklch(0.976 0.005 85 / 0.92) 0%,
+      oklch(0.976 0.005 85 / 0.80) 30%,
+      oklch(0.976 0.005 85 / 0.38) 60%,
+      oklch(0.976 0.005 85 / 0) 80%
+    );
+
+    /* Typography */
+    --brand-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+    /* Layered Elevation Shadows (mapped via @theme inline without cyclic self-reference) */
+    --elevation-card:
+      0px 0px 0px 1px oklch(0 0 0 / 0.06),
+      0px 1px 2px -1px oklch(0 0 0 / 0.06),
+      0px 4px 12px -2px oklch(0 0 0 / 0.04);
+    --elevation-card-hover:
+      0px 0px 0px 1px oklch(0 0 0 / 0.09),
+      0px 2px 4px -1px oklch(0 0 0 / 0.07),
+      0px 10px 24px -4px oklch(0 0 0 / 0.06);
+    --elevation-control:
+      0px 0px 0px 1px oklch(0 0 0 / 0.07),
+      0px 1px 2px 0px oklch(0 0 0 / 0.05);
+    --elevation-control-hover:
+      0px 0px 0px 1px oklch(0 0 0 / 0.12),
+      0px 2px 5px -1px oklch(0 0 0 / 0.08);
+    --elevation-floating:
+      0px 0px 0px 1px oklch(0 0 0 / 0.07),
+      0px 4px 16px -2px oklch(0 0 0 / 0.08),
+      0px 12px 32px -6px oklch(0 0 0 / 0.06);
+    --elevation-modal:
+      0px 0px 0px 1px oklch(0 0 0 / 0.08),
+      0px 12px 28px -6px oklch(0 0 0 / 0.12),
+      0px 32px 64px -12px oklch(0 0 0 / 0.16);
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+
+    --bg-canvas: oklch(0.155 0.010 260);
+    --bg-nav: oklch(0.155 0.010 260 / 0.82);
+
+    --bg-surface-1: oklch(0.198 0.012 260);
+    --bg-surface-2: oklch(0.240 0.014 260);
+    --bg-surface-3: oklch(0.282 0.016 260);
+    --bg-band-splash: oklch(0.952 0.006 85);
+    --ink-on-band: oklch(0.155 0.010 260);
+
+    --ink-primary: oklch(0.952 0.006 85);
+    --ink-secondary: oklch(0.760 0.015 258);
+    --ink-muted: oklch(0.665 0.015 258);
+
+    --border-subtle: oklch(1 0 0 / 0.08);
+    --border-strong: oklch(1 0 0 / 0.15);
+    --image-outline: oklch(1 0 0 / 0.10);
+
+    --accent-solid: oklch(0.530 0.170 260);
+    --accent-hover: oklch(0.580 0.165 260);
+    --accent-text: oklch(0.735 0.125 258);
+    --accent-subtle: oklch(0.245 0.042 260);
+    --focus-ring: oklch(0.735 0.125 258 / 0.50);
+    --signal-live: oklch(0.735 0.140 155);
+    --foil-brass: oklch(0.780 0.120 82);
+    --scrim-modal: oklch(0.080 0.008 260 / 0.72);
+
+    /* Dual-Mode Accessible Code Syntax Tokens (>= 5.41:1 on --bg-surface-2) */
+    --syntax-comment: #8E949D;
+    --syntax-string: #53C382;
+    --syntax-annotation: #EF9256;
+    --syntax-keyword: #77ABF7;
+    --syntax-type: #B392F6;
+
+    --splash-oval-gradient: radial-gradient(
+      ellipse 60% 55% at 50% 50%,
+      oklch(0.155 0.010 260 / 0.90) 0%,
+      oklch(0.155 0.010 260 / 0.78) 30%,
+      oklch(0.155 0.010 260 / 0.36) 60%,
+      oklch(0.155 0.010 260 / 0) 80%
+    );
+
+    --elevation-card:
+      0px 0px 0px 1px oklch(1 0 0 / 0.08),
+      inset 0px 1px 0px 0px oklch(1 0 0 / 0.04);
+    --elevation-card-hover:
+      0px 0px 0px 1px oklch(1 0 0 / 0.14),
+      inset 0px 1px 0px 0px oklch(1 0 0 / 0.06);
+    --elevation-control:
+      0px 0px 0px 1px oklch(1 0 0 / 0.09);
+    --elevation-control-hover:
+      0px 0px 0px 1px oklch(1 0 0 / 0.16);
+    --elevation-floating:
+      0px 0px 0px 1px oklch(1 0 0 / 0.10),
+      0px 12px 32px -8px oklch(0 0 0 / 0.55);
+    --elevation-modal:
+      0px 0px 0px 1px oklch(1 0 0 / 0.12),
+      inset 0px 1px 0px 0px oklch(1 0 0 / 0.06),
+      0px 28px 70px -12px oklch(0 0 0 / 0.75);
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
   }
 
   body {
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
     font-family: var(--brand-font);
     overflow-x: hidden;
     margin: 0;
@@ -19,9 +160,43 @@
   }
 
   ::selection {
-    background-color: rgba(255, 68, 33, 0.35);
-    color: #ffffff;
+    background-color: var(--accent-subtle);
+    color: var(--accent-text);
   }
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-nav: var(--bg-nav);
+  --color-surface-1: var(--bg-surface-1);
+  --color-surface-2: var(--bg-surface-2);
+  --color-surface-3: var(--bg-surface-3);
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-text: var(--accent-text);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-signal-live: var(--signal-live);
+  --color-foil-brass: var(--foil-brass);
+
+  --radius-corner-xs: 6px;
+  --radius-corner-sm: 8px;
+  --radius-corner-md: 12px;
+  --radius-corner-lg: 20px;
+  --radius-corner-xl: 24px;
+  --radius-corner-2xl: 28px;
+  --radius-corner-pill: 9999px;
+
+  --shadow-card: var(--elevation-card);
+  --shadow-card-hover: var(--elevation-card-hover);
+  --shadow-control: var(--elevation-control);
+  --shadow-control-hover: var(--elevation-control-hover);
+  --shadow-floating: var(--elevation-floating);
+  --shadow-modal: var(--elevation-modal);
 }
 
 .boc-marquee-track {
@@ -65,11 +240,11 @@
   left: 0;
   right: 0;
   width: 100%;
-  background-color: rgba(255, 68, 33, 0.96);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.4);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  background-color: var(--bg-nav);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--elevation-floating);
+  border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -79,7 +254,7 @@
 
 @media (min-width: 1024px) {
   #brand-bar[data-bar-mode="nav"] {
-    height: 38px;
+    height: 48px;
     padding-left: 1.5rem;
     padding-right: 1.5rem;
   }
@@ -87,7 +262,7 @@
 
 @media (max-width: 1023px) {
   #brand-bar[data-bar-mode="nav"] {
-    height: 60px;
+    height: 56px;
     padding-left: 1rem;
     padding-right: 1rem;
   }
@@ -99,25 +274,11 @@
 
 /* Nav Micro-interactions */
 .nav-anchor a:hover {
-  opacity: 0.85;
+  opacity: 0.8;
 }
 
-.nav-anchor a:active,
-.nav-cluster a:active {
+.nav-anchor a:active {
   transform: scale(0.96);
-}
-
-.nav-cluster .nav-tab {
-  color: #0d0d0d;
-  transition: color 0.2s ease;
-}
-
-.nav-cluster .nav-tab:hover {
-  color: #ffffff;
-}
-
-.nav-cluster .nav-tab[data-selected="true"] {
-  color: #ffffff;
 }
 
 @keyframes fadeIn {
@@ -149,6 +310,3 @@
 .animate-pulse-slow {
   animation: pulseSlow 4s ease-in-out infinite;
 }
-
-
-
