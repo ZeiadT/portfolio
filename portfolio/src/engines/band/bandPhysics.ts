@@ -3,6 +3,8 @@
  * Rewrite from scratch: Subdued tactile elasticity with zero polygon tearing or boundary glitches.
  */
 
+import { BAND_DRAWABLES, getDrawablePath2D, type BandDrawableId } from './bandDrawables';
+
 export interface PhysicsConfig {
   grid: number;
   mouse: number;
@@ -44,20 +46,6 @@ export function createPhysicsConfig(overrides: Partial<PhysicsConfig> = {}): Phy
     ...PRESET_CALIBRATED,
     ...overrides,
   };
-}
-
-/**
- * Normalizes CSS font-weight values to prevent synthetic font dilation (faux-bolding)
- * in Canvas 2D when targeting system sans-serif fonts without native 900 Black cuts.
- */
-export function normalizeFontWeight(weight: string | number): string {
-  const num = parseInt(String(weight), 10);
-  if (!isNaN(num)) {
-    if (num >= 800) return '700';
-    return String(num);
-  }
-  if (weight === 'bold' || weight === 'bolder' || weight === 'black') return '700';
-  return '400';
 }
 
 /**
@@ -351,8 +339,8 @@ export class BandPhysicsEngine {
 
   public updateDimensions = (): void => {
     const rect = this.brandBar.getBoundingClientRect();
-    this.barWidth = Math.max(1, Math.round(rect.width));
-    this.barHeight = Math.max(1, Math.round(rect.height));
+    this.barWidth = Math.max(1, rect.width);
+    this.barHeight = Math.max(1, rect.height);
 
     const air = Math.round(this.cfg.air);
     this.totalHeight = this.barHeight + 2 * air;
@@ -419,114 +407,72 @@ export class BandPhysicsEngine {
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.offscreen.width, this.offscreen.height);
-    ctx.scale(this.ssaaScale, this.ssaaScale);
+    ctx.setTransform(
+      this.offscreen.width / this.barWidth,
+      0,
+      0,
+      this.offscreen.height / this.totalHeight,
+      0,
+      0
+    );
 
-    const air = this.cfg.air;
+    const air = Math.round(this.cfg.air);
 
     // 1. Draw the Solid Vermilion Band
     ctx.fillStyle = '#ff4421';
     ctx.fillRect(0, air, this.barWidth, this.barHeight);
 
-    // 2. Clone text from live DOM track
-    const track = document.querySelector<HTMLElement>('#brand-track');
+    // 2. Render SVG drawables from live DOM track using synchronous Path2D
+    const track =
+      this.brandBar.querySelector<HTMLElement>('#brand-track') ||
+      document.querySelector<HTMLElement>('#brand-track');
     if (!track) return;
 
     const barRect = this.brandBar.getBoundingClientRect();
+    const items = track.querySelectorAll<HTMLElement>('.track-render-item');
+    const cullMargin = this.cfg.pullX;
+
     ctx.save();
     ctx.fillStyle = '#0d0d0d';
-    ctx.textBaseline = 'middle';
 
-    const items = track.querySelectorAll<HTMLElement>('.track-render-item');
     items.forEach((item) => {
       const opacity = parseFloat(window.getComputedStyle(item).opacity || '1');
       if (opacity <= 0.05) return;
 
-      const r = item.getBoundingClientRect();
-      const x = r.left - barRect.left;
-      // Match exact vertical center of the DOM element with 1px optical baseline calibration (rolled back from 2px)
-      const y = r.top - barRect.top + r.height / 2 + air + 1;
+      const drawableEl = item.matches('[data-drawable]')
+        ? item
+        : item.querySelector<Element>('[data-drawable]');
+      if (!drawableEl) return;
 
-      ctx.globalAlpha = opacity;
-      const style = window.getComputedStyle(item);
-      const fontFamily =
-        style.fontFamily && style.fontFamily !== 'none'
-          ? style.fontFamily
-          : '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+      const id = drawableEl.getAttribute('data-drawable') as BandDrawableId | null;
+      if (!id || !Object.prototype.hasOwnProperty.call(BAND_DRAWABLES, id)) return;
 
-      if (item.classList.contains('wordmark-label')) {
-        // Character-by-character snapshot rendering to match exact DOM letter positions
-        const charSpans = item.querySelectorAll<HTMLElement>(
-          '.hero-char:not(.trademark-char), .static-char:not(.trademark-char)'
-        );
-
-        // Ensure canvas snapshot matches the exact computed DOM font size and normalized weight of the rendered glyphs
-        const targetChar = charSpans[0] || item;
-        const charStyle = window.getComputedStyle(targetChar);
-        const fontSize = charStyle.fontSize || style.fontSize || '26px';
-        const rawWeight = charStyle.fontWeight || style.fontWeight || '700';
-        const fontWeight = normalizeFontWeight(rawWeight);
-        ctx.font = `${fontWeight} ${fontSize} ${fontFamily}`;
-
-        if (charSpans.length > 0) {
-          if ('letterSpacing' in ctx) {
-            ctx.letterSpacing = 'normal';
-          }
-          charSpans.forEach((span) => {
-            const charRect = span.getBoundingClientRect();
-            const charX = charRect.left - barRect.left;
-            const charY = charRect.top - barRect.top + charRect.height / 2 + air + 1;
-            ctx.fillText(span.textContent || '', charX, charY);
-          });
-        } else {
-          if ('letterSpacing' in ctx && style.letterSpacing) {
-            ctx.letterSpacing = style.letterSpacing;
-          }
-          ctx.fillText('ZEIAD MOHAMMED', x, y);
-        }
-
-        const tmEl = item.querySelector<HTMLElement>('.trademark-char');
-        if ('letterSpacing' in ctx) {
-          ctx.letterSpacing = 'normal';
-        }
-
-        if (tmEl) {
-          const tmStyle = window.getComputedStyle(tmEl);
-          const tmFontSize = tmStyle.fontSize || '14px';
-          const tmFontWeight = normalizeFontWeight(tmStyle.fontWeight || '700');
-          ctx.font = `${tmFontWeight} ${tmFontSize} ${fontFamily}`;
-
-          const tmRect = tmEl.getBoundingClientRect();
-          const tmX = tmRect.left - barRect.left;
-          const tmY = tmRect.top - barRect.top + tmRect.height / 2 + air + 1;
-          ctx.fillText('®', tmX, tmY);
-        } else {
-          const numSize = parseFloat(fontSize);
-          const supSize = Math.max(10, Math.round(numSize * 0.54));
-          ctx.font = `700 ${supSize}px ${fontFamily}`;
-          const nameWidth = ctx.measureText('ZEIAD MOHAMMED').width;
-          const supY = y - numSize * 0.32;
-          ctx.fillText('®', x + nameWidth + 4, supY);
-        }
-      } else {
-        // Apply letterSpacing if supported by Canvas 2D
-        if ('letterSpacing' in ctx && style.letterSpacing) {
-          ctx.letterSpacing = style.letterSpacing;
-        }
-
-        const text = (item.textContent || '').trim().toUpperCase();
-        const fontSize = style.fontSize || '13px';
-        const rawWeight = style.fontWeight || '600';
-        const fontWeight = normalizeFontWeight(rawWeight);
-        ctx.font = `${fontWeight} ${fontSize} ${fontFamily}`;
-        ctx.fillText(text, x, y);
-
-        // Render underline if active (e.g. "View Engineering Work")
-        if (style.textDecorationLine && style.textDecorationLine.includes('underline')) {
-          const textW = ctx.measureText(text).width;
-          const underlineY = y + parseFloat(fontSize) * 0.55;
-          ctx.fillRect(x, underlineY, textW, 1.2);
-        }
+      const def = BAND_DRAWABLES[id];
+      const r = drawableEl.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      if (
+        barRect.width > 0 &&
+        (r.right < barRect.left - cullMargin || r.left > barRect.right + cullMargin)
+      ) {
+        return;
       }
+
+      const paths = getDrawablePath2D(id);
+      if (paths.length === 0) return;
+
+      const x = r.left - barRect.left;
+      const y = r.top - barRect.top + air;
+      const sx = r.width / def.width;
+      const sy = r.height / def.height;
+
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      ctx.translate(x, y);
+      ctx.scale(sx, sy);
+      for (const path of paths) {
+        ctx.fill(path);
+      }
+      ctx.restore();
     });
 
     ctx.restore();

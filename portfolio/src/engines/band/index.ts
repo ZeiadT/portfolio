@@ -112,7 +112,7 @@ export class ElasticBandEngine implements Engine {
       }
     }
 
-    const chars = this.container.querySelectorAll<HTMLElement>('.hero-char');
+    const chars = this.container.querySelectorAll<HTMLElement | SVGElement>('.hero-char');
     const satellites = this.container.querySelectorAll<HTMLElement>('.satellite-item');
 
     // Initialize enter pill controller if present in DOM

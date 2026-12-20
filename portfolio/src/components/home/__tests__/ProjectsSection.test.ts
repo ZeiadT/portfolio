@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { ProjectsSection } from '../ProjectsSection';
 import { PROJECTS } from '@/data/projects';
 
@@ -174,6 +176,42 @@ describe('Task 7: ProjectsSection DOM Component', () => {
 
       const counterEl = container.querySelector('[data-testid="projects-counter"]');
       expect(counterEl?.textContent?.trim()).toBe('00 / 00');
+    });
+
+    it('keeps editorial header aligned with page padding while viewport spans full edge-to-edge width with taller vertical min-height', () => {
+      section = new ProjectsSection(PROJECTS);
+      section.mount(container);
+
+      const headerWrapper = container.querySelector('[data-testid="projects-header-wrapper"]');
+      expect(headerWrapper).toBeTruthy();
+      expect(headerWrapper?.classList.contains('w-full')).toBe(true);
+      expect(headerWrapper?.classList.contains('px-4')).toBe(true);
+      expect(headerWrapper?.classList.contains('lg:px-6')).toBe(true);
+      expect(headerWrapper?.querySelector('[data-testid="projects-badge"]')).toBeTruthy();
+
+      const viewportEl = container.querySelector('[data-testid="carousel-viewport"]');
+      expect(viewportEl).toBeTruthy();
+      expect(viewportEl?.classList.contains('w-full')).toBe(true);
+      expect(viewportEl?.classList.contains('px-4')).toBe(false);
+      expect(viewportEl?.classList.contains('lg:px-6')).toBe(false);
+      expect(viewportEl?.classList.contains('min-h-[480px]')).toBe(true);
+      expect(viewportEl?.classList.contains('sm:min-h-[560px]')).toBe(true);
+      expect(viewportEl?.classList.contains('lg:min-h-[640px]')).toBe(true);
+    });
+
+    it('configures #carousel-container in index.html without horizontal padding and with taller vertical height', () => {
+      const indexHtml = readFileSync(resolve(__dirname, '../../../../index.html'), 'utf-8');
+      const match = indexHtml.match(/<div\s+id="carousel-container"\s+class="([^"]+)"/);
+      expect(match).not.toBeNull();
+
+      const classes = (match?.[1] ?? '').split(/\s+/);
+      expect(classes).toContain('w-full');
+      expect(classes).not.toContain('px-4');
+      expect(classes).not.toContain('lg:px-6');
+      expect(classes).toContain('min-h-[620px]');
+      expect(classes).toContain('sm:min-h-[680px]');
+      expect(classes).toContain('lg:min-h-[760px]');
+      expect(classes).toContain('h-[80vh]');
     });
   });
 

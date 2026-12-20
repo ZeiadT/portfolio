@@ -4,16 +4,6 @@ import { ProfileEducationComponent } from '../ProfileEducation';
 import { ProfileGlobeComponent } from '../ProfileGlobe';
 import type { ProfileData } from '@/domain/types';
 
-// Mock cobe to avoid canvas/WebGL execution during unit testing
-vi.mock('cobe', () => {
-  return {
-    default: vi.fn(() => ({
-      update: vi.fn(),
-      destroy: vi.fn(),
-    })),
-  };
-});
-
 describe('ProfileBio Component', () => {
   let container: HTMLElement;
   const mockData: ProfileData = {

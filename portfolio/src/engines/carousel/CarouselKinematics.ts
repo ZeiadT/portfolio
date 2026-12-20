@@ -18,9 +18,38 @@ export type ItemCountOrProjects = number | readonly Project[];
  */
 function resolveCount(countOrProjects: ItemCountOrProjects): number {
   if (typeof countOrProjects === 'number') {
-    return Math.max(0, Math.floor(countOrProjects));
+    return Number.isFinite(countOrProjects) ? Math.max(0, Math.floor(countOrProjects)) : 0;
   }
   return Array.isArray(countOrProjects) ? countOrProjects.length : 0;
+}
+
+/**
+ * Normalizes IEEE-754 negative zero (-0) to +0 for deterministic equality checks.
+ */
+function normalizeZero(value: number): number {
+  return value === 0 ? 0 : value;
+}
+
+/**
+ * Wraps a finite scalar into the half-open periodic interval [-span / 2, +span / 2).
+ */
+function wrapPeriodic(value: number, span: number): number {
+  if (!Number.isFinite(value) || !Number.isFinite(span) || span <= 0) {
+    return 0;
+  }
+  const half = span / 2;
+  if (half === 0) {
+    return 0;
+  }
+  if (value >= -half && value < half) {
+    return normalizeZero(value);
+  }
+  let r = ((value % span) + half) % span;
+  if (r < 0) r += span;
+  let wrapped = r - half;
+  if (wrapped >= half) wrapped -= span;
+  if (wrapped < -half) wrapped += span;
+  return normalizeZero(wrapped);
 }
 
 /**
@@ -148,6 +177,115 @@ export class CarouselKinematics {
     return { x, y };
   }
 
+  /**
+   * Wraps scrollX periodically into [-span / 2, +span / 2) where span = count * |unit|.
+   */
+  public static wrapScroll(
+    scrollX: number,
+    countOrProjects: ItemCountOrProjects,
+    unit: number
+  ): number {
+    const count = resolveCount(countOrProjects);
+    if (count <= 0 || !Number.isFinite(unit) || unit === 0 || !Number.isFinite(scrollX)) {
+      return 0;
+    }
+    const span = count * Math.abs(unit);
+    return wrapPeriodic(scrollX, span);
+  }
+
+  /**
+   * Wraps scrollX periodically first, then maps to the nearest cyclic index in [0, count - 1].
+   */
+  public static wrappedIndexFromScroll(
+    scrollX: number,
+    countOrProjects: ItemCountOrProjects,
+    unit: number
+  ): number {
+    const count = resolveCount(countOrProjects);
+    if (count <= 0 || !Number.isFinite(unit) || unit === 0 || !Number.isFinite(scrollX)) {
+      return 0;
+    }
+    const wrapped = CarouselKinematics.wrapScroll(scrollX, count, unit);
+    const raw = Math.round(-wrapped / unit + (count - 1) / 2);
+    return ((raw % count) + count) % count;
+  }
+
+  /**
+   * Computes the shortest signed displacement from fromScrollX to toScrollX
+   * in [-span / 2, +span / 2) modulo span.
+   */
+  public static shortestWrappedDelta(
+    fromScrollX: number,
+    toScrollX: number,
+    span: number
+  ): number {
+    if (!Number.isFinite(fromScrollX) || !Number.isFinite(toScrollX)) {
+      return 0;
+    }
+    const diff = toScrollX - fromScrollX;
+    if (!Number.isFinite(span) || span <= 0) {
+      return normalizeZero(diff);
+    }
+    return wrapPeriodic(diff, span);
+  }
+
+  /**
+   * Computes the minimum horizontal world delta required to keep a card within
+   * viewportWidth minus safe margin, centering if the viewport is too narrow.
+   */
+  public static computeSafeVisibilityDelta(
+    cardWorldX: number,
+    cardWidth: number,
+    viewportWidth: number,
+    margin: number = 0
+  ): number {
+    if (!Number.isFinite(cardWorldX) || !Number.isFinite(cardWidth)) {
+      return 0;
+    }
+    const safeMargin = Number.isFinite(margin) ? Math.max(0, margin) : 0;
+    const halfCard = cardWidth / 2;
+    const safeHalf = viewportWidth / 2 - safeMargin;
+
+    if (!Number.isFinite(viewportWidth) || viewportWidth <= 0 || halfCard >= safeHalf) {
+      return normalizeZero(-cardWorldX);
+    }
+    if (cardWorldX - halfCard < -safeHalf) {
+      return normalizeZero(-safeHalf - (cardWorldX - halfCard));
+    }
+    if (cardWorldX + halfCard > safeHalf) {
+      return normalizeZero(safeHalf - (cardWorldX + halfCard));
+    }
+    return 0;
+  }
+
+  /**
+   * Calculates responsive camera Z so at least minVisibleWidth fits horizontally
+   * across narrow/portrait aspect ratios while honoring baseCamZ on desktop.
+   */
+  public static calculateEffectiveCamZ(
+    baseCamZ: number,
+    fovDeg: number,
+    aspect: number,
+    minVisibleWidth: number
+  ): number {
+    if (
+      !Number.isFinite(baseCamZ) ||
+      !Number.isFinite(fovDeg) ||
+      !Number.isFinite(aspect) ||
+      !Number.isFinite(minVisibleWidth) ||
+      fovDeg <= 0 ||
+      fovDeg >= 180
+    ) {
+      return Number.isFinite(baseCamZ) ? baseCamZ : 0;
+    }
+    const tanHalf = Math.tan((fovDeg * Math.PI) / 360);
+    if (!Number.isFinite(tanHalf) || tanHalf <= 0) {
+      return baseCamZ;
+    }
+    const requiredZ = minVisibleWidth / (2 * tanHalf * Math.max(0.1, aspect));
+    return Math.max(baseCamZ, requiredZ);
+  }
+
   // --- Instance delegation methods for drop-in object compatibility ---
 
   public scrollForIndex(
@@ -202,6 +340,58 @@ export class CarouselKinematics {
       cameraZ,
       viewportWidth,
       viewportHeight
+    );
+  }
+
+  public wrapScroll(
+    scrollX: number,
+    countOrProjects: ItemCountOrProjects,
+    unit: number
+  ): number {
+    return CarouselKinematics.wrapScroll(scrollX, countOrProjects, unit);
+  }
+
+  public wrappedIndexFromScroll(
+    scrollX: number,
+    countOrProjects: ItemCountOrProjects,
+    unit: number
+  ): number {
+    return CarouselKinematics.wrappedIndexFromScroll(scrollX, countOrProjects, unit);
+  }
+
+  public shortestWrappedDelta(
+    fromScrollX: number,
+    toScrollX: number,
+    span: number
+  ): number {
+    return CarouselKinematics.shortestWrappedDelta(fromScrollX, toScrollX, span);
+  }
+
+  public computeSafeVisibilityDelta(
+    cardWorldX: number,
+    cardWidth: number,
+    viewportWidth: number,
+    margin: number = 0
+  ): number {
+    return CarouselKinematics.computeSafeVisibilityDelta(
+      cardWorldX,
+      cardWidth,
+      viewportWidth,
+      margin
+    );
+  }
+
+  public calculateEffectiveCamZ(
+    baseCamZ: number,
+    fovDeg: number,
+    aspect: number,
+    minVisibleWidth: number
+  ): number {
+    return CarouselKinematics.calculateEffectiveCamZ(
+      baseCamZ,
+      fovDeg,
+      aspect,
+      minVisibleWidth
     );
   }
 }

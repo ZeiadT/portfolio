@@ -75,7 +75,7 @@ describe('Profile Data', () => {
   it('contains valid resumeUrl', () => {
     expect(PROFILE_DATA.resumeUrl).toBeDefined();
     expect(PROFILE_DATA.resumeUrl).toBe(
-      'https://drive.google.com/file/d/1nxESDH7D4pVdaa_3cl7Y7QlMjlBNnRQl/view?usp=sharing'
+      'https://drive.google.com/file/d/1DwpbwAISr1VtZ7DaOOsSYgNN1O3rBYNc/view?usp=sharing'
     );
   });
 });

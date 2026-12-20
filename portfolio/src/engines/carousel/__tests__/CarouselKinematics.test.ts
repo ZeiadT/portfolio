@@ -366,5 +366,211 @@ describe('CarouselKinematics', () => {
         CarouselKinematics.project3DToScreen({ x: 0, y: 0, z: 0 }, 50, 8, 1920, 1080)
       );
     });
+
+    it('mirrors periodic wrap, safe-visibility, and responsive camera Z static methods', () => {
+      const kinematics = new CarouselKinematics();
+
+      expect(kinematics.wrapScroll(950, 6, 100)).toBe(
+        CarouselKinematics.wrapScroll(950, 6, 100)
+      );
+      expect(kinematics.wrappedIndexFromScroll(-350, 6, 100)).toBe(
+        CarouselKinematics.wrappedIndexFromScroll(-350, 6, 100)
+      );
+      expect(kinematics.shortestWrappedDelta(-250, 250, 600)).toBe(
+        CarouselKinematics.shortestWrappedDelta(-250, 250, 600)
+      );
+      expect(kinematics.computeSafeVisibilityDelta(4, 4, 10, 0.5)).toBe(
+        CarouselKinematics.computeSafeVisibilityDelta(4, 4, 10, 0.5)
+      );
+      expect(kinematics.calculateEffectiveCamZ(8.0, 50, 0.72, 8.832)).toBe(
+        CarouselKinematics.calculateEffectiveCamZ(8.0, 50, 0.72, 8.832)
+      );
+    });
+  });
+
+  describe('wrapScroll', () => {
+    it('preserves coordinates already within [-span/2, +span/2) for even and odd counts', () => {
+      expect(CarouselKinematics.wrapScroll(0, 6, 100)).toBe(0);
+      expect(Object.is(CarouselKinematics.wrapScroll(-0, 6, 100), 0)).toBe(true);
+      expect(CarouselKinematics.wrapScroll(250, 6, 100)).toBe(250);
+      expect(CarouselKinematics.wrapScroll(-250, 6, 100)).toBe(-250);
+
+      expect(CarouselKinematics.wrapScroll(199.5, 5, 80)).toBe(199.5);
+      expect(CarouselKinematics.wrapScroll(-199.5, 5, 80)).toBe(-199.5);
+    });
+
+    it('enforces half-open interval [-span/2, +span/2) at exact boundaries', () => {
+      // span = 6 * 100 = 600 -> [-300, 300)
+      expect(CarouselKinematics.wrapScroll(-300, 6, 100)).toBe(-300);
+      expect(CarouselKinematics.wrapScroll(300, 6, 100)).toBe(-300);
+
+      // odd span = 5 * 80 = 400 -> [-200, 200)
+      expect(CarouselKinematics.wrapScroll(-200, 5, 80)).toBe(-200);
+      expect(CarouselKinematics.wrapScroll(200, 5, 80)).toBe(-200);
+    });
+
+    it('wraps multi-revolution positive and negative scroll offsets seamlessly', () => {
+      expect(CarouselKinematics.wrapScroll(600, 6, 100)).toBe(0);
+      expect(CarouselKinematics.wrapScroll(-600, 6, 100)).toBe(0);
+      expect(CarouselKinematics.wrapScroll(950, 6, 100)).toBe(-250);
+      expect(CarouselKinematics.wrapScroll(-950, 6, 100)).toBe(250);
+      expect(CarouselKinematics.wrapScroll(5.5 * 400, 5, 80)).toBe(-200);
+      expect(CarouselKinematics.wrapScroll(-10 * 400 + 50, 5, 80)).toBe(50);
+      expect(Object.is(CarouselKinematics.wrapScroll(1200, 6, 100), 0)).toBe(true);
+    });
+
+    it('supports Project array input and negative unit width', () => {
+      expect(CarouselKinematics.wrapScroll(350, mockProjects as Project[], 100)).toBe(-250);
+      expect(CarouselKinematics.wrapScroll(350, 6, -100)).toBe(-250);
+    });
+
+    it('returns 0 safely for count <= 0, unit === 0, or non-finite inputs', () => {
+      expect(CarouselKinematics.wrapScroll(150, 0, 100)).toBe(0);
+      expect(CarouselKinematics.wrapScroll(150, -3, 100)).toBe(0);
+      expect(CarouselKinematics.wrapScroll(150, [] as Project[], 100)).toBe(0);
+      expect(CarouselKinematics.wrapScroll(150, 6, 0)).toBe(0);
+      expect(CarouselKinematics.wrapScroll(Number.NaN, 6, 100)).toBe(0);
+      expect(CarouselKinematics.wrapScroll(Number.POSITIVE_INFINITY, 6, 100)).toBe(0);
+      expect(CarouselKinematics.wrapScroll(Number.NEGATIVE_INFINITY, 6, 100)).toBe(0);
+      expect(CarouselKinematics.wrapScroll(150, 6, Number.NaN)).toBe(0);
+    });
+  });
+
+  describe('wrappedIndexFromScroll', () => {
+    it('resolves exact indices and wrap-around transitions 5 -> 0 and 0 -> 5', () => {
+      const count = 6;
+      const unit = 100;
+
+      expect(CarouselKinematics.wrappedIndexFromScroll(250, count, unit)).toBe(0);
+      expect(CarouselKinematics.wrappedIndexFromScroll(-250, count, unit)).toBe(5);
+
+      // Moving negatively past index 5 (-250) crosses seam at -300 into index 0 (-350 -> +250)
+      expect(CarouselKinematics.wrappedIndexFromScroll(-290, count, unit)).toBe(5);
+      expect(CarouselKinematics.wrappedIndexFromScroll(-300, count, unit)).toBe(0);
+      expect(CarouselKinematics.wrappedIndexFromScroll(-350, count, unit)).toBe(0);
+
+      // Moving positively past index 0 (+250) crosses seam at +300 into index 5 (+350 -> -250)
+      expect(CarouselKinematics.wrappedIndexFromScroll(290, count, unit)).toBe(0);
+      expect(CarouselKinematics.wrappedIndexFromScroll(300, count, unit)).toBe(0);
+      expect(CarouselKinematics.wrappedIndexFromScroll(350, count, unit)).toBe(5);
+    });
+
+    it('wraps odd counts across multiple revolutions and accepts Project arrays', () => {
+      expect(CarouselKinematics.wrappedIndexFromScroll(-160, 5, 80)).toBe(4);
+      expect(CarouselKinematics.wrappedIndexFromScroll(-190, 5, 80)).toBe(4);
+      expect(CarouselKinematics.wrappedIndexFromScroll(-200, 5, 80)).toBe(0);
+      expect(CarouselKinematics.wrappedIndexFromScroll(-240, 5, 80)).toBe(0);
+      expect(CarouselKinematics.wrappedIndexFromScroll(240, 5, 80)).toBe(4);
+      expect(CarouselKinematics.wrappedIndexFromScroll(-950, mockProjects as Project[], 100)).toBe(0);
+      expect(CarouselKinematics.wrappedIndexFromScroll(950, mockProjects as Project[], 100)).toBe(5);
+    });
+
+    it('returns 0 when count <= 0, unit === 0, or scrollX is non-finite', () => {
+      expect(CarouselKinematics.wrappedIndexFromScroll(150, 0, 100)).toBe(0);
+      expect(CarouselKinematics.wrappedIndexFromScroll(150, 6, 0)).toBe(0);
+      expect(CarouselKinematics.wrappedIndexFromScroll(Number.NaN, 6, 100)).toBe(0);
+      expect(CarouselKinematics.wrappedIndexFromScroll(Number.POSITIVE_INFINITY, 6, 100)).toBe(0);
+    });
+  });
+
+  describe('shortestWrappedDelta', () => {
+    it('computes shortest signed delta across periodic seam [-span/2, +span/2)', () => {
+      expect(CarouselKinematics.shortestWrappedDelta(-250, 250, 600)).toBe(-100);
+      expect(CarouselKinematics.shortestWrappedDelta(250, -250, 600)).toBe(100);
+      expect(CarouselKinematics.shortestWrappedDelta(50, -50, 600)).toBe(-100);
+      expect(CarouselKinematics.shortestWrappedDelta(-850, 850, 600)).toBe(-100);
+      expect(Object.is(CarouselKinematics.shortestWrappedDelta(100, 100, 600), 0)).toBe(true);
+    });
+
+    it('maps exact half-span displacement to -span/2', () => {
+      expect(CarouselKinematics.shortestWrappedDelta(0, 300, 600)).toBe(-300);
+      expect(CarouselKinematics.shortestWrappedDelta(0, -300, 600)).toBe(-300);
+    });
+
+    it('falls back to raw delta when span <= 0 or non-finite and handles non-finite coords', () => {
+      expect(CarouselKinematics.shortestWrappedDelta(100, 250, 0)).toBe(150);
+      expect(CarouselKinematics.shortestWrappedDelta(100, 250, -600)).toBe(150);
+      expect(CarouselKinematics.shortestWrappedDelta(100, 250, Number.NaN)).toBe(150);
+      expect(CarouselKinematics.shortestWrappedDelta(100, 250, Number.POSITIVE_INFINITY)).toBe(150);
+      expect(Object.is(CarouselKinematics.shortestWrappedDelta(50, 50, 0), 0)).toBe(true);
+      expect(CarouselKinematics.shortestWrappedDelta(Number.NaN, 100, 600)).toBe(0);
+      expect(CarouselKinematics.shortestWrappedDelta(100, Number.POSITIVE_INFINITY, 600)).toBe(0);
+    });
+  });
+
+  describe('computeSafeVisibilityDelta', () => {
+    it('returns 0 when card is fully inside the safe margin bounds', () => {
+      // viewportWidth = 14, margin = 0.35 -> safeHalf = 6.65; card half = 4.0
+      expect(CarouselKinematics.computeSafeVisibilityDelta(0, 8, 14, 0.35)).toBe(0);
+      expect(CarouselKinematics.computeSafeVisibilityDelta(1.5, 8, 14, 0.35)).toBe(0);
+      // Touching exact safe boundary: 2.65 + 4 = 6.65
+      expect(CarouselKinematics.computeSafeVisibilityDelta(2.65, 8, 14, 0.35)).toBe(0);
+      expect(CarouselKinematics.computeSafeVisibilityDelta(-2.65, 8, 14, 0.35)).toBe(0);
+    });
+
+    it('returns minimal negative delta for right-clipped card and positive delta for left-clipped card', () => {
+      // viewportWidth = 14, margin = 0.35 -> safeHalf = 6.65; halfCard = 4.0
+      // Right edge = 4.0 + 4.0 = 8.0 > 6.65 -> delta = 6.65 - 8.0 = -1.35
+      expect(CarouselKinematics.computeSafeVisibilityDelta(4.0, 8, 14, 0.35)).toBeCloseTo(-1.35, 6);
+      // Left edge = -4.0 - 4.0 = -8.0 < -6.65 -> delta = -6.65 - (-8.0) = +1.35
+      expect(CarouselKinematics.computeSafeVisibilityDelta(-4.0, 8, 14, 0.35)).toBeCloseTo(1.35, 6);
+    });
+
+    it('clamps negative margin to 0 and defaults margin to 0', () => {
+      // safeHalf = 5.0; halfCard = 2.0; cardWorldX = 4.0 -> right edge = 6.0 -> delta = -1.0
+      expect(CarouselKinematics.computeSafeVisibilityDelta(4.0, 4, 10)).toBeCloseTo(-1.0, 6);
+      expect(CarouselKinematics.computeSafeVisibilityDelta(4.0, 4, 10, -2)).toBeCloseTo(-1.0, 6);
+    });
+
+    it('centers the card when viewport is narrower than card plus safe margins', () => {
+      expect(CarouselKinematics.computeSafeVisibilityDelta(2.4, 8.2, 7.0, 0.25)).toBeCloseTo(-2.4, 6);
+      expect(CarouselKinematics.computeSafeVisibilityDelta(-1.8, 8.2, 0, 0.25)).toBeCloseTo(1.8, 6);
+      expect(
+        Object.is(CarouselKinematics.computeSafeVisibilityDelta(0, 8.2, 7.0, 0.25), 0)
+      ).toBe(true);
+    });
+  });
+
+  describe('calculateEffectiveCamZ', () => {
+    it('preserves baseCamZ on desktop wide aspect ratios', () => {
+      const tileWidth = 4.6 * (16 / 9);
+      const effectiveZ = CarouselKinematics.calculateEffectiveCamZ(8.0, 50, 1.5, tileWidth * 1.08);
+      expect(effectiveZ).toBe(8.0);
+    });
+
+    it('pulls camera back proportionally on narrow portrait mobile aspect ratios', () => {
+      const tileWidth = 4.6 * (16 / 9);
+      const minVisibleWidth = tileWidth * 1.08;
+      const fovDeg = 50;
+      const aspect = 0.72;
+      const expectedZ =
+        minVisibleWidth / (2 * Math.tan((fovDeg * Math.PI) / 360) * aspect);
+
+      const effectiveZ = CarouselKinematics.calculateEffectiveCamZ(
+        8.0,
+        fovDeg,
+        aspect,
+        minVisibleWidth
+      );
+      expect(effectiveZ).toBeGreaterThan(8.0);
+      expect(effectiveZ).toBeCloseTo(expectedZ, 6);
+    });
+
+    it('clamps aspect at 0.1 floor and falls back safely for invalid FOV or non-finite inputs', () => {
+      const tanHalf = Math.tan((50 * Math.PI) / 360);
+      const expectedAtFloor = 8.832 / (2 * tanHalf * 0.1);
+
+      expect(CarouselKinematics.calculateEffectiveCamZ(8.0, 50, 0, 8.832)).toBeCloseTo(
+        expectedAtFloor,
+        6
+      );
+      expect(CarouselKinematics.calculateEffectiveCamZ(8.0, 50, -0.5, 8.832)).toBeCloseTo(
+        expectedAtFloor,
+        6
+      );
+      expect(CarouselKinematics.calculateEffectiveCamZ(8.0, 0, 1.5, 8.832)).toBe(8.0);
+      expect(CarouselKinematics.calculateEffectiveCamZ(8.0, 180, 1.5, 8.832)).toBe(8.0);
+      expect(CarouselKinematics.calculateEffectiveCamZ(8.0, 50, Number.NaN, 8.832)).toBe(8.0);
+    });
   });
 });

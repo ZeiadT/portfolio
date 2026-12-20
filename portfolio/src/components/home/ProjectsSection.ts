@@ -60,7 +60,11 @@ export class ProjectsSection {
     root.setAttribute('data-testid', 'projects-section');
     this.rootEl = root;
 
-    // 2. Build Header
+    // 2. Build Header (Aligned with page horizontal padding while viewport spans full width)
+    const headerWrapper = document.createElement('div');
+    headerWrapper.setAttribute('data-testid', 'projects-header-wrapper');
+    headerWrapper.className = 'w-full px-4 lg:px-6';
+
     const header = document.createElement('div');
     header.className =
       'w-full flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]';
@@ -153,13 +157,14 @@ export class ProjectsSection {
 
     rightBlock.appendChild(navButtons);
     header.appendChild(rightBlock);
-    root.appendChild(header);
+    headerWrapper.appendChild(header);
+    root.appendChild(headerWrapper);
 
-    // 3. Carousel Viewport (Where 3D WebGL Canvas is injected)
+    // 3. Carousel Viewport (Full edge-to-edge horizontal WebGL stage)
     const viewport = document.createElement('div');
     viewport.setAttribute('data-testid', 'carousel-viewport');
     viewport.className =
-      'carousel-viewport relative w-full flex-1 min-h-[380px] sm:min-h-[440px] md:min-h-[500px] overflow-hidden mt-4';
+      'carousel-viewport relative w-full flex-1 min-h-[480px] sm:min-h-[560px] lg:min-h-[640px] overflow-hidden mt-4';
     this.viewportEl = viewport;
     root.appendChild(viewport);
 
