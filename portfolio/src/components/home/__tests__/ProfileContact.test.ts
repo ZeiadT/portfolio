@@ -9,6 +9,11 @@ describe('ProfileContactComponent', () => {
     phoneFormatted: '+20 100 000 0000',
     email: 'contact@zeiad.dev',
   };
+  const flushPromises = async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  };
 
   beforeEach(() => {
     container = document.createElement('div');
@@ -52,6 +57,7 @@ describe('ProfileContactComponent', () => {
     expect(checkIcon?.classList.contains('blur-[4px]')).toBe(true);
 
     phoneBtn?.click();
+    await flushPromises();
     expect(writeTextMock).toHaveBeenCalledWith(mockContact.phone);
 
     expect(copyIcon?.classList.contains('opacity-0')).toBe(true);
@@ -82,6 +88,7 @@ describe('ProfileContactComponent', () => {
     expect(checkIcon).toBeTruthy();
 
     emailBtn?.click();
+    await flushPromises();
     expect(writeTextMock).toHaveBeenCalledWith(mockContact.email);
 
     expect(copyIcon?.classList.contains('opacity-0')).toBe(true);
@@ -89,7 +96,7 @@ describe('ProfileContactComponent', () => {
     expect(checkIcon?.classList.contains('scale-100')).toBe(true);
   });
 
-  it('reverts copy icon state back after 1500ms timeout', () => {
+  it('reverts copy icon state back after 1500ms timeout', async () => {
     vi.useFakeTimers();
     const writeTextMock = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
@@ -106,6 +113,7 @@ describe('ProfileContactComponent', () => {
     const checkIcon = phoneBtn?.querySelector<SVGElement>('[data-icon-check]');
 
     phoneBtn?.click();
+    await flushPromises();
     expect(copyIcon?.classList.contains('opacity-0')).toBe(true);
 
     vi.advanceTimersByTime(1500);
@@ -200,10 +208,13 @@ describe('ProfileContactComponent', () => {
     const component = new ProfileContactComponent(mockContact);
     component.mount(container);
     const phoneBtn = container.querySelector<HTMLButtonElement>('button[data-contact-phone]');
+    const phoneCopyIcon = phoneBtn?.querySelector<SVGElement>('[data-icon-copy]');
+    const phoneCheckIcon = phoneBtn?.querySelector<SVGElement>('[data-icon-check]');
     expect(() => phoneBtn?.click()).not.toThrow();
-
+    await flushPromises();
+    expect(phoneCopyIcon?.classList.contains('opacity-100')).toBe(true);
+    expect(phoneCheckIcon?.classList.contains('opacity-0')).toBe(true);
     component.destroy();
-    expect(clearSpy).toHaveBeenCalled();
 
     Object.defineProperty(navigator, 'clipboard', {
       value: undefined,
@@ -212,8 +223,26 @@ describe('ProfileContactComponent', () => {
     });
     const component2 = new ProfileContactComponent(mockContact);
     component2.mount(container);
-    expect(() => container.querySelector<HTMLButtonElement>('button[data-contact-email]')?.click()).not.toThrow();
+    const emailBtn = container.querySelector<HTMLButtonElement>('button[data-contact-email]');
+    const emailCopyIcon = emailBtn?.querySelector<SVGElement>('[data-icon-copy]');
+    const emailCheckIcon = emailBtn?.querySelector<SVGElement>('[data-icon-check]');
+    expect(() => emailBtn?.click()).not.toThrow();
+    await flushPromises();
+    expect(emailCopyIcon?.classList.contains('opacity-100')).toBe(true);
+    expect(emailCheckIcon?.classList.contains('opacity-0')).toBe(true);
     component2.destroy();
+
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
+      configurable: true,
+      writable: true,
+    });
+    const component3 = new ProfileContactComponent(mockContact);
+    component3.mount(container);
+    container.querySelector<HTMLButtonElement>('button[data-contact-phone]')?.click();
+    await flushPromises();
+    component3.destroy();
+    expect(clearSpy).toHaveBeenCalled();
     vi.useRealTimers();
   });
 

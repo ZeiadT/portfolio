@@ -42,7 +42,7 @@ export class ProjectMetrics {
         return `
         <article
           data-metric-card
-          class="group relative p-4 sm:p-5 rounded-[12px] bg-surface-2 border border-border-subtle hover:border-border-strong shadow-control transition-[border-color,background-color] duration-200 ease-out flex flex-col justify-between overflow-hidden"
+          class="group relative p-4 sm:p-5 rounded-[12px] bg-surface-2 shadow-control hover:shadow-control-hover transition-[box-shadow,background-color] duration-200 ease-out flex flex-col justify-between overflow-hidden"
         >
           <div>
             <span

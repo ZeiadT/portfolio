@@ -383,5 +383,33 @@ describe('ProjectDetailsModal Component', () => {
       themedModal.destroy();
       expect(addSpy.mock.calls.length).toBe(removeSpy.mock.calls.length);
     });
+
+    it('restores focus to the matching re-rendered control on live setTheme()', () => {
+      const themedModal = new ProjectDetailsModal({ initialTheme: 'light' });
+      themedModal.mount(container);
+      themedModal.open(sampleProject);
+
+      const closeBtn = container.querySelector<HTMLButtonElement>('[data-close-button]');
+      expect(closeBtn).toBeTruthy();
+      closeBtn!.focus();
+      expect(document.activeElement).toBe(closeBtn);
+
+      themedModal.setTheme('dark');
+      const newCloseBtn = container.querySelector<HTMLButtonElement>('[data-close-button]');
+      expect(newCloseBtn).not.toBe(closeBtn);
+      expect(document.activeElement).toBe(newCloseBtn);
+
+      const toggleBtn = container.querySelector<HTMLButtonElement>('[data-code-toggle]');
+      expect(toggleBtn).toBeTruthy();
+      toggleBtn!.focus();
+      expect(document.activeElement).toBe(toggleBtn);
+
+      themedModal.setTheme('light');
+      const newToggleBtn = container.querySelector<HTMLButtonElement>('[data-code-toggle]');
+      expect(newToggleBtn).not.toBe(toggleBtn);
+      expect(document.activeElement).toBe(newToggleBtn);
+
+      themedModal.destroy();
+    });
   });
 });

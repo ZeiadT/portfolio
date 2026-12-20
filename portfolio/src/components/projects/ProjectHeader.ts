@@ -78,7 +78,7 @@ export class ProjectHeader {
         <button
           type="button"
           data-close-button
-          class="inline-flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-surface-2 hover:bg-surface-3 active:scale-[0.96] text-ink-secondary hover:text-ink-primary border border-border-subtle shadow-control transition-[background-color,color,transform] duration-150 ease-out cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] shrink-0"
+          class="inline-flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-surface-2 hover:bg-surface-3 active:scale-[0.96] text-ink-secondary hover:text-ink-primary shadow-control hover:shadow-control-hover transition-[background-color,color,box-shadow,transform] duration-150 ease-out cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] shrink-0"
           aria-label="Close project details"
         >
           <svg

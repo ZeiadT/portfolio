@@ -68,7 +68,7 @@ export class ProjectFooter {
     const secondaryButtons: string[] = [];
 
     const secondaryCtaClass =
-      'inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-[12px] font-mono text-xs sm:text-sm font-medium text-ink-primary bg-surface-2 hover:bg-surface-3 border border-border-subtle shadow-control active:scale-[0.96] transition-[background-color,border-color,transform] duration-150 ease-out select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]';
+      'inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-[12px] font-mono text-xs sm:text-sm font-medium text-ink-primary bg-surface-2 hover:bg-surface-3 shadow-control hover:shadow-control-hover active:scale-[0.96] transition-[background-color,box-shadow,transform] duration-150 ease-out select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]';
 
     if (safeApk) {
       secondaryButtons.push(`

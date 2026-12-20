@@ -546,4 +546,67 @@ describe('BandPhysicsEngine WebGL Adapter Lifecycle', () => {
     engine.destroy();
     brandBar.remove();
   });
+
+  it('disposes all WebGL textures, buffer, shaders, and program on destroy() exactly once', async () => {
+    const { BandPhysicsEngine } = await import('../bandPhysics');
+    const canvas = document.createElement('canvas');
+    const brandBar = document.createElement('div');
+    document.body.appendChild(brandBar);
+    brandBar.appendChild(canvas);
+
+    const mockGl = {
+      VERTEX_SHADER: 0x8b31,
+      FRAGMENT_SHADER: 0x8b30,
+      ARRAY_BUFFER: 0x8892,
+      STATIC_DRAW: 0x88e4,
+      FLOAT: 0x1406,
+      TEXTURE_2D: 0x0de1,
+      TEXTURE_WRAP_S: 0x2802,
+      TEXTURE_WRAP_T: 0x2803,
+      TEXTURE_MIN_FILTER: 0x2801,
+      TEXTURE_MAG_FILTER: 0x2800,
+      CLAMP_TO_EDGE: 0x812f,
+      LINEAR: 0x2601,
+      BLEND: 0x0be2,
+      ONE: 1,
+      ONE_MINUS_SRC_ALPHA: 0x0303,
+      createShader: vi.fn((type: number) => ({ type })),
+      shaderSource: vi.fn(),
+      compileShader: vi.fn(),
+      createProgram: vi.fn(() => ({ id: 'prog' })),
+      attachShader: vi.fn(),
+      linkProgram: vi.fn(),
+      useProgram: vi.fn(),
+      enable: vi.fn(),
+      blendFunc: vi.fn(),
+      createBuffer: vi.fn(() => ({ id: 'buf' })),
+      bindBuffer: vi.fn(),
+      bufferData: vi.fn(),
+      getAttribLocation: vi.fn(() => 0),
+      enableVertexAttribArray: vi.fn(),
+      vertexAttribPointer: vi.fn(),
+      createTexture: vi.fn(() => ({ id: 'tex' })),
+      bindTexture: vi.fn(),
+      texParameteri: vi.fn(),
+      getUniformLocation: vi.fn(() => ({ id: 'loc' })),
+      viewport: vi.fn(),
+      deleteTexture: vi.fn(),
+      deleteBuffer: vi.fn(),
+      deleteShader: vi.fn(),
+      deleteProgram: vi.fn(),
+    };
+
+    vi.spyOn(canvas, 'getContext').mockReturnValue(mockGl as unknown as WebGLRenderingContext);
+
+    const engine = new BandPhysicsEngine(canvas, brandBar);
+    engine.destroy();
+    engine.destroy();
+
+    expect(mockGl.deleteTexture).toHaveBeenCalledTimes(2);
+    expect(mockGl.deleteBuffer).toHaveBeenCalledTimes(1);
+    expect(mockGl.deleteShader).toHaveBeenCalledTimes(2);
+    expect(mockGl.deleteProgram).toHaveBeenCalledTimes(1);
+
+    brandBar.remove();
+  });
 });

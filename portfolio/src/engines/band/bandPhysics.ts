@@ -215,6 +215,9 @@ export class BandPhysicsEngine {
   private ctx: CanvasRenderingContext2D | null = null;
 
   private program: WebGLProgram | null = null;
+  private vertexShader: WebGLShader | null = null;
+  private fragmentShader: WebGLShader | null = null;
+  private quadBuffer: WebGLBuffer | null = null;
   private uTex: WebGLTexture | null = null;
   private uData: WebGLTexture | null = null;
   private uTexLoc: WebGLUniformLocation | null = null;
@@ -310,6 +313,8 @@ export class BandPhysicsEngine {
     const vs = createShader(gl.VERTEX_SHADER, vsSource);
     const fs = createShader(gl.FRAGMENT_SHADER, fsSource);
     if (!vs || !fs) return;
+    this.vertexShader = vs;
+    this.fragmentShader = fs;
 
     const prog = gl.createProgram();
     if (!prog) return;
@@ -324,6 +329,7 @@ export class BandPhysicsEngine {
 
     // Fullscreen quad buffer
     const buf = gl.createBuffer();
+    this.quadBuffer = buf;
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const aLoc = gl.getAttribLocation(prog, 'a');
@@ -584,6 +590,36 @@ export class BandPhysicsEngine {
     if (this.boundPointerMove) {
       window.removeEventListener('pointermove', this.boundPointerMove);
       this.boundPointerMove = null;
+    }
+    if (this.gl) {
+      if (this.uTex) {
+        this.gl.deleteTexture(this.uTex);
+      }
+      if (this.uData) {
+        this.gl.deleteTexture(this.uData);
+      }
+      if (this.quadBuffer) {
+        this.gl.deleteBuffer(this.quadBuffer);
+      }
+      if (this.vertexShader) {
+        this.gl.deleteShader(this.vertexShader);
+      }
+      if (this.fragmentShader) {
+        this.gl.deleteShader(this.fragmentShader);
+      }
+      if (this.program) {
+        this.gl.deleteProgram(this.program);
+      }
+      this.uTex = null;
+      this.uData = null;
+      this.quadBuffer = null;
+      this.vertexShader = null;
+      this.fragmentShader = null;
+      this.program = null;
+      this.uTexLoc = null;
+      this.uDataLoc = null;
+      this.uReachLoc = null;
+      this.gl = null;
     }
   }
 }

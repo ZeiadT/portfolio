@@ -70,7 +70,7 @@ export class ProjectGallery {
     prevScrollBtn.setAttribute('data-gallery-scroll-prev', 'true');
     prevScrollBtn.setAttribute('aria-label', 'Scroll gallery left');
     prevScrollBtn.className =
-      'w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-surface-2 hover:bg-surface-3 active:scale-[0.96] text-ink-secondary hover:text-ink-primary border border-border-subtle shadow-control transition-[background-color,color,transform] duration-150 ease-out flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-30 disabled:cursor-not-allowed';
+      'w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-surface-2 hover:bg-surface-3 active:scale-[0.96] text-ink-secondary hover:text-ink-primary shadow-control hover:shadow-control-hover transition-[background-color,color,box-shadow,transform] duration-150 ease-out flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-30 disabled:cursor-not-allowed';
     prevScrollBtn.innerHTML = `
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="m15 18-6-6 6-6"/>
@@ -82,7 +82,7 @@ export class ProjectGallery {
     nextScrollBtn.setAttribute('data-gallery-scroll-next', 'true');
     nextScrollBtn.setAttribute('aria-label', 'Scroll gallery right');
     nextScrollBtn.className =
-      'w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-surface-2 hover:bg-surface-3 active:scale-[0.96] text-ink-secondary hover:text-ink-primary border border-border-subtle shadow-control transition-[background-color,color,transform] duration-150 ease-out flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-30 disabled:cursor-not-allowed';
+      'w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-surface-2 hover:bg-surface-3 active:scale-[0.96] text-ink-secondary hover:text-ink-primary shadow-control hover:shadow-control-hover transition-[background-color,color,box-shadow,transform] duration-150 ease-out flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-30 disabled:cursor-not-allowed';
     nextScrollBtn.innerHTML = `
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="m9 18 6-6-6-6"/>

@@ -11,7 +11,7 @@ function escapeHtml(str: string): string {
 }
 
 function getLanguageBadgeStyle(_language: string): string {
-  return 'bg-surface-1 text-ink-secondary border-border-subtle shadow-control';
+  return 'bg-surface-1 text-ink-secondary shadow-control';
 }
 
 let instanceCounter = 0;
@@ -46,7 +46,7 @@ export class ProjectCodeScratchpad {
     root.setAttribute('role', 'region');
     root.setAttribute('aria-label', `Code snippet: ${snippet.filename || 'Snippet'}`);
     root.className =
-      'w-full rounded-[12px] bg-surface-2 border border-border-subtle overflow-hidden shadow-control select-text';
+      'w-full rounded-[12px] bg-surface-2 overflow-hidden shadow-control select-text';
 
     const rawCode = snippet.code || '';
     const lines = rawCode ? rawCode.split('\n') : [];
@@ -100,7 +100,7 @@ export class ProjectCodeScratchpad {
 
           <span
             data-code-language
-            class="px-2 py-0.5 rounded-[6px] text-[10px] sm:text-[11px] font-mono font-medium tracking-wider uppercase border select-none ${badgeStyle}"
+            class="px-2 py-0.5 rounded-[6px] text-[10px] sm:text-[11px] font-mono font-medium tracking-wider uppercase select-none ${badgeStyle}"
           >
             ${escapeHtml(snippet.language)}
           </span>
@@ -113,7 +113,7 @@ export class ProjectCodeScratchpad {
             type="button"
             data-code-copy
             aria-label="Copy code to clipboard"
-            class="relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] text-xs font-mono text-ink-secondary hover:text-ink-primary bg-surface-2 hover:bg-surface-3 border border-border-subtle transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] after:content-[''] after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:size-11 sm:after:size-10"
+            class="relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] text-xs font-mono text-ink-secondary hover:text-ink-primary bg-surface-2 hover:bg-surface-3 shadow-control hover:shadow-control-hover transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] after:content-[''] after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:size-11 sm:after:size-10"
           >
             <svg
               data-copy-icon
@@ -141,7 +141,7 @@ export class ProjectCodeScratchpad {
             aria-expanded="true"
             aria-controls="${bodyId}"
             aria-label="Toggle code scratchpad"
-            class="relative inline-flex items-center justify-center w-7 h-7 rounded-[6px] text-ink-secondary hover:text-ink-primary bg-surface-2 hover:bg-surface-3 border border-border-subtle transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] after:content-[''] after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:size-11 sm:after:size-10"
+            class="relative inline-flex items-center justify-center w-7 h-7 rounded-[6px] text-ink-secondary hover:text-ink-primary bg-surface-2 hover:bg-surface-3 shadow-control hover:shadow-control-hover transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] after:content-[''] after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:size-11 sm:after:size-10"
           >
             <svg
               data-chevron-icon
@@ -253,12 +253,12 @@ export class ProjectCodeScratchpad {
 
     if (copied) {
       this.copyLabel.textContent = 'Copied! ✓';
-      this.copyBtn.classList.add('text-signal-live', 'border-border-strong');
-      this.copyBtn.classList.remove('text-ink-secondary', 'hover:text-ink-primary', 'border-border-subtle');
+      this.copyBtn.classList.add('text-accent-text');
+      this.copyBtn.classList.remove('text-ink-secondary', 'hover:text-ink-primary');
     } else {
       this.copyLabel.textContent = 'Copy';
-      this.copyBtn.classList.remove('text-signal-live', 'border-border-strong');
-      this.copyBtn.classList.add('text-ink-secondary', 'hover:text-ink-primary', 'border-border-subtle');
+      this.copyBtn.classList.remove('text-accent-text');
+      this.copyBtn.classList.add('text-ink-secondary', 'hover:text-ink-primary');
     }
   }
 

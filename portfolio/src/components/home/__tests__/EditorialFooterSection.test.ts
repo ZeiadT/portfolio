@@ -79,13 +79,21 @@ describe('EditorialFooterSection Component', () => {
     const copyBtn = container.querySelector<HTMLButtonElement>('button[data-footer-copy-email]');
     expect(copyBtn).toBeTruthy();
     expect(copyBtn?.className).toContain('bg-surface-2');
+    expect(copyBtn?.className).toContain('shadow-control');
+    expect(copyBtn?.className).not.toContain('border-border-subtle');
     expect(copyBtn?.className).toContain('min-h-[44px]');
+
+    const checkIcon = copyBtn?.querySelector<SVGElement>('[data-icon-check]');
+    expect(checkIcon?.getAttribute('class') || '').toContain('text-accent-text');
+    expect(checkIcon?.getAttribute('class') || '').not.toContain('text-signal-live');
 
     const resumeLink = container.querySelector<HTMLAnchorElement>('a[data-footer-resume]');
     expect(resumeLink).toBeTruthy();
     expect(resumeLink?.getAttribute('href')).toBe(PROFILE_DATA.resumeUrl);
     expect(resumeLink?.getAttribute('target')).toBe('_blank');
     expect(resumeLink?.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(resumeLink?.className).toContain('shadow-control');
+    expect(resumeLink?.className).not.toContain('border-border-subtle');
 
     PROFILE_DATA.links.forEach((link) => {
       const anchor = container.querySelector(`a[href="${link.url}"]`);
@@ -95,6 +103,8 @@ describe('EditorialFooterSection Component', () => {
     const backToTop = container.querySelector<HTMLButtonElement>('button[data-footer-back-to-top]');
     expect(backToTop).toBeTruthy();
     expect(backToTop?.className).toContain('rounded-full');
+    expect(backToTop?.className).toContain('shadow-control');
+    expect(backToTop?.className).not.toContain('border-border-subtle');
     expect(backToTop?.className).toContain('active:scale-[0.96]');
   });
 

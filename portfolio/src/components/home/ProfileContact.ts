@@ -168,14 +168,18 @@ export class ProfileContactComponent {
     if (this.phoneBtn) {
       this.phoneCopyIcon = this.phoneBtn.querySelector<SVGElement>('[data-icon-copy]');
       this.phoneCheckIcon = this.phoneBtn.querySelector<SVGElement>('[data-icon-check]');
-      this.phoneClickHandler = () => this.handleCopy('phone');
+      this.phoneClickHandler = () => {
+        void this.handleCopy('phone');
+      };
       this.phoneBtn.addEventListener('click', this.phoneClickHandler);
     }
 
     if (this.emailBtn) {
       this.emailCopyIcon = this.emailBtn.querySelector<SVGElement>('[data-icon-copy]');
       this.emailCheckIcon = this.emailBtn.querySelector<SVGElement>('[data-icon-check]');
-      this.emailClickHandler = () => this.handleCopy('email');
+      this.emailClickHandler = () => {
+        void this.handleCopy('email');
+      };
       this.emailBtn.addEventListener('click', this.emailClickHandler);
     }
   }
@@ -199,15 +203,23 @@ export class ProfileContactComponent {
     }
   }
 
-  private handleCopy(kind: 'phone' | 'email'): void {
-    const value = kind === 'phone' ? this.contact.phone : this.contact.email;
+  private async writeClipboard(text: string): Promise<boolean> {
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      return false;
+    }
     try {
-      const writeResult = navigator?.clipboard?.writeText?.(value);
-      if (writeResult && typeof writeResult.catch === 'function') {
-        writeResult.catch(() => {});
-      }
+      await navigator.clipboard.writeText(text);
+      return true;
     } catch {
-      // Ignore unavailable clipboard errors safely.
+      return false;
+    }
+  }
+
+  private async handleCopy(kind: 'phone' | 'email'): Promise<void> {
+    const value = kind === 'phone' ? this.contact.phone : this.contact.email;
+    const copied = await this.writeClipboard(value);
+    if (!copied || !this.rootEl) {
+      return;
     }
 
     if (kind === 'phone') {

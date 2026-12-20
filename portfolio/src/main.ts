@@ -15,6 +15,7 @@ import type { ProjectDetails } from '@/domain/types';
 class App {
   private themeController: ThemeController;
   private unsubscribeTheme: (() => void) | null = null;
+  private isBackgroundDestroyed = false;
   private projectsSection: ProjectsSection;
   private systemsCraftSection: SystemsCraftSection;
   private editorialFooterSection: EditorialFooterSection;
@@ -69,6 +70,7 @@ class App {
         if (bgContainer) {
           bgContainer.style.display = 'none';
         }
+        this.isBackgroundDestroyed = true;
         this.backgroundEngine.destroy();
         console.log('[Portfolio] Transitioned to main screen with active Home Profile.');
       },
@@ -95,8 +97,6 @@ class App {
     const bandContainer = document.getElementById('band-container');
     if (bandContainer) {
       this.bandEngine.mount(bandContainer, {
-        initialTheme: initialMode,
-        onThemeToggle: () => this.themeController.toggle(),
         bentoController: this.profileHeader.getRevealController(),
       });
     }
@@ -124,7 +124,9 @@ class App {
 
     // 8. Subscribe all theme-aware engines and sections to ThemeController
     this.unsubscribeTheme = this.themeController.subscribe((mode) => {
-      this.backgroundEngine.setTheme(mode);
+      if (!this.isBackgroundDestroyed) {
+        this.backgroundEngine.setTheme(mode);
+      }
       this.bandEngine.setTheme(mode);
       this.profileHeader.setTheme(mode);
       this.projectsSection.setTheme(mode);
@@ -153,6 +155,7 @@ class App {
     this.projectsSection.destroy();
     this.profileHeader.destroy();
     this.projectDetailsModal.destroy();
+    this.isBackgroundDestroyed = true;
     this.backgroundEngine.destroy();
     this.bandEngine.destroy();
   }

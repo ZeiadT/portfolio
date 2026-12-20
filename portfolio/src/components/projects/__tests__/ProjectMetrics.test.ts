@@ -81,7 +81,8 @@ describe('ProjectMetrics Component', () => {
     const firstCard = cards[0] as HTMLElement;
     expect(firstCard.className).toContain('rounded-[12px]');
     expect(firstCard.className).toContain('bg-surface-2');
-    expect(firstCard.className).toContain('border');
+    expect(firstCard.className).toContain('shadow-control');
+    expect(firstCard.className).not.toContain('border-border-subtle');
 
     const valueEl = firstCard.querySelector('[data-metric-value]') as HTMLElement;
     expect(valueEl.className).toContain('tabular-nums');

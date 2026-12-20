@@ -118,7 +118,7 @@ export class EditorialFooterSection implements Engine {
             type="button"
             data-footer-copy-email
             aria-label="Copy email address"
-            class="inline-flex items-center justify-center gap-2.5 bg-surface-2 hover:bg-surface-3 text-ink-primary rounded-[12px] min-h-[44px] pl-4 pr-3.5 text-sm font-mono shadow-control border border-border-subtle active:scale-[0.96] transition-[background-color,transform] duration-150 ease-out cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] select-none"
+            class="inline-flex items-center justify-center gap-2.5 bg-surface-2 hover:bg-surface-3 text-ink-primary rounded-[12px] min-h-[44px] pl-4 pr-3.5 text-sm font-mono shadow-control hover:shadow-control-hover active:scale-[0.96] transition-[background-color,box-shadow,transform] duration-150 ease-out cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] select-none"
           >
             <span>Copy Email</span>
             <span class="relative inline-flex items-center justify-center w-4 h-4 shrink-0" aria-hidden="true">
@@ -149,7 +149,7 @@ export class EditorialFooterSection implements Engine {
                 stroke-width="2.5"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                class="absolute inset-0 text-signal-live scale-[0.25] opacity-0 blur-[4px] transition-[transform,opacity,filter] duration-200 ease-out"
+                class="absolute inset-0 text-accent-text scale-[0.25] opacity-0 blur-[4px] transition-[transform,opacity,filter] duration-200 ease-out"
               >
                 <polyline points="20 6 9 17 4 12"></polyline>
               </svg>
@@ -161,7 +161,7 @@ export class EditorialFooterSection implements Engine {
             href="${escapeHtml(safeResumeUrl)}"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center justify-center gap-2 bg-surface-2 hover:bg-surface-3 text-ink-primary rounded-[12px] min-h-[44px] pl-4 pr-3.5 text-sm font-mono shadow-control border border-border-subtle active:scale-[0.96] transition-[background-color,transform] duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] select-none"
+            class="inline-flex items-center justify-center gap-2 bg-surface-2 hover:bg-surface-3 text-ink-primary rounded-[12px] min-h-[44px] pl-4 pr-3.5 text-sm font-mono shadow-control hover:shadow-control-hover active:scale-[0.96] transition-[background-color,box-shadow,transform] duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] select-none"
           >
             <span>View Resume</span>
             <span aria-hidden="true">↗</span>
@@ -197,7 +197,7 @@ export class EditorialFooterSection implements Engine {
               type="button"
               data-footer-back-to-top
               aria-label="Back to top"
-              class="inline-flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-surface-2 hover:bg-surface-3 text-ink-primary border border-border-subtle shadow-control active:scale-[0.96] transition-[background-color,transform] duration-150 ease-out cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] shrink-0"
+              class="inline-flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-surface-2 hover:bg-surface-3 text-ink-primary shadow-control hover:shadow-control-hover active:scale-[0.96] transition-[background-color,box-shadow,transform] duration-150 ease-out cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] shrink-0"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"

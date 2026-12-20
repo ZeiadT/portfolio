@@ -246,7 +246,7 @@ export class ProjectArchitecture {
     root.innerHTML = `
       ${headerHtml}
 
-      <div class="relative w-full rounded-[12px] bg-surface-2 border border-border-subtle p-4 sm:p-5 overflow-hidden shadow-control flex flex-col gap-4">
+      <div class="relative w-full rounded-[12px] bg-surface-2 p-4 sm:p-5 overflow-hidden shadow-control flex flex-col gap-4">
         <!-- SVG Canvas -->
         <svg
           data-architecture-canvas
