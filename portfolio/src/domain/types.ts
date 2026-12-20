@@ -28,6 +28,62 @@ export interface Project {
   links: ProjectLinks;
   media: ProjectMedia;
   accentColor?: string;
+  accent?: DualThemeAccent;
+}
+
+export type ThemeMode = 'light' | 'dark';
+
+export interface DualThemeAccent {
+  readonly light: string;
+  readonly dark: string;
+}
+
+export interface StudioThemePalette {
+  readonly mode: ThemeMode;
+  readonly canvasBg: string;
+  readonly navBg: string;
+  readonly surface1: string;
+  readonly surface2: string;
+  readonly inkPrimary: string;
+  readonly inkSecondary: string;
+  readonly inkMuted: string;
+  readonly bandSplashBg: string;
+  readonly bandSplashInk: string;
+  readonly accentSolid: string;
+  readonly accentText: string;
+  readonly particleHex: number;
+  readonly foilBrass: string;
+  readonly globe: {
+    readonly sphereBase: string;
+    readonly rimGlow: string;
+    readonly landDot: string;
+    readonly egyptDot: string;
+    readonly lightModeFactor: 0 | 1;
+  };
+  readonly cardPlate: {
+    readonly gradStart: string;
+    readonly gradEnd: string;
+    readonly outerBorder: string;
+    readonly innerHighlight: string;
+    readonly chipFill: string;
+    readonly chipBorder: string;
+  };
+}
+
+export interface CraftDomain {
+  readonly id: string;
+  readonly index: string;
+  readonly title: string;
+  readonly thesis: string;
+  readonly capabilities: ReadonlyArray<string>;
+  readonly verifiedProjectIds: ReadonlyArray<string>;
+  readonly colSpanDesktop: 5 | 7;
+}
+
+export interface EngineeringPrinciple {
+  readonly index: string;
+  readonly title: string;
+  readonly description: string;
 }
 
 export interface ProfileLink {
@@ -76,7 +132,7 @@ export interface ProfileData {
 
 /**
  * Standard lifecycle contract for any visual / interactive engine
- * (3D Carousel, Canvas Marquee Band, Glare Overlays, etc.)
+ * (3D Carousel, Canvas Marquee Band, Theme Controller, etc.)
  */
 export interface Engine {
   readonly id: string;
@@ -84,11 +140,6 @@ export interface Engine {
   destroy(): void;
   resize?(): void;
 }
-
-/**
- * Global navigation / portfolio views
- */
-export type ViewState = 'home' | 'projects' | 'about' | 'contact' | 'wall';
 
 // --- Architecture & Deep-Dive Contracts ---
 
@@ -135,50 +186,4 @@ export interface ProjectDetails extends Project {
   metrics?: ProjectMetric[];
   codeSnippet?: CodeSnippet;
   galleryScreenshots?: string[];
-}
-
-// --- Skills Domain Contract ---
-export interface SkillItem {
-  name: string;
-  level?: 'Expert' | 'Advanced' | 'Proficient';
-  highlight?: boolean;
-  tag?: string;
-}
-
-export interface SkillCategory {
-  id: string;
-  name: string;
-  icon: string;
-  color?: string;
-  skills: SkillItem[];
-}
-
-// --- Wall (Guestbook Canvas) Domain Contract ---
-export type WallItemType = 'note' | 'drawing' | 'sticker' | 'media';
-
-export interface WallItem {
-  id: string;
-  type: WallItemType;
-  author: string;
-  timestamp: number;
-  x: number;
-  y: number;
-  rotation?: number;
-  scale?: number;
-  color?: string;
-  content: {
-    text?: string;
-    drawingDataUrl?: string;
-    imageUrl?: string;
-  };
-  likes: number;
-}
-
-// --- Contact Transmission Contract ---
-export interface ContactPayload {
-  name: string;
-  emailOrHandle: string;
-  channel: 'telegram' | 'email';
-  message: string;
-  timestamp: number;
 }

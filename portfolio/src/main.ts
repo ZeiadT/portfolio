@@ -3,7 +3,6 @@ import { PROJECTS } from '@/data/projects';
 import { PROFILE_DATA } from '@/data/profile';
 import { ElasticBandEngine } from '@/engines/band';
 import { BackgroundCanvasEngine } from '@/engines/background';
-import { GlareNavEngine } from '@/engines/glare';
 import { ProfileHeader } from '@/components/home/ProfileHeader';
 import { ProjectsSection } from '@/components/home/ProjectsSection';
 import { ProjectDetailsModal } from '@/components/projects/ProjectDetailsModal';
@@ -13,7 +12,6 @@ class App {
   private projectsSection: ProjectsSection;
   private bandEngine: ElasticBandEngine;
   private backgroundEngine: BackgroundCanvasEngine;
-  private glareEngine: GlareNavEngine;
   private profileHeader: ProfileHeader;
   private projectDetailsModal: ProjectDetailsModal;
 
@@ -48,7 +46,6 @@ class App {
         console.log('[Portfolio] Transitioned to main screen with active Home Profile.');
       },
     });
-    this.glareEngine = new GlareNavEngine();
   }
 
   public init(): void {
@@ -78,14 +75,10 @@ class App {
       this.projectsSection.mount(carouselContainer);
     }
 
-    // 5. Mount Glare Navigation Engine
-    const glareContainer = document.body;
-    this.glareEngine.mount(glareContainer);
-
-    // 6. Mount Project Details Deep-Dive Modal into body
+    // 5. Mount Project Details Deep-Dive Modal into body
     this.projectDetailsModal.mount(document.body);
 
-    // 7. Global resize dispatch
+    // 6. Global resize dispatch
     window.addEventListener('resize', this.handleResize);
 
     console.log(`[Portfolio] Bootstrapped with ${PROJECTS.length} domain projects.`);
@@ -102,7 +95,6 @@ class App {
     this.projectDetailsModal.destroy();
     this.backgroundEngine.destroy();
     this.bandEngine.destroy();
-    this.glareEngine.destroy();
   }
 }
 

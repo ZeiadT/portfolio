@@ -24,7 +24,8 @@ export const PROJECTS: ProjectDetails[] = [
       images: ['/assets/projects/dusk-1.png', '/assets/projects/dusk-2.png'],
     },
     galleryScreenshots: ['/assets/projects/dusk-1.png', '/assets/projects/dusk-2.png'],
-    accentColor: '#4f46e5',
+    accentColor: '#4247C0',
+    accent: { light: '#4247C0', dark: '#8B9BFE' },
     architectureGraph: {
       nodes: [
         { id: 'dusk-ui', label: 'Jetpack Compose UI', layer: 'Presentation', x: 90, y: 160, description: 'Declarative canvas animations & weather theme shaders' },
@@ -98,7 +99,8 @@ export const PROJECTS: ProjectDetails[] = [
       images: ['/assets/projects/cargo-1.png', '/assets/projects/cargo-2.png'],
     },
     galleryScreenshots: ['/assets/projects/cargo-1.png', '/assets/projects/cargo-2.png'],
-    accentColor: '#0ea5e9',
+    accentColor: '#046B96',
+    accent: { light: '#046B96', dark: '#4DB7EE' },
     architectureGraph: {
       nodes: [
         { id: 'cargo-ui', label: 'Compose Multiplatform UI', layer: 'Presentation', x: 90, y: 160, description: 'Shared reactive UI running on Android & iOS' },
@@ -170,7 +172,8 @@ export const PROJECTS: ProjectDetails[] = [
       images: ['/assets/projects/gusto-1.png', '/assets/projects/gusto-2.png'],
     },
     galleryScreenshots: ['/assets/projects/gusto-1.png', '/assets/projects/gusto-2.png'],
-    accentColor: '#f97316',
+    accentColor: '#9C4A16',
+    accent: { light: '#9C4A16', dark: '#EF9256' },
     architectureGraph: {
       nodes: [
         { id: 'gusto-ui', label: 'Dietary UI & Recipe Cards', layer: 'Presentation', x: 90, y: 160, description: 'Interactive meal planners and ingredient checklists' },
@@ -235,7 +238,8 @@ export const PROJECTS: ProjectDetails[] = [
       images: ['/assets/projects/sportx-1.png', '/assets/projects/sportx-2.png'],
     },
     galleryScreenshots: ['/assets/projects/sportx-1.png', '/assets/projects/sportx-2.png'],
-    accentColor: '#10b981',
+    accentColor: '#19774F',
+    accent: { light: '#19774F', dark: '#4FC68F' },
     architectureGraph: {
       nodes: [
         { id: 'sportx-vc', label: 'Match ViewController', layer: 'Presentation', x: 90, y: 160, description: 'Dynamic scoreboard views and live league ticker' },
@@ -309,7 +313,8 @@ export const PROJECTS: ProjectDetails[] = [
       images: ['/assets/projects/elevated-1.png', '/assets/projects/elevated-2.png'],
     },
     galleryScreenshots: ['/assets/projects/elevated-1.png', '/assets/projects/elevated-2.png'],
-    accentColor: '#8b5cf6',
+    accentColor: '#6B3AB2',
+    accent: { light: '#6B3AB2', dark: '#B392F6' },
     architectureGraph: {
       nodes: [
         { id: 'elevated-ui', label: 'Flutter BLoC UI', layer: 'Presentation', x: 90, y: 160, description: 'Interactive lesson modules and voice recording canvas' },
@@ -377,7 +382,8 @@ export const PROJECTS: ProjectDetails[] = [
       images: ['/assets/projects/wireless-mouse-1.png', '/assets/projects/wireless-mouse-2.png'],
     },
     galleryScreenshots: ['/assets/projects/wireless-mouse-1.png', '/assets/projects/wireless-mouse-2.png'],
-    accentColor: '#06b6d4',
+    accentColor: '#02717A',
+    accent: { light: '#02717A', dark: '#39C3D0' },
     architectureGraph: {
       nodes: [
         { id: 'wm-touch', label: 'Flutter Multi-Touch Trackpad', layer: 'Presentation', x: 90, y: 160, description: 'Sub-pixel gesture tracker with dynamic velocity curves' },
