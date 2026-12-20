@@ -46,5 +46,5 @@ export function createWordmarkHtml(isHero = false, variant: WordmarkVariant = 'b
     decorative: !isHero,
   });
 
-  return `<span class="track-render-item wordmark-label inline-flex items-center text-[#0d0d0d] select-none">${svg}</span>`;
+  return `<span class="track-render-item wordmark-label inline-flex items-center text-[var(--ink-on-band)] select-none">${svg}</span>`;
 }

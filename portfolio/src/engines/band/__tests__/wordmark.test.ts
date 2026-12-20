@@ -10,7 +10,8 @@ describe('Band Wordmark Module', () => {
 
       const wrapper = div.querySelector('.track-render-item.wordmark-label');
       expect(wrapper).not.toBeNull();
-      expect(wrapper?.classList.contains('text-[#0d0d0d]')).toBe(true);
+      expect(wrapper?.classList.contains('text-[var(--ink-on-band)]')).toBe(true);
+      expect(wrapper?.classList.contains('text-[#0d0d0d]')).toBe(false);
 
       const svg = wrapper?.querySelector('svg[data-drawable="wordmark"]');
       expect(svg).not.toBeNull();

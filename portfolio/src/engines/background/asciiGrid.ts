@@ -1,5 +1,5 @@
-import { TOPOGRAPHIC_TIERS } from './types';
-import type { AsciiCell, AsciiGridConfig } from './types';
+import { LIGHT_TOPOGRAPHIC_TIERS } from './types';
+import type { AsciiCell, AsciiGridConfig, TopographicTier } from './types';
 
 export const DEFAULT_GLYPHS = ['0', '1'];
 
@@ -97,10 +97,25 @@ export class AsciiGrid {
   public config: AsciiGridConfig;
   private shockwaves: ActiveShockwave[] = [];
   private time = 0;
+  private tiers: ReadonlyArray<TopographicTier>;
 
-  constructor(width: number, height: number, config: AsciiGridConfig = createAsciiGridConfig()) {
+  constructor(
+    width: number,
+    height: number,
+    config: AsciiGridConfig = createAsciiGridConfig(),
+    tiers: ReadonlyArray<TopographicTier> = LIGHT_TOPOGRAPHIC_TIERS
+  ) {
     this.config = config;
+    this.tiers = tiers;
     this.resize(width, height);
+  }
+
+  public setTiers(tiers: ReadonlyArray<TopographicTier>): void {
+    this.tiers = tiers;
+  }
+
+  public getTiers(): ReadonlyArray<TopographicTier> {
+    return this.tiers;
   }
 
   public resize(width: number, height: number): void {
@@ -127,7 +142,7 @@ export class AsciiGrid {
           this.config.warpStrength
         );
 
-        const tier = TOPOGRAPHIC_TIERS[topo.tierIndex];
+        const tier = this.tiers[topo.tierIndex] || this.tiers[0];
         const glyphIndex = (r * 13 + c * 7) % tier.glyphs.length;
         const char = tier.glyphs[glyphIndex];
 
@@ -193,7 +208,7 @@ export class AsciiGrid {
       cell.tierIndex = topo.tierIndex;
       cell.isRidge = topo.isRidge;
 
-      const tier = TOPOGRAPHIC_TIERS[topo.tierIndex];
+      const tier = this.tiers[topo.tierIndex] || this.tiers[0];
 
       cell.twinklePhase += cell.twinkleSpeed * dt;
       const sinVal = Math.sin(cell.twinklePhase);
@@ -215,9 +230,9 @@ export class AsciiGrid {
       const safeGlyphIdx = cell.glyphIndex % tier.glyphs.length;
       cell.char = tier.glyphs[safeGlyphIdx];
 
-      // Opacity from tier base + ridge highlight bonus + subtle breathing (dimmed 20%)
-      const ridgeBonus = cell.isRidge ? 0.128 : 0;
-      cell.opacity = Math.min(0.85, tier.baseOpacity + ridgeBonus + cell.ambientEnergy * 0.096);
+      // Opacity from tier base + ridge highlight bonus + subtle breathing
+      const ridgeBonus = cell.isRidge ? 0.12 : 0;
+      cell.opacity = Math.min(0.95, tier.baseOpacity + ridgeBonus + cell.ambientEnergy * 0.08);
     }
 
     // 2. Advance active physical shockwaves (user click, hover, curtain collapse)

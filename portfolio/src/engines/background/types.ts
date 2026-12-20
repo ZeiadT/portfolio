@@ -10,43 +10,83 @@ export interface TopographicTier {
   glyphs: string[];
 }
 
-export const TOPOGRAPHIC_TIERS: TopographicTier[] = [
+export const LIGHT_TOPOGRAPHIC_TIERS: TopographicTier[] = [
   {
     threshold: 0.20,
     name: 'Abyss',
-    colorRgb: [10, 34, 64], // Deep oceanic midnight navy
-    baseOpacity: 0.176, // Dimmed 20% from 0.22
+    colorRgb: [148, 163, 184], // Slate
+    baseOpacity: 0.28,
     glyphs: ['0', '1'],
   },
   {
     threshold: 0.40,
     name: 'Slope',
-    colorRgb: [2, 132, 199], // Deep cobalt / ocean blue
-    baseOpacity: 0.304, // Dimmed 20% from 0.38
+    colorRgb: [100, 140, 210], // Muted cobalt slate
+    baseOpacity: 0.40,
     glyphs: ['0', '1'],
   },
   {
     threshold: 0.60,
     name: 'Current',
-    colorRgb: [0, 180, 216], // Vibrant cyan / electric blue
-    baseOpacity: 0.464, // Dimmed 20% from 0.58
+    colorRgb: [59, 130, 246], // Azure
+    baseOpacity: 0.54,
     glyphs: ['0', '1'],
   },
   {
     threshold: 0.80,
     name: 'Plateau',
-    colorRgb: [125, 211, 252], // Powder minty aqua
-    baseOpacity: 0.576, // Dimmed 20% from 0.72
+    colorRgb: [23, 83, 203], // Signal Cobalt
+    baseOpacity: 0.68,
     glyphs: ['0', '1'],
   },
   {
     threshold: 1.00,
     name: 'Crest',
-    colorRgb: [248, 250, 252], // Crisp snow / off-white
-    baseOpacity: 0.736, // Dimmed 20% from 0.92
+    colorRgb: [15, 19, 25], // Deep Graphite Ink
+    baseOpacity: 0.82,
     glyphs: ['0', '1'],
   },
 ];
+
+export const DARK_TOPOGRAPHIC_TIERS: TopographicTier[] = [
+  {
+    threshold: 0.20,
+    name: 'Abyss',
+    colorRgb: [19, 35, 58], // Deep midnight slate
+    baseOpacity: 0.18,
+    glyphs: ['0', '1'],
+  },
+  {
+    threshold: 0.40,
+    name: 'Slope',
+    colorRgb: [29, 78, 180], // Deep cobalt
+    baseOpacity: 0.30,
+    glyphs: ['0', '1'],
+  },
+  {
+    threshold: 0.60,
+    name: 'Current',
+    colorRgb: [37, 99, 235], // Electric cobalt
+    baseOpacity: 0.46,
+    glyphs: ['0', '1'],
+  },
+  {
+    threshold: 0.80,
+    name: 'Plateau',
+    colorRgb: [186, 230, 253], // Luminous ice
+    baseOpacity: 0.58,
+    glyphs: ['0', '1'],
+  },
+  {
+    threshold: 1.00,
+    name: 'Crest',
+    colorRgb: [241, 239, 235], // Warm chalk
+    baseOpacity: 0.74,
+    glyphs: ['0', '1'],
+  },
+];
+
+export const TOPOGRAPHIC_TIERS: TopographicTier[] = DARK_TOPOGRAPHIC_TIERS;
 
 export const SECONDARY_COLOR_CYAN = '#6eb9cd'; // Muted slate cyan
 

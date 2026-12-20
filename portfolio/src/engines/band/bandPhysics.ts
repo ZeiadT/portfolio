@@ -3,6 +3,8 @@
  * Rewrite from scratch: Subdued tactile elasticity with zero polygon tearing or boundary glitches.
  */
 
+import type { ThemeMode } from '@/domain/types';
+import { getStudioPalette } from '@/data/studioPalettes';
 import { BAND_DRAWABLES, getDrawablePath2D, type BandDrawableId } from './bandDrawables';
 
 export interface PhysicsConfig {
@@ -238,16 +240,27 @@ export class BandPhysicsEngine {
   private isRunning = false;
   private animId = 0;
   private boundPointerMove: ((e: PointerEvent) => void) | null = null;
+  private themeMode: ThemeMode = 'light';
 
-  constructor(canvas: HTMLCanvasElement, brandBar: HTMLElement, config?: Partial<PhysicsConfig>) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    brandBar: HTMLElement,
+    config?: Partial<PhysicsConfig>,
+    initialTheme: ThemeMode = 'light'
+  ) {
     this.canvas = canvas;
     this.brandBar = brandBar;
     this.cfg = createPhysicsConfig(config);
+    this.themeMode = initialTheme;
     this.offscreen = document.createElement('canvas');
     this.ctx = this.offscreen.getContext('2d', { willReadFrequently: false });
 
     this.initWebGL();
     this.bindEvents();
+  }
+
+  public setTheme(mode: ThemeMode): void {
+    this.themeMode = mode;
   }
 
   private initWebGL(): void {
@@ -418,8 +431,10 @@ export class BandPhysicsEngine {
 
     const air = Math.round(this.cfg.air);
 
-    // 1. Draw the Solid Vermilion Band
-    ctx.fillStyle = '#ff4421';
+    const palette = getStudioPalette(this.themeMode);
+
+    // 1. Draw the solid Atelier Mineral splash ribbon
+    ctx.fillStyle = palette.bandSplashBg;
     ctx.fillRect(0, air, this.barWidth, this.barHeight);
 
     // 2. Render SVG drawables from live DOM track using synchronous Path2D
@@ -433,7 +448,7 @@ export class BandPhysicsEngine {
     const cullMargin = this.cfg.pullX;
 
     ctx.save();
-    ctx.fillStyle = '#0d0d0d';
+    ctx.fillStyle = palette.bandSplashInk;
 
     items.forEach((item) => {
       const opacity = parseFloat(window.getComputedStyle(item).opacity || '1');

@@ -252,8 +252,44 @@ describe('BandPhysicsEngine WebGL Adapter Lifecycle', () => {
     expect(filledPaths).toHaveLength(def.paths.length);
     expect(filledPaths[0].path).toBeInstanceOf(MockPath2D);
     expect(filledPaths[0].path.d).toBe(def.paths[0]);
-    expect(filledPaths[0].fillStyle).toBe('#0d0d0d');
+    expect(filledPaths[0].fillStyle.toUpperCase()).toBe('#F9F7F3');
     expect(filledPaths[0].globalAlpha).toBeCloseTo(0.85, 5);
+
+    engine.destroy();
+    brandBar.remove();
+  });
+
+  it('switches ribbon and glyph colors between Light and Dark studio palettes via setTheme()', async () => {
+    const { BandPhysicsEngine } = await import('../bandPhysics');
+    const canvas = document.createElement('canvas');
+    const brandBar = document.createElement('div');
+    document.body.appendChild(brandBar);
+    brandBar.appendChild(canvas);
+
+    const engine = new BandPhysicsEngine(canvas, brandBar, undefined, 'light');
+    const filledRectStyles: string[] = [];
+    const mockCtx = {
+      globalAlpha: 1,
+      fillStyle: '',
+      setTransform: () => {},
+      clearRect: () => {},
+      fillRect: () => {
+        filledRectStyles.push(mockCtx.fillStyle);
+      },
+      save: () => {},
+      restore: () => {},
+      translate: () => {},
+      scale: () => {},
+      fill: () => {},
+    };
+    (engine as unknown as { ctx: unknown }).ctx = mockCtx;
+
+    engine.renderFrame();
+    expect(filledRectStyles[0].toLowerCase()).toBe('#0f1319');
+
+    engine.setTheme('dark');
+    engine.renderFrame();
+    expect(filledRectStyles[1].toLowerCase()).toBe('#f1efeb');
 
     engine.destroy();
     brandBar.remove();

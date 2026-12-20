@@ -242,7 +242,7 @@ describe('transitionTimeline', () => {
       expect(marqueeCanvas.style.display).toBe('none');
     });
 
-    it('morphs clone color to white starting at t = 0', () => {
+    it('morphs clone color to inkPrimary starting at t = 0 and tweens brandBar backgroundColor to navBg', () => {
       const options: BandToNavOptions = {
         brandBar,
         brandTrack,
@@ -251,14 +251,21 @@ describe('transitionTimeline', () => {
         background,
         appContainer,
         marqueeCanvas,
+        bandSplashInk: '#F9F7F3',
+        inkPrimary: '#0F1319',
+        navBg: 'rgba(249, 247, 243, 0.84)',
       };
 
       const tl = buildBandToNavTimeline(options);
       const clone = document.querySelector('.flying-wordmark-clone') as HTMLElement;
       const cloneTweens = tl.getChildren().filter((child: any) => child.targets?.().includes(clone));
-      const colorTween = cloneTweens.find((t: any) => t.vars.color === '#ffffff');
+      const colorTween = cloneTweens.find((t: any) => t.vars.color === '#0F1319');
       expect(colorTween).toBeDefined();
       expect(colorTween?.startTime()).toBe(0);
+
+      const barTweens = tl.getChildren().filter((child: any) => child.targets?.().includes(brandBar));
+      const barAscent = barTweens.find((t: any) => t.vars.y === 0);
+      expect(barAscent?.vars.backgroundColor).toBe('rgba(249, 247, 243, 0.84)');
     });
 
     it('starts color morph, logo glide, and band ascent almost together with minimal delay', () => {
@@ -277,7 +284,7 @@ describe('transitionTimeline', () => {
       const cloneTweens = tl.getChildren().filter((child: any) => child.targets?.().includes(clone));
       const barTweens = tl.getChildren().filter((child: any) => child.targets?.().includes(brandBar));
 
-      const colorTween = cloneTweens.find((t: any) => t.vars.color === '#ffffff');
+      const colorTween = cloneTweens.find((t: any) => t.vars.color === '#0F1319');
       const glideXTween = cloneTweens.find((t: any) => t.vars.x !== undefined);
       const barAscent = barTweens.find((t: any) => t.vars.y === 0);
 
@@ -377,7 +384,7 @@ describe('transitionTimeline', () => {
       expect(bgVars.yPercent).toBeUndefined();
     });
 
-    it('executes onComplete and cleans up the flying clone and brandBar props', () => {
+    it('executes onComplete and cleans up the flying clone and brandBar inline backgroundColor', () => {
       const onComplete = vi.fn();
       const options: BandToNavOptions = {
         brandBar,
@@ -387,6 +394,7 @@ describe('transitionTimeline', () => {
         background,
         appContainer,
         marqueeCanvas,
+        navBg: 'rgba(249, 247, 243, 0.84)',
         onComplete,
       };
 
@@ -395,6 +403,7 @@ describe('transitionTimeline', () => {
 
       expect(onComplete).toHaveBeenCalled();
       expect(document.querySelector('.flying-wordmark-clone')).toBeNull();
+      expect(brandBar.style.backgroundColor).toBe('');
     });
 
     it('calls bentoController.prepareInitialState() and nests reveal timeline at ascent + 0.40s', () => {
@@ -513,9 +522,9 @@ describe('transitionTimeline', () => {
       expect(svg?.style.color).toBe('inherit');
       expect(svg?.getAttribute('fill')).toBe('currentColor');
 
-      // Verify color morph tween to #ffffff starting at t = 0
+      // Verify color morph tween to default Light inkPrimary (#0F1319) starting at t = 0
       const cloneTweens = tl.getChildren().filter((child: any) => child.targets?.().includes(clone));
-      const colorTween = cloneTweens.find((t: any) => t.vars.color === '#ffffff');
+      const colorTween = cloneTweens.find((t: any) => t.vars.color === '#0F1319');
       expect(colorTween).toBeDefined();
       expect(colorTween?.startTime()).toBe(0);
 

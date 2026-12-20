@@ -72,23 +72,23 @@ export function generateMarqueeTrackHtml(options: MarqueeTrackOptions = {}): str
       <div data-unit-index="${i}" class="marquee-unit flex items-center shrink-0" style="gap: clamp(2rem, 1.5rem + 1.5vw, 3.125rem); padding-right: clamp(2rem, 1.5rem + 1.5vw, 3.125rem);">
         ${wordmarkSection}
 
-        <div class="track-render-item satellite-item flex items-center text-[#0d0d0d] opacity-0">
+        <div class="track-render-item satellite-item flex items-center text-[var(--ink-on-band)] opacity-0">
           ${phrase1Svg}
         </div>
 
-        <span class="track-render-item satellite-item flex items-center text-[#0d0d0d] opacity-0 select-none">
+        <span class="track-render-item satellite-item flex items-center text-[var(--ink-on-band)] opacity-0 select-none">
           ${symbol1Svg}
         </span>
 
-        <div class="track-render-item satellite-item flex items-center text-[#0d0d0d] opacity-0">
+        <div class="track-render-item satellite-item flex items-center text-[var(--ink-on-band)] opacity-0">
           ${phrase2Svg}
         </div>
 
-        <span class="track-render-item satellite-item flex items-center text-[#0d0d0d] opacity-0 select-none">
+        <span class="track-render-item satellite-item flex items-center text-[var(--ink-on-band)] opacity-0 select-none">
           ${symbol2Svg}
         </span>
 
-        <div class="track-render-item satellite-item flex items-center text-[#0d0d0d] cursor-pointer hover:opacity-75 opacity-0">
+        <div class="track-render-item satellite-item flex items-center text-[var(--ink-on-band)] cursor-pointer hover:opacity-75 opacity-0">
           ${actionSvg}
         </div>
       </div>
