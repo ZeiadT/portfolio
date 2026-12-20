@@ -281,3 +281,10 @@ Enhance the portfolio header and about bento grid by:
 2. **Test Specifications**:
    - In `portfolio/src/data/__tests__/profile.test.ts`:
      - Assert `PROFILE_DATA.resumeUrl` equals `https://drive.google.com/file/d/1DwpbwAISr1VtZ7DaOOsSYgNN1O3rBYNc/view?usp=sharing`.
+
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+- `ProfileEducation` outer card uses `p-4 rounded-[24px] bg-surface-1 shadow-card` around concentric `rounded-[8px] bg-surface-2` items (`8 + 16 = 24px`), with quiet `text-ink-muted` `EDUCATION` kicker and `text-accent-text` field labels.
+- `ProfileContact` promotes `View Resume` (`[data-contact-resume]`) as the Hero's sole 10%-budget primary CTA (`bg-accent-solid hover:bg-accent-hover text-white rounded-[12px] min-h-[44px] sm:min-h-[40px] pl-4 pr-3.5 active:scale-[0.96]`).
+- `ProfileBio` (`[data-bento-summary]`) uses quiet `text-ink-muted` `SUMMARY` kicker, `max-w-[65ch] text-pretty text-ink-secondary`, and renders `data.pillars` at the bottom divider if present.

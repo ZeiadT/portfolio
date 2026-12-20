@@ -22,6 +22,8 @@ describe('ProfileQuote Component', () => {
     expect(quoteEl).toBeTruthy();
     expect(quoteEl?.textContent).toContain(quoteText);
     expect(quoteEl?.classList.contains('text-center')).toBe(true);
+    expect(quoteEl?.className).toContain('text-ink-primary');
+    expect(container.innerHTML).not.toContain('#ff4421');
   });
 
   it('cleans up elements on destroy', () => {

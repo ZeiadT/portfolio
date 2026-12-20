@@ -27,59 +27,43 @@ describe('ProfileEducationComponent', () => {
 
       const root = container.querySelector('[data-bento-education="true"]');
       expect(root).toBeTruthy();
-      expect(root?.className).toContain('p-5');
-      expect(root?.className).toContain('sm:p-6');
-      expect(root?.className).toContain('rounded-2xl');
-      expect(root?.className).toContain('bg-white/[0.02]');
-      expect(root?.className).toContain('border');
-      expect(root?.className).toContain('border-white/10');
-      expect(root?.className).toContain('backdrop-blur-sm');
-      expect(root?.className).toContain('shadow-[0_8px_32px_rgba(0,0,0,0.37)]');
+      expect(root?.className).toContain('p-4');
+      expect(root?.className).toContain('rounded-[24px]');
+      expect(root?.className).toContain('bg-surface-1');
+      expect(root?.className).toContain('shadow-card');
+      expect(root?.className).not.toContain('border-white/10');
+      expect(root?.className).not.toContain('#ff4421');
       expect(root?.className).toContain('flex');
       expect(root?.className).toContain('flex-col');
       expect(root?.className).toContain('justify-between');
       expect(root?.className).toContain('h-full');
       expect(root?.className).toContain('select-text');
-      expect(root?.className).toContain('group/education');
-      expect(root?.className).toContain('transition-colors');
-      expect(root?.className).toContain('hover:border-white/20');
     });
 
-    it('renders graduation cap icon badge and EDUCATION label', () => {
+    it('renders graduation cap icon badge and quiet EDUCATION label', () => {
       const comp = new ProfileEducationComponent(mockEducation);
       comp.mount(container);
 
-      // Check badge container styling
-      const badge = container.querySelector('.bg-\\[\\#ff4421\\]\\/10');
+      const badge = container.querySelector('.bg-surface-2');
       expect(badge).toBeTruthy();
-      expect(badge?.className).toContain('text-[#ff4421]');
+      expect(badge?.querySelector('svg')).toBeTruthy();
 
-      // Check graduation cap SVG
-      const svg = badge?.querySelector('svg');
-      expect(svg).toBeTruthy();
-      expect(svg?.getAttribute('aria-hidden')).toBe('true');
-      const paths = svg?.querySelectorAll('path');
-      expect(paths && paths.length > 0).toBe(true);
-
-      // Check EDUCATION label
-      const label = container.querySelector('.uppercase.tracking-widest');
+      const label = container.querySelector('.uppercase');
       expect(label).toBeTruthy();
       expect(label?.textContent?.trim()).toBe('EDUCATION');
-      expect(label?.className).toContain('text-xs');
-      expect(label?.className).toContain('font-semibold');
-      expect(label?.className).toContain('text-[#ff4421]/80');
+      expect(label?.className).toContain('text-ink-muted');
+      expect(container.innerHTML).not.toContain('#ff4421');
     });
 
-    it('renders institution, degree, and period correctly with period on the right in top flex row', () => {
+    it('renders concentric 8px education items inside 16px-padded 24px card', () => {
       const comp = new ProfileEducationComponent(mockEducation);
       comp.mount(container);
 
-      // Check inner card container
       const innerCard = container.querySelector('[data-education-item]');
       expect(innerCard).toBeTruthy();
-      expect(innerCard?.className).toContain('bg-white/[0.03]');
-      expect(innerCard?.className).toContain('border-white/10');
-      expect(innerCard?.className).toContain('rounded-xl');
+      expect(innerCard?.className).toContain('bg-surface-2');
+      expect(innerCard?.className).toContain('rounded-[8px]');
+      expect(innerCard?.className).not.toContain('border-white/10');
 
       // Check degree
       const degreeEl = container.querySelector('[data-education-degree]');

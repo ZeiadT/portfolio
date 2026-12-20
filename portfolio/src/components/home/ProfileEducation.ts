@@ -55,7 +55,7 @@ export class ProfileEducationComponent {
     const root = document.createElement('div');
     root.setAttribute('data-bento-education', 'true');
     root.className =
-      'p-5 sm:p-6 rounded-2xl bg-white/[0.02] border border-white/10 backdrop-blur-sm shadow-[0_8px_32px_rgba(0,0,0,0.37)] flex flex-col justify-between h-full select-text group/education transition-colors duration-200 hover:border-white/20';
+      'p-4 rounded-[24px] bg-surface-1 shadow-card flex flex-col justify-between h-full select-text group/education';
 
     const itemsHtml = this.educationList
       .map((entry) => {
@@ -68,19 +68,19 @@ export class ProfileEducationComponent {
         const details = entry.details?.filter((d) => d && d.trim().length > 0);
 
         return `
-          <div data-education-item class="bg-white/[0.03] border border-white/10 rounded-xl px-3 py-2 sm:py-2.5 flex flex-col justify-center">
+          <div data-education-item class="bg-surface-2 rounded-[8px] px-3 py-2 sm:py-2.5 flex flex-col justify-center">
             <div class="flex items-start justify-between gap-2.5">
-              <div data-education-degree class="text-xs sm:text-sm font-bold text-neutral-100 leading-snug">${escapeHtml(degree)}</div>
-              <span data-education-period class="text-right text-[10px] sm:text-[11px] font-mono font-medium text-neutral-400 shrink-0 whitespace-nowrap">${escapeHtml(period)}</span>
+              <div data-education-degree class="text-xs sm:text-sm font-semibold text-ink-primary leading-snug">${escapeHtml(degree)}</div>
+              <span data-education-period class="text-right text-[10px] sm:text-[11px] font-mono tabular-nums font-medium text-ink-muted shrink-0 whitespace-nowrap">${escapeHtml(period)}</span>
             </div>
             <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs mt-0.5 sm:mt-1">
-              ${field ? `<span data-education-field class="text-[#ff4421] font-medium leading-tight">${escapeHtml(field)}</span>` : ''}
-              ${field && institution ? `<span class="text-neutral-600 hidden sm:inline select-none" aria-hidden="true">•</span>` : ''}
-              <span data-education-institution class="text-neutral-400 leading-tight">${escapeHtml(institution)}</span>
+              ${field ? `<span data-education-field class="text-accent-text font-medium leading-tight">${escapeHtml(field)}</span>` : ''}
+              ${field && institution ? `<span class="text-border-strong hidden sm:inline select-none" aria-hidden="true">•</span>` : ''}
+              <span data-education-institution class="text-ink-secondary leading-tight">${escapeHtml(institution)}</span>
             </div>
             ${
               details && details.length > 0
-                ? `<ul data-education-details class="mt-1 space-y-0.5 text-xs text-neutral-400/90 list-disc list-inside">
+                ? `<ul data-education-details class="mt-1 space-y-0.5 text-xs text-ink-secondary list-disc list-inside">
                     ${details.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
                    </ul>`
                 : ''
@@ -92,14 +92,14 @@ export class ProfileEducationComponent {
 
     root.innerHTML = `
       <!-- Header with Graduation Cap Icon Badge -->
-      <div class="flex items-center gap-2.5 mb-2 sm:mb-2.5">
-        <div class="w-7 h-7 rounded-lg bg-[#ff4421]/10 text-[#ff4421] flex items-center justify-center shrink-0">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <div class="flex items-center gap-2.5 mb-2.5">
+        <div class="w-7 h-7 rounded-[8px] bg-surface-2 text-ink-secondary flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M22 10v6M2 10l10-5 10 5-10 5z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 12v5c3 3 9 3 12 0v-5" />
           </svg>
         </div>
-        <span class="uppercase tracking-widest text-xs font-semibold text-[#ff4421]/80">EDUCATION</span>
+        <span class="uppercase font-mono tracking-[0.12em] text-xs font-semibold text-ink-muted">EDUCATION</span>
       </div>
 
       <!-- Inner Cards List (Compact, Non-Scrollable) -->

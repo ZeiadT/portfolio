@@ -253,15 +253,27 @@ describe('ProfileAvatarComponent', () => {
       avatar.destroy();
     });
 
-    it('configures conic-gradient with vermilion #ff4421 and white hairline on border beam', () => {
+    it('configures conic-gradient with Signal Cobalt #1753CB and Studio Brass #DEAF56 hairline on border beam', () => {
       const avatar = new ProfileAvatarComponent(mockAvatar, mockOptions);
       avatar.mount(container);
 
+      const glowEl = container.querySelector<HTMLElement>('[data-avatar-border-glow]');
+      const trackEl = container.querySelector<HTMLElement>('[data-avatar-border-track]');
+      const cardEl = container.querySelector<HTMLElement>('[data-avatar-card]');
+      const imgEl = container.querySelector<HTMLImageElement>('img');
       const beamEl = container.querySelector<HTMLElement>('[data-avatar-border-beam]');
-      expect(beamEl).toBeTruthy();
+
+      expect(glowEl?.classList.contains('rounded-[14px]')).toBe(true);
+      expect(trackEl?.classList.contains('rounded-[13.5px]')).toBe(true);
+      expect(cardEl?.classList.contains('rounded-[12px]')).toBe(true);
+      expect(imgEl?.className).toContain('outline-black/10');
+      expect(imgEl?.className).toContain('dark:outline-white/10');
       expect(beamEl?.style.background).toContain('conic-gradient');
-      expect(beamEl?.style.background).toContain('#ff4421');
-      expect(beamEl?.style.background).toMatch(/0\.95|255,\s*255,\s*255/);
+      expect(beamEl?.style.background).toContain('#1753CB');
+      expect(beamEl?.style.background).toContain('#DEAF56');
+      expect(container.innerHTML).not.toContain('#ff4421');
+      expect(container.innerHTML).not.toContain('transition-all');
+      expect(container.innerHTML).not.toContain('active:scale-95');
 
       avatar.destroy();
     });

@@ -131,21 +131,22 @@ describe('ProfileBio Component', () => {
 
       const heading = container.querySelector('[data-summary-heading]');
       expect(heading?.textContent?.trim().toUpperCase()).toBe('SUMMARY');
-      expect(heading?.className).toContain('text-[#ff4421]/80');
+      expect(heading?.className).toContain('text-ink-muted');
+      expect(heading?.className).not.toContain('#ff4421');
 
-      // Verify badge styling
       const summaryCard = container.querySelector('[data-bento-summary]');
-      const badge = summaryCard?.querySelector('.bg-\\[\\#ff4421\\]\\/10');
-      expect(badge).toBeTruthy();
-      expect(badge?.querySelector('svg')).toBeTruthy();
+      expect(summaryCard?.querySelector('.bg-surface-2')).toBeTruthy();
 
       const summaryText = container.querySelector('[data-profile-summary]');
       expect(summaryText?.textContent?.trim()).toBe(mockData.summary);
+      expect(summaryText?.className).toContain('max-w-[65ch]');
+      expect(summaryText?.className).toContain('text-ink-secondary');
 
-      // Verify styling of summary card
-      expect(summaryCard?.className).toContain('rounded-2xl');
-      expect(summaryCard?.className).toContain('border-white/10');
-      expect(summaryCard?.className).toContain('backdrop-blur-sm');
+      expect(summaryCard?.className).toContain('rounded-[24px]');
+      expect(summaryCard?.className).toContain('bg-surface-1');
+      expect(summaryCard?.className).toContain('shadow-card');
+      expect(summaryCard?.className).not.toContain('border-white/10');
+      expect(summaryCard?.innerHTML).not.toContain('#ff4421');
     });
   });
 

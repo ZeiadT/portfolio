@@ -74,3 +74,10 @@ Implement user-approved profile header refinements and subsequent aesthetic clea
    - `ProfileAvatar.test.ts` asserts absence of holographic canvas and verifies pure portrait image display, fallback monogram, edge-to-edge title, click/keyboard navigation, and clean `destroy()` lifecycle.
 2. **Production Build Verification (`npm --prefix portfolio run build`)**:
    - Vite 6 + TypeScript (`tsc && vite build`) passed with zero errors.
+
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+- Migrated all outer Bento cards to `rounded-[24px] bg-surface-1 shadow-card` (Light-primary porcelain with 3-layer elevation shadow; Dark-mode luminance step + hairline ring).
+- Migrated `ProfileLinks` from solid `#ff4421` boxes to tactile `rounded-[8px] bg-surface-2 hover:bg-surface-3 text-ink-secondary hover:text-accent-text shadow-control active:scale-[0.96]` keycaps (`44×44px` mobile / `40×40px` desktop).
+- Migrated `ProfileLightbox` to `rounded-[28px] bg-surface-1 shadow-modal` over `bg-[var(--scrim-modal)]` with neutral `1px` inset image outline.

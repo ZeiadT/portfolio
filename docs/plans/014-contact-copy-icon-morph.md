@@ -45,3 +45,9 @@ Replaced the emoji clipboard icon (`📋`) and floating `"Copied!"` tooltips acr
    - Green Phase: 117/117 passing tests across 19 test files.
 2. **Production Build**:
    - `npm --prefix portfolio run build` completed successfully with zero TypeScript or bundling errors.
+
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+- Replaced `transition-all` / `active:scale-95` / `#ff4421` with property-specific transitions, `active:scale-[0.96]`, and contextual copy→check cross-fade (`scale-[0.25] opacity-0 blur-[4px]` ↔ `scale-100 opacity-100 blur-0`, `text-accent-text`).
+- Phone/Email keycaps use `bg-surface-2 hover:bg-surface-3 text-ink-primary shadow-control rounded-[12px] min-h-[44px] sm:min-h-[40px]`.

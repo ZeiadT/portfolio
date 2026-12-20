@@ -9,12 +9,13 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#039;');
 }
 
+const COPY_REST_CLASSES = ['opacity-100', 'blur-0', 'scale-100'];
+const COPY_HIDDEN_CLASSES = ['opacity-0', 'blur-[4px]', 'scale-[0.25]'];
+
 /**
  * ProfileContactComponent
- * Renders interactive click-to-copy buttons for telephone and email
- * with an inline copy-to-check blur & fade micro-animation.
- * - Fast & responsive forward click (200ms ease-out)
- * - Slower & calmer return transition (500ms ease-in-out)
+ * Renders secondary click-to-copy keycaps for phone and email with contextual
+ * copy->check cross-fade micro-interaction, plus the Hero's sole Signal Cobalt primary CTA (View Resume).
  */
 export class ProfileContactComponent {
   private contact: ProfileContact;
@@ -38,27 +39,27 @@ export class ProfileContactComponent {
 
   public mount(container: HTMLElement): void {
     const root = document.createElement('div');
-    root.className = 'profile-contact w-full flex flex-wrap items-center gap-3 sm:gap-4 text-xs font-mono';
+    root.className = 'profile-contact w-full flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs font-mono';
 
     root.innerHTML = `
       <!-- Phone Button with Click-to-Copy -->
       <button
         type="button"
         data-contact-phone
-        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-neutral-300 hover:text-white hover:border-[#ff4421]/50 hover:bg-white/[0.08] transition-all duration-200 cursor-pointer select-none group active:scale-95"
-        aria-label="Copy phone number ${this.contact.phoneFormatted}"
+        class="inline-flex items-center gap-2 pl-3.5 pr-3 min-h-[44px] sm:min-h-[40px] rounded-[12px] bg-surface-2 hover:bg-surface-3 text-ink-primary shadow-control hover:shadow-control-hover transition-[background-color,color,box-shadow,transform] duration-150 ease-out cursor-pointer select-none group active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+        aria-label="Copy phone number ${escapeHtml(this.contact.phoneFormatted)}"
       >
-        <svg class="w-3.5 h-3.5 text-white group-hover:scale-110 transition-transform duration-200" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <svg class="w-3.5 h-3.5 text-ink-muted group-hover:text-ink-primary transition-colors duration-150" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path fill-rule="evenodd" d="M1.5 4.5a3 3 0 013-3h1.372c.86 0 1.61.586 1.819 1.42l1.105 4.423a1.875 1.875 0 01-.694 1.955l-1.293.97c-.135.101-.164.249-.126.352a11.285 11.285 0 006.697 6.697c.103.038.25.009.352-.126l.97-1.293a1.875 1.875 0 011.955-.694l4.423 1.105c.834.209 1.42.959 1.42 1.82V19.5a3 3 0 01-3 3h-2.25C8.552 22.5 1.5 15.448 1.5 6.75V4.5z" clip-rule="evenodd" />
         </svg>
-        <span class="text-neutral-400 group-hover:text-neutral-200 transition-colors">${this.contact.phoneFormatted}</span>
+        <span class="tabular-nums text-ink-secondary group-hover:text-ink-primary transition-colors duration-150">${escapeHtml(this.contact.phoneFormatted)}</span>
         <span
           data-copy-indicator
-          class="relative w-3.5 h-3.5 flex items-center justify-center shrink-0 ml-1 text-[#ff4421]/70 group-hover:text-[#ff4421] transition-colors"
+          class="relative w-3.5 h-3.5 flex items-center justify-center shrink-0 ml-0.5 text-ink-muted group-hover:text-accent-text transition-colors duration-150"
         >
           <svg
             data-icon-copy
-            class="absolute inset-0 w-full h-full transition-all duration-500 ease-in-out opacity-100 blur-0 scale-100"
+            class="absolute inset-0 w-full h-full transition-[opacity,transform,filter] duration-300 ease-[cubic-bezier(0.2,0,0,1)] opacity-100 blur-0 scale-100"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -70,7 +71,7 @@ export class ProfileContactComponent {
           </svg>
           <svg
             data-icon-check
-            class="absolute inset-0 w-full h-full transition-all duration-500 ease-in-out opacity-0 blur-xs scale-75 pointer-events-none text-[#ff4421]"
+            class="absolute inset-0 w-full h-full transition-[opacity,transform,filter] duration-300 ease-[cubic-bezier(0.2,0,0,1)] opacity-0 blur-[4px] scale-[0.25] pointer-events-none text-accent-text"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -88,21 +89,21 @@ export class ProfileContactComponent {
       <button
         type="button"
         data-contact-email
-        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-neutral-300 hover:text-white hover:border-[#ff4421]/50 hover:bg-white/[0.08] transition-all duration-200 cursor-pointer select-none group active:scale-95"
-        aria-label="Copy email address ${this.contact.email}"
+        class="inline-flex items-center gap-2 pl-3.5 pr-3 min-h-[44px] sm:min-h-[40px] rounded-[12px] bg-surface-2 hover:bg-surface-3 text-ink-primary shadow-control hover:shadow-control-hover transition-[background-color,color,box-shadow,transform] duration-150 ease-out cursor-pointer select-none group active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+        aria-label="Copy email address ${escapeHtml(this.contact.email)}"
       >
-        <svg class="w-3.5 h-3.5 text-white group-hover:scale-110 transition-transform duration-200" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <svg class="w-3.5 h-3.5 text-ink-muted group-hover:text-ink-primary transition-colors duration-150" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M1.5 8.67v8.58a3 3 0 003 3h15a3 3 0 003-3V8.67l-8.928 5.493a3 3 0 01-3.144 0L1.5 8.67z" />
           <path d="M22.5 6.908V6.75a3 3 0 00-3-3h-15a3 3 0 00-3 3v.158l9.714 5.978a1.5 1.5 0 001.572 0L22.5 6.908z" />
         </svg>
-        <span class="text-neutral-400 group-hover:text-neutral-200 transition-colors">${this.contact.email}</span>
+        <span class="text-ink-secondary group-hover:text-ink-primary transition-colors duration-150">${escapeHtml(this.contact.email)}</span>
         <span
           data-copy-indicator
-          class="relative w-3.5 h-3.5 flex items-center justify-center shrink-0 ml-1 text-[#ff4421]/70 group-hover:text-[#ff4421] transition-colors"
+          class="relative w-3.5 h-3.5 flex items-center justify-center shrink-0 ml-0.5 text-ink-muted group-hover:text-accent-text transition-colors duration-150"
         >
           <svg
             data-icon-copy
-            class="absolute inset-0 w-full h-full transition-all duration-500 ease-in-out opacity-100 blur-0 scale-100"
+            class="absolute inset-0 w-full h-full transition-[opacity,transform,filter] duration-300 ease-[cubic-bezier(0.2,0,0,1)] opacity-100 blur-0 scale-100"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -114,7 +115,7 @@ export class ProfileContactComponent {
           </svg>
           <svg
             data-icon-check
-            class="absolute inset-0 w-full h-full transition-all duration-500 ease-in-out opacity-0 blur-xs scale-75 pointer-events-none text-[#ff4421]"
+            class="absolute inset-0 w-full h-full transition-[opacity,transform,filter] duration-300 ease-[cubic-bezier(0.2,0,0,1)] opacity-0 blur-[4px] scale-[0.25] pointer-events-none text-accent-text"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -131,18 +132,18 @@ export class ProfileContactComponent {
       <!-- Expanding Flex Spacer -->
       <div data-contact-spacer class="flex-1"></div>
 
-      <!-- View Resume Button -->
+      <!-- Primary Signal Cobalt Resume CTA -->
       <a
         href="${escapeHtml(this.resumeUrl)}"
         target="_blank"
         rel="noopener noreferrer"
         data-contact-resume
-        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-neutral-300 hover:text-white hover:border-[#ff4421]/50 hover:bg-white/[0.08] transition-all duration-200 cursor-pointer select-none group active:scale-95 text-xs font-mono"
+        class="inline-flex items-center gap-1.5 pl-4 pr-3.5 min-h-[44px] sm:min-h-[40px] rounded-[12px] bg-accent-solid hover:bg-accent-hover text-white font-sans font-medium text-xs transition-[background-color,transform] duration-150 ease-out cursor-pointer select-none group active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1"
         aria-label="View Resume"
       >
         <span>View Resume</span>
         <svg
-          class="w-3.5 h-3.5 text-[#ff4421] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-200"
+          class="w-3.5 h-3.5 text-white transition-transform duration-150 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -167,72 +168,65 @@ export class ProfileContactComponent {
     if (this.phoneBtn) {
       this.phoneCopyIcon = this.phoneBtn.querySelector<SVGElement>('[data-icon-copy]');
       this.phoneCheckIcon = this.phoneBtn.querySelector<SVGElement>('[data-icon-check]');
-      this.phoneClickHandler = () => this.handlePhoneClick();
+      this.phoneClickHandler = () => this.handleCopy('phone');
       this.phoneBtn.addEventListener('click', this.phoneClickHandler);
     }
 
     if (this.emailBtn) {
       this.emailCopyIcon = this.emailBtn.querySelector<SVGElement>('[data-icon-copy]');
       this.emailCheckIcon = this.emailBtn.querySelector<SVGElement>('[data-icon-check]');
-      this.emailClickHandler = () => this.handleEmailClick();
+      this.emailClickHandler = () => this.handleCopy('email');
       this.emailBtn.addEventListener('click', this.emailClickHandler);
     }
   }
 
-  private handlePhoneClick(): void {
-    if (navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(this.contact.phone).catch(() => {});
+  private setCopiedState(
+    copyIcon: SVGElement | null,
+    checkIcon: SVGElement | null,
+    copied: boolean
+  ): void {
+    if (!copyIcon || !checkIcon) return;
+    if (copied) {
+      copyIcon.classList.remove(...COPY_REST_CLASSES);
+      copyIcon.classList.add(...COPY_HIDDEN_CLASSES);
+      checkIcon.classList.remove(...COPY_HIDDEN_CLASSES);
+      checkIcon.classList.add(...COPY_REST_CLASSES);
+    } else {
+      copyIcon.classList.remove(...COPY_HIDDEN_CLASSES);
+      copyIcon.classList.add(...COPY_REST_CLASSES);
+      checkIcon.classList.remove(...COPY_REST_CLASSES);
+      checkIcon.classList.add(...COPY_HIDDEN_CLASSES);
+    }
+  }
+
+  private handleCopy(kind: 'phone' | 'email'): void {
+    const value = kind === 'phone' ? this.contact.phone : this.contact.email;
+    try {
+      const writeResult = navigator?.clipboard?.writeText?.(value);
+      if (writeResult && typeof writeResult.catch === 'function') {
+        writeResult.catch(() => {});
+      }
+    } catch {
+      // Ignore unavailable clipboard errors safely.
     }
 
-    if (this.phoneCopyIcon && this.phoneCheckIcon) {
-      // Snappy forward transition to checkmark (200ms ease-out)
-      this.phoneCopyIcon.classList.remove('duration-500', 'ease-in-out', 'opacity-100', 'blur-0', 'scale-100');
-      this.phoneCopyIcon.classList.add('duration-200', 'ease-out', 'opacity-0', 'blur-xs', 'scale-75');
-
-      this.phoneCheckIcon.classList.remove('duration-500', 'ease-in-out', 'opacity-0', 'blur-xs', 'scale-75');
-      this.phoneCheckIcon.classList.add('duration-200', 'ease-out', 'opacity-100', 'blur-0', 'scale-100');
-
+    if (kind === 'phone') {
+      this.setCopiedState(this.phoneCopyIcon, this.phoneCheckIcon, true);
       if (this.phoneTimeout) {
         clearTimeout(this.phoneTimeout);
       }
       this.phoneTimeout = setTimeout(() => {
-        if (this.phoneCopyIcon && this.phoneCheckIcon) {
-          // Slower, calmer return transition back to copy icon (500ms ease-in-out)
-          this.phoneCopyIcon.classList.remove('duration-200', 'ease-out', 'opacity-0', 'blur-xs', 'scale-75');
-          this.phoneCopyIcon.classList.add('duration-500', 'ease-in-out', 'opacity-100', 'blur-0', 'scale-100');
-
-          this.phoneCheckIcon.classList.remove('duration-200', 'ease-out', 'opacity-100', 'blur-0', 'scale-100');
-          this.phoneCheckIcon.classList.add('duration-500', 'ease-in-out', 'opacity-0', 'blur-xs', 'scale-75');
-        }
+        this.setCopiedState(this.phoneCopyIcon, this.phoneCheckIcon, false);
+        this.phoneTimeout = null;
       }, 1500);
-    }
-  }
-
-  private handleEmailClick(): void {
-    if (navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(this.contact.email).catch(() => {});
-    }
-
-    if (this.emailCopyIcon && this.emailCheckIcon) {
-      // Snappy forward transition to checkmark (200ms ease-out)
-      this.emailCopyIcon.classList.remove('duration-500', 'ease-in-out', 'opacity-100', 'blur-0', 'scale-100');
-      this.emailCopyIcon.classList.add('duration-200', 'ease-out', 'opacity-0', 'blur-xs', 'scale-75');
-
-      this.emailCheckIcon.classList.remove('duration-500', 'ease-in-out', 'opacity-0', 'blur-xs', 'scale-75');
-      this.emailCheckIcon.classList.add('duration-200', 'ease-out', 'opacity-100', 'blur-0', 'scale-100');
-
+    } else {
+      this.setCopiedState(this.emailCopyIcon, this.emailCheckIcon, true);
       if (this.emailTimeout) {
         clearTimeout(this.emailTimeout);
       }
       this.emailTimeout = setTimeout(() => {
-        if (this.emailCopyIcon && this.emailCheckIcon) {
-          // Slower, calmer return transition back to copy icon (500ms ease-in-out)
-          this.emailCopyIcon.classList.remove('duration-200', 'ease-out', 'opacity-0', 'blur-xs', 'scale-75');
-          this.emailCopyIcon.classList.add('duration-500', 'ease-in-out', 'opacity-100', 'blur-0', 'scale-100');
-
-          this.emailCheckIcon.classList.remove('duration-200', 'ease-out', 'opacity-100', 'blur-0', 'scale-100');
-          this.emailCheckIcon.classList.add('duration-500', 'ease-in-out', 'opacity-0', 'blur-xs', 'scale-75');
-        }
+        this.setCopiedState(this.emailCopyIcon, this.emailCheckIcon, false);
+        this.emailTimeout = null;
       }, 1500);
     }
   }

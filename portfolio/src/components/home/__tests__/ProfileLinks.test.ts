@@ -59,6 +59,15 @@ describe('ProfileLinksComponent', () => {
     expect(linkedinEl?.target).toBe('_blank');
     expect(linkedinEl?.rel).toContain('noopener');
     expect(linkedinEl?.querySelector('svg')).toBeTruthy();
+
+    expect(githubEl?.className).toContain('w-11');
+    expect(githubEl?.className).toContain('sm:w-10');
+    expect(githubEl?.className).toContain('rounded-[8px]');
+    expect(githubEl?.className).toContain('bg-surface-2');
+    expect(githubEl?.className).toContain('active:scale-[0.96]');
+    expect(container.innerHTML).not.toContain('#ff4421');
+    expect(container.innerHTML).not.toContain('transition-all');
+    expect(container.innerHTML).not.toContain('active:scale-95');
   });
 
   it('cleans up elements on destroy', () => {
