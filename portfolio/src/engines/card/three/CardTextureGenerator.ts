@@ -206,8 +206,8 @@ export class CardTextureGenerator {
     <!-- Reversed Radial Gradient Masked onto Pattern: Dark Inside -> Blue Outside -->
     <radialGradient id="pattern-radial-color-grad" cx="525" cy="735" r="860" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="${p.patternInner}" />
-      <stop offset="58%" stop-color="${p.patternMid}" />
-      <stop offset="100%" stop-color="${p.patternOuter}" />
+      <stop offset="48%" stop-color="${p.patternMid}" />
+      <stop offset="90%" stop-color="${p.patternOuter}" />
     </radialGradient>
 
     <!-- Reflective Studio Brass Crest Foil Gradient -->
@@ -327,8 +327,8 @@ export class CardTextureGenerator {
           pCtx.globalCompositeOperation = 'source-in';
           const patternGrad = pCtx.createRadialGradient(525, 735, 60, 525, 735, 860);
           patternGrad.addColorStop(0, p.patternInner);
-          patternGrad.addColorStop(0.58, p.patternMid);
-          patternGrad.addColorStop(1, p.patternOuter);
+          patternGrad.addColorStop(0.48, p.patternMid);
+          patternGrad.addColorStop(0.9, p.patternOuter);
           pCtx.fillStyle = patternGrad;
           pCtx.fillRect(0, 0, 1050, 1470);
           pCtx.restore();

@@ -162,7 +162,8 @@ describe('CardTextureGenerator (Unit Tests)', () => {
       expect(lightSvg).toContain('id="pattern-radial-color-grad"');
       expect(lightSvg).toContain('fill="url(#pattern-radial-color-grad)"');
       expect(lightSvg).toContain('offset="0%" stop-color="#0F1319"');
-      expect(lightSvg).toContain('offset="100%" stop-color="#1753CB"');
+      expect(lightSvg).toContain('offset="48%" stop-color="#1F3A68"');
+      expect(lightSvg).toContain('offset="90%" stop-color="#1753CB"');
       expect(lightSvg).toContain('clip-path="url(#inner-brass-border-clip)"');
       expect(lightSvg).toContain('card-pattern-radial-mask');
       expect(lightSvg).not.toContain('stroke-dasharray="16 10"');
@@ -172,7 +173,8 @@ describe('CardTextureGenerator (Unit Tests)', () => {
       expect(darkSvg).toContain('fill="#141820"');
       expect(darkSvg).not.toContain('id="gold-back-bg"');
       expect(darkSvg).toContain('offset="0%" stop-color="#07090D"');
-      expect(darkSvg).toContain('offset="100%" stop-color="#202735"');
+      expect(darkSvg).toContain('offset="48%" stop-color="#11161F"');
+      expect(darkSvg).toContain('offset="90%" stop-color="#202735"');
       expect(darkSvg).toContain('clip-path="url(#inner-brass-border-clip)"');
       expect(darkSvg).not.toContain('stroke-dasharray="16 10"');
       expect(darkSvg).not.toContain('#09090b');

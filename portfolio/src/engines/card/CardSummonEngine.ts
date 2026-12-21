@@ -152,8 +152,8 @@ export class CardSummonEngine implements Engine {
           </linearGradient>
           <radialGradient id="${sigilId}-pattern-color-grad" cx="175" cy="245" r="287" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stop-color="${patternInner}" />
-            <stop offset="58%" stop-color="${patternMid}" />
-            <stop offset="100%" stop-color="${patternOuter}" />
+            <stop offset="48%" stop-color="${patternMid}" />
+            <stop offset="90%" stop-color="${patternOuter}" />
           </radialGradient>
           <linearGradient id="${sigilId}-gold-foil" x1="15%" y1="0%" x2="85%" y2="100%">
             <stop offset="0%" stop-color="${brassStops[0]}" />
