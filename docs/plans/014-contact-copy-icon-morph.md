@@ -51,3 +51,7 @@ Replaced the emoji clipboard icon (`📋`) and floating `"Copied!"` tooltips acr
 ## Atelier Mineral v2 Migration Update (2026-12-20)
 - Replaced `transition-all` / `active:scale-95` / `#ff4421` with property-specific transitions, `active:scale-[0.96]`, and contextual copy→check cross-fade (`scale-[0.25] opacity-0 blur-[4px]` ↔ `scale-100 opacity-100 blur-0`, `text-accent-text`).
 - Phone/Email keycaps use `bg-surface-2 hover:bg-surface-3 text-ink-primary shadow-control rounded-[12px] min-h-[44px] sm:min-h-[40px]`.
+
+## Manual Test Polish Update (2026-12-21)
+- Restored asymmetric copy→check fast-in (`duration-200 ease-out`) and check→copy slow-out (`duration-700 ease-in-out`) transitions on phone and email keycaps.
+- Removed `active:scale-[0.96]` press scaling from phone and email buttons so only the icon animates on click.

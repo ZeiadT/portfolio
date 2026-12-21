@@ -71,21 +71,27 @@ describe('ProfileGlobeComponent', () => {
 
       const root = container.querySelector<HTMLElement>('[data-bento-globe="true"]');
       expect(root).toBeTruthy();
-      expect(root?.className).toContain('p-5');
-      expect(root?.className).toContain('sm:p-6');
+      expect(root?.className).not.toContain('p-5');
+      expect(root?.className).not.toContain('sm:p-6');
       expect(root?.className).toContain('rounded-[24px]');
       expect(root?.className).toContain('bg-surface-1');
       expect(root?.className).toContain('shadow-card');
       expect(root?.className).not.toContain('border-white/10');
       expect(root?.className).toContain('flex');
       expect(root?.className).toContain('flex-col');
-      expect(root?.className).toContain('justify-between');
       expect(root?.className).toContain('h-full');
       expect(root?.className).toContain('select-text');
       expect(root?.className).toContain('group/globe');
       expect(root?.className).toContain('overflow-hidden');
       expect(root?.className).toContain('relative');
       expect(root?.innerHTML).not.toContain('#ff4421');
+
+      const header = container.querySelector<HTMLElement>('[data-globe-header]');
+      expect(header).toBeTruthy();
+      expect(header?.className).toContain('px-5');
+      expect(header?.className).toContain('pt-5');
+      expect(header?.className).toContain('sm:px-6');
+      expect(header?.className).toContain('sm:pt-6');
 
       globe.destroy();
     });
@@ -122,7 +128,7 @@ describe('ProfileGlobeComponent', () => {
         'Based in <span class="text-accent-text font-semibold">Egypt</span>'
       );
       expect(title?.innerHTML).toContain(
-        '<span class="text-ink-secondary font-normal">available globally</span>'
+        '<span class="text-ink-secondary font-normal">available everywhere</span>'
       );
 
       globe.destroy();
@@ -137,7 +143,7 @@ describe('ProfileGlobeComponent', () => {
         'Based in <span class="text-accent-text font-semibold">San Francisco</span>'
       );
       expect(titleSF?.innerHTML).toContain(
-        '<span class="text-ink-secondary font-normal">available globally</span>'
+        '<span class="text-ink-secondary font-normal">available everywhere</span>'
       );
       globeSF.destroy();
 
@@ -188,6 +194,12 @@ describe('ProfileGlobeComponent', () => {
 
       const stage = container.querySelector<HTMLElement>('[data-globe-stage]');
       expect(stage).toBeTruthy();
+      expect(stage?.className).toContain('flex-1');
+      expect(stage?.className).toContain('w-full');
+      expect(stage?.className).not.toContain('max-w-[320px]');
+      expect(stage?.className).not.toContain('sm:max-w-[400px]');
+      expect(stage?.className).not.toContain('aspect-square');
+      expect(stage?.className).not.toContain('-mb-16');
 
       const canvas = container.querySelector<HTMLCanvasElement>('canvas[data-globe-canvas]');
       expect(canvas).toBeTruthy();

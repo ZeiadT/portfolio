@@ -51,8 +51,8 @@ describe('ProfileContactComponent', () => {
     expect(checkIcon).toBeTruthy();
     expect(copyIcon?.classList.contains('opacity-100')).toBe(true);
     expect(checkIcon?.classList.contains('opacity-0')).toBe(true);
-    // Base contextual cross-fade transition (duration-300)
-    expect(copyIcon?.classList.contains('duration-300')).toBe(true);
+    expect(copyIcon?.classList.contains('duration-700')).toBe(true);
+    expect(copyIcon?.classList.contains('ease-in-out')).toBe(true);
     expect(checkIcon?.classList.contains('scale-[0.25]')).toBe(true);
     expect(checkIcon?.classList.contains('blur-[4px]')).toBe(true);
 
@@ -60,6 +60,10 @@ describe('ProfileContactComponent', () => {
     await flushPromises();
     expect(writeTextMock).toHaveBeenCalledWith(mockContact.phone);
 
+    expect(copyIcon?.classList.contains('duration-200')).toBe(true);
+    expect(copyIcon?.classList.contains('ease-out')).toBe(true);
+    expect(checkIcon?.classList.contains('duration-200')).toBe(true);
+    expect(checkIcon?.classList.contains('ease-out')).toBe(true);
     expect(copyIcon?.classList.contains('opacity-0')).toBe(true);
     expect(copyIcon?.classList.contains('scale-[0.25]')).toBe(true);
     expect(checkIcon?.classList.contains('opacity-100')).toBe(true);
@@ -118,6 +122,10 @@ describe('ProfileContactComponent', () => {
 
     vi.advanceTimersByTime(1500);
 
+    expect(copyIcon?.classList.contains('duration-700')).toBe(true);
+    expect(copyIcon?.classList.contains('ease-in-out')).toBe(true);
+    expect(checkIcon?.classList.contains('duration-700')).toBe(true);
+    expect(checkIcon?.classList.contains('ease-in-out')).toBe(true);
     expect(copyIcon?.classList.contains('opacity-100')).toBe(true);
     expect(copyIcon?.classList.contains('scale-100')).toBe(true);
     expect(checkIcon?.classList.contains('opacity-0')).toBe(true);
@@ -182,10 +190,12 @@ describe('ProfileContactComponent', () => {
 
     expect(phoneBtn?.className).toContain('bg-surface-2');
     expect(phoneBtn?.className).toContain('rounded-[12px]');
-    expect(phoneBtn?.className).toContain('active:scale-[0.96]');
+    expect(phoneBtn?.className).not.toContain('active:scale-');
     expect(emailBtn?.className).toContain('bg-surface-2');
+    expect(emailBtn?.className).not.toContain('active:scale-');
     expect(resumeLink?.className).toContain('bg-accent-solid');
     expect(resumeLink?.className).toContain('text-white');
+    expect(resumeLink?.className).toContain('active:scale-[0.96]');
     expect(resumeLink?.className).toContain('pl-4');
     expect(resumeLink?.className).toContain('pr-3.5');
 

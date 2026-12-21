@@ -125,8 +125,11 @@ describe('ProfileBio Component', () => {
       expect(canvas).toBeTruthy();
     });
 
-    it('renders Summary heading, icon badge, and narrative copy inside Summary card', () => {
-      const bio = new ProfileBio(mockData);
+    it('renders Summary heading, icon badge, and narrative copy without pillars or divider', () => {
+      const bio = new ProfileBio({
+        ...mockData,
+        pillars: ['Mobile Architecture', 'Strict TDD'],
+      });
       bio.mount(container);
 
       const heading = container.querySelector('[data-summary-heading]');
@@ -136,6 +139,9 @@ describe('ProfileBio Component', () => {
 
       const summaryCard = container.querySelector('[data-bento-summary]');
       expect(summaryCard?.querySelector('.bg-surface-2')).toBeTruthy();
+      expect(summaryCard?.innerHTML).not.toContain('border-t');
+      expect(summaryCard?.textContent).not.toContain('Mobile Architecture');
+      expect(summaryCard?.textContent).not.toContain('Strict TDD');
 
       const summaryText = container.querySelector('[data-profile-summary]');
       expect(summaryText?.textContent?.trim()).toBe(mockData.summary);

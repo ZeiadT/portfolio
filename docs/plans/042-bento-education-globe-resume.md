@@ -288,3 +288,9 @@ Enhance the portfolio header and about bento grid by:
 - `ProfileEducation` outer card uses `p-4 rounded-[24px] bg-surface-1 shadow-card` around concentric `rounded-[8px] bg-surface-2` items (`8 + 16 = 24px`), with quiet `text-ink-muted` `EDUCATION` kicker and `text-accent-text` field labels.
 - `ProfileContact` promotes `View Resume` (`[data-contact-resume]`) as the Hero's sole 10%-budget primary CTA (`bg-accent-solid hover:bg-accent-hover text-white rounded-[12px] min-h-[44px] sm:min-h-[40px] pl-4 pr-3.5 active:scale-[0.96]`).
 - `ProfileBio` (`[data-bento-summary]`) uses quiet `text-ink-muted` `SUMMARY` kicker, `max-w-[65ch] text-pretty text-ink-secondary`, and renders `data.pillars` at the bottom divider if present.
+
+
+## Manual Test Polish Update (2026-12-21)
+- Reduced `#home-profile-section` horizontal padding (`w-full px-3 sm:px-4 lg:px-6`) and removed summary pillars + divider from `ProfileBio`.
+- Changed globe subtitle copy from `"available globally"` to `"available everywhere"`, expanded `[data-globe-stage]` full-width (`flex-1 w-full min-h-[240px]`, no `max-w` box) inside `ProfileGlobe`, and prioritized container size + immediate re-render in `DotGlobeEngine.resize()`.
+- Removed the outer atmospheric halo (`r > 1.015` discard) in `GLOBE_BACKDROP_FRAG` so no clipped box edge appears around the draggable globe.

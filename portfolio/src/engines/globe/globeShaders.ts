@@ -23,7 +23,7 @@ varying vec2 vLocalPos;
 
 void main() {
   float r = length(vLocalPos) / max(uRadius, 0.001);
-  if (r > 1.35) {
+  if (r > 1.015) {
     discard;
   }
 
@@ -35,15 +35,7 @@ void main() {
   vec3 lightSphere = mix(uGlowColor, uBaseColor, pow(nz, 0.35)) - pow(1.0 - nz, 3.0) * 0.03;
   vec3 sphereColor = mix(darkSphere, lightSphere, lm);
 
-  float haloDist = max(0.0, r - 1.0);
-  float halo = exp(-haloDist * 7.5) * 0.35 * (1.0 - smoothstep(1.0, 1.35, r));
-
-  vec3 haloRgb = mix(uGlowColor * halo, uGlowColor, lm);
-  float haloAlpha = halo * mix(1.0, 0.35, lm);
-  vec3 color = mix(haloRgb, sphereColor, edgeMask);
-  float alpha = max(edgeMask * 0.94, haloAlpha) * uOpacity;
-
-  gl_FragColor = vec4(color, alpha);
+  gl_FragColor = vec4(sphereColor, edgeMask * 0.94 * uOpacity);
 }
 `;
 

@@ -72,20 +72,6 @@ export class ProfileBio {
     summaryCard.className =
       'md:col-span-12 lg:col-span-6 p-5 sm:p-6 lg:p-7 rounded-[24px] bg-surface-1 shadow-card flex flex-col justify-between gap-4 h-full select-text';
 
-    const pillarsHtml =
-      this.data.pillars && this.data.pillars.length > 0
-        ? `
-        <div class="flex flex-wrap gap-2 pt-4 border-t border-border-subtle">
-          ${this.data.pillars
-            .map(
-              (pillar) =>
-                `<span class="rounded-[8px] bg-surface-2 px-2.5 py-1 text-[11px] font-mono font-medium text-ink-secondary">${escapeHtml(pillar)}</span>`
-            )
-            .join('')}
-        </div>
-      `
-        : '';
-
     summaryCard.innerHTML = `
       <!-- Header with User/Bio Icon Badge on top left -->
       <div class="flex items-center gap-2.5">
@@ -109,7 +95,6 @@ export class ProfileBio {
           class="max-w-[65ch] text-base sm:text-[1.0625rem] text-ink-secondary font-normal leading-relaxed sm:leading-[1.68] text-pretty"
         >${escapeHtml(this.data.summary || '')}</p>
       </div>
-      ${pillarsHtml}
     `;
 
     root.appendChild(summaryCard);

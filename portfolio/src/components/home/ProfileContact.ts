@@ -11,6 +11,8 @@ function escapeHtml(str: string): string {
 
 const COPY_REST_CLASSES = ['opacity-100', 'blur-0', 'scale-100'];
 const COPY_HIDDEN_CLASSES = ['opacity-0', 'blur-[4px]', 'scale-[0.25]'];
+const FAST_IN_CLASSES = ['duration-200', 'ease-out'];
+const SLOW_OUT_CLASSES = ['duration-700', 'ease-in-out'];
 
 /**
  * ProfileContactComponent
@@ -46,7 +48,7 @@ export class ProfileContactComponent {
       <button
         type="button"
         data-contact-phone
-        class="inline-flex items-center gap-2 pl-3.5 pr-3 min-h-[44px] sm:min-h-[40px] rounded-[12px] bg-surface-2 hover:bg-surface-3 text-ink-primary shadow-control hover:shadow-control-hover transition-[background-color,color,box-shadow,transform] duration-150 ease-out cursor-pointer select-none group active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+        class="inline-flex items-center gap-2 pl-3.5 pr-3 min-h-[44px] sm:min-h-[40px] rounded-[12px] bg-surface-2 hover:bg-surface-3 text-ink-primary shadow-control hover:shadow-control-hover transition-[background-color,color,box-shadow] duration-150 ease-out cursor-pointer select-none group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
         aria-label="Copy phone number ${escapeHtml(this.contact.phoneFormatted)}"
       >
         <svg class="w-3.5 h-3.5 text-ink-muted group-hover:text-ink-primary transition-colors duration-150" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -59,7 +61,7 @@ export class ProfileContactComponent {
         >
           <svg
             data-icon-copy
-            class="absolute inset-0 w-full h-full transition-[opacity,transform,filter] duration-300 ease-[cubic-bezier(0.2,0,0,1)] opacity-100 blur-0 scale-100"
+            class="absolute inset-0 w-full h-full transition-[opacity,transform,filter] duration-700 ease-in-out opacity-100 blur-0 scale-100"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -71,7 +73,7 @@ export class ProfileContactComponent {
           </svg>
           <svg
             data-icon-check
-            class="absolute inset-0 w-full h-full transition-[opacity,transform,filter] duration-300 ease-[cubic-bezier(0.2,0,0,1)] opacity-0 blur-[4px] scale-[0.25] pointer-events-none text-accent-text"
+            class="absolute inset-0 w-full h-full transition-[opacity,transform,filter] duration-700 ease-in-out opacity-0 blur-[4px] scale-[0.25] pointer-events-none text-accent-text"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -89,7 +91,7 @@ export class ProfileContactComponent {
       <button
         type="button"
         data-contact-email
-        class="inline-flex items-center gap-2 pl-3.5 pr-3 min-h-[44px] sm:min-h-[40px] rounded-[12px] bg-surface-2 hover:bg-surface-3 text-ink-primary shadow-control hover:shadow-control-hover transition-[background-color,color,box-shadow,transform] duration-150 ease-out cursor-pointer select-none group active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+        class="inline-flex items-center gap-2 pl-3.5 pr-3 min-h-[44px] sm:min-h-[40px] rounded-[12px] bg-surface-2 hover:bg-surface-3 text-ink-primary shadow-control hover:shadow-control-hover transition-[background-color,color,box-shadow] duration-150 ease-out cursor-pointer select-none group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
         aria-label="Copy email address ${escapeHtml(this.contact.email)}"
       >
         <svg class="w-3.5 h-3.5 text-ink-muted group-hover:text-ink-primary transition-colors duration-150" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -103,7 +105,7 @@ export class ProfileContactComponent {
         >
           <svg
             data-icon-copy
-            class="absolute inset-0 w-full h-full transition-[opacity,transform,filter] duration-300 ease-[cubic-bezier(0.2,0,0,1)] opacity-100 blur-0 scale-100"
+            class="absolute inset-0 w-full h-full transition-[opacity,transform,filter] duration-700 ease-in-out opacity-100 blur-0 scale-100"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -115,7 +117,7 @@ export class ProfileContactComponent {
           </svg>
           <svg
             data-icon-check
-            class="absolute inset-0 w-full h-full transition-[opacity,transform,filter] duration-300 ease-[cubic-bezier(0.2,0,0,1)] opacity-0 blur-[4px] scale-[0.25] pointer-events-none text-accent-text"
+            class="absolute inset-0 w-full h-full transition-[opacity,transform,filter] duration-700 ease-in-out opacity-0 blur-[4px] scale-[0.25] pointer-events-none text-accent-text"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -191,15 +193,15 @@ export class ProfileContactComponent {
   ): void {
     if (!copyIcon || !checkIcon) return;
     if (copied) {
-      copyIcon.classList.remove(...COPY_REST_CLASSES);
-      copyIcon.classList.add(...COPY_HIDDEN_CLASSES);
-      checkIcon.classList.remove(...COPY_HIDDEN_CLASSES);
-      checkIcon.classList.add(...COPY_REST_CLASSES);
+      copyIcon.classList.remove(...SLOW_OUT_CLASSES, ...COPY_REST_CLASSES);
+      copyIcon.classList.add(...FAST_IN_CLASSES, ...COPY_HIDDEN_CLASSES);
+      checkIcon.classList.remove(...SLOW_OUT_CLASSES, ...COPY_HIDDEN_CLASSES);
+      checkIcon.classList.add(...FAST_IN_CLASSES, ...COPY_REST_CLASSES);
     } else {
-      copyIcon.classList.remove(...COPY_HIDDEN_CLASSES);
-      copyIcon.classList.add(...COPY_REST_CLASSES);
-      checkIcon.classList.remove(...COPY_REST_CLASSES);
-      checkIcon.classList.add(...COPY_HIDDEN_CLASSES);
+      copyIcon.classList.remove(...FAST_IN_CLASSES, ...COPY_HIDDEN_CLASSES);
+      copyIcon.classList.add(...SLOW_OUT_CLASSES, ...COPY_REST_CLASSES);
+      checkIcon.classList.remove(...FAST_IN_CLASSES, ...COPY_REST_CLASSES);
+      checkIcon.classList.add(...SLOW_OUT_CLASSES, ...COPY_HIDDEN_CLASSES);
     }
   }
 

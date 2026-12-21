@@ -169,9 +169,11 @@ describe('DotGlobeEngine', () => {
 
     Object.defineProperty(container, 'clientWidth', { configurable: true, value: 400 });
     Object.defineProperty(container, 'clientHeight', { configurable: true, value: 400 });
+    const renderCallsBefore = mock.render.mock.calls.length;
     engine.resize();
 
     expect(mock.setSize).toHaveBeenCalledWith(400, 400, false);
+    expect(mock.render.mock.calls.length).toBeGreaterThan(renderCallsBefore);
     engine.destroy();
   });
 
@@ -246,6 +248,7 @@ describe('DotGlobeEngine', () => {
     expect(backdropMat.uniforms.uLightMode.value).toBe(1);
     expect(pointsMat.uniforms.uLightMode.value).toBe(1);
     expect(backdropMat.uniforms.uBaseColor.value.x).toBeCloseTo(0xee / 255, 2);
+    expect(backdropMat.fragmentShader).toContain('r > 1.015');
 
     engine.setStudioTheme('dark');
     expect(backdropMat.uniforms.uLightMode.value).toBe(0);

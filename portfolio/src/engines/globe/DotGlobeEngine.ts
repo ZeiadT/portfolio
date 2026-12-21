@@ -301,14 +301,14 @@ export class DotGlobeEngine implements Engine {
     }
 
     const width =
+      this.container?.clientWidth ||
       this.canvas.clientWidth ||
       this.canvas.offsetWidth ||
-      this.container?.clientWidth ||
       300;
     const height =
+      this.container?.clientHeight ||
       this.canvas.clientHeight ||
       this.canvas.offsetHeight ||
-      this.container?.clientHeight ||
       300;
 
     const dpr = this.getDevicePixelRatio();
@@ -332,6 +332,7 @@ export class DotGlobeEngine implements Engine {
     if (this.pointsMat) {
       this.pointsMat.uniforms.uPixelRatio.value = dpr;
     }
+    this.renderFrame();
   }
 
   private getDevicePixelRatio(): number {
