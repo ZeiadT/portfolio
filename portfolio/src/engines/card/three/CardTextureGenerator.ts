@@ -54,8 +54,8 @@ function resolveCardPalette(theme: CardSummonTheme = {}): ResolvedCardPalette {
     stampBorder: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 19, 25, 0.12)',
     trackFill: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 19, 25, 0.10)',
     shroudRgb: isDark ? '10, 12, 17' : '249, 247, 243',
-    patternDeep: isDark ? '#0E1117' : '#E9E6E1',
-    patternMid: isDark ? '#141820' : '#F1EFEB',
+    patternDeep: isDark ? 'rgba(41, 102, 204, 0.18)' : 'rgba(23, 83, 203, 0.14)',
+    patternMid: isDark ? 'rgba(119, 171, 247, 0.30)' : 'rgba(23, 83, 203, 0.22)',
     brassStops: isDark
       ? ['#8F6B1E', '#DEAF56', '#F4DC9A', '#CDA036', '#7A5A1A']
       : ['#6E4D0B', '#94680F', '#C6962F', '#94680F', '#5E4108'],

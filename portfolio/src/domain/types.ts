@@ -111,6 +111,7 @@ export interface ProfileEducationEntry {
   period: string;
   field?: string;
   details?: string[];
+  logo?: string;
   // Friendly aliases
   title?: string;
   track?: string;

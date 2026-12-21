@@ -48,12 +48,12 @@ export class ProfileBio {
     root.className =
       'profile-summary-section w-full h-full grid grid-cols-1 md:grid-cols-12 lg:grid-cols-12 gap-6 items-stretch select-text';
 
-    // 1. Column 1: Education Card (md: 6 cols, lg: 3 cols)
+    // 1. Column 1: Education Card (md: 6 cols, lg: 4 cols)
     this.educationComponent = new ProfileEducationComponent(this.data.education);
     this.educationComponent.mount(root);
     const eduEl = root.querySelector<HTMLElement>('[data-bento-education="true"]');
     if (eduEl) {
-      eduEl.classList.add('md:col-span-6', 'lg:col-span-3');
+      eduEl.classList.add('md:col-span-6', 'lg:col-span-4');
     }
 
     // 2. Column 2: Globe Card (md: 6 cols, lg: 3 cols)
@@ -66,11 +66,11 @@ export class ProfileBio {
       globeEl.classList.add('md:col-span-6', 'lg:col-span-3');
     }
 
-    // 3. Column 3: Summary Narrative Card (md: 12 cols, lg: 6 cols)
+    // 3. Column 3: Summary Narrative Card (md: 12 cols, lg: 5 cols)
     const summaryCard = document.createElement('div');
     summaryCard.setAttribute('data-bento-summary', 'true');
     summaryCard.className =
-      'md:col-span-12 lg:col-span-6 p-5 sm:p-6 lg:p-7 rounded-[24px] bg-surface-1 shadow-card flex flex-col justify-between gap-4 h-full select-text';
+      'md:col-span-12 lg:col-span-5 p-5 sm:p-6 lg:p-7 rounded-[24px] bg-surface-1 shadow-card flex flex-col justify-between gap-4 h-full select-text';
 
     summaryCard.innerHTML = `
       <!-- Header with User/Bio Icon Badge on top left -->

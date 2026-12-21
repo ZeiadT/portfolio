@@ -151,3 +151,5 @@
 - **Z-in-a-Box Brand Crest**: Removed legacy `CAT_MASK_PATH` and replaced card-back star crest usage with `portfolio/public/logo.svg` geometry (`<rect x="3" y="3" width="18" height="18" rx="5" />`, `<path d="M8 9h8l-8 6h8" />`, `stroke-width="1.8"`, round caps/joins).
 - **Test Plan**: Write failing tests first (RED) covering Light/Dark palette resolution, Z-in-a-box crest in SVG/Canvas/DOM, neutral portrait inset outline, concentric corners, live `setTheme(mode)` texture/material updates without leaks, and `ProfileHeader.setTheme` forwarding; verify all kinematics and empirical stress invariants remain GREEN.
 
+
+- Updated card-back etched pattern stops (`patternMid` / `patternDeep`) in `CardTextureGenerator.resolveCardPalette()` to faded blue (`rgba(23, 83, 203, 0.22 -> 0.14)` light, `rgba(119, 171, 247, 0.30) -> rgba(41, 102, 204, 0.18)` dark) while keeping all card gradients unchanged.

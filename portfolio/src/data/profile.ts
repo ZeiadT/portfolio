@@ -52,6 +52,7 @@ export const PROFILE_DATA: ProfileData = {
       period: 'Oct 2025 – Sep 2026',
       field: 'Mobile Application Development (Native)',
       institution: 'Information Technology Institute (ITI), Smart Village Branch',
+      logo: '/logos/iti.png',
     },
     {
       title: 'Faculty of Computers and Artificial Intelligence',
@@ -61,12 +62,14 @@ export const PROFILE_DATA: ProfileData = {
       location: 'Benha University, Benha, Egypt',
       institution: 'Benha University, Benha, Egypt',
       period: 'Oct 2021 – Jun 2025',
+      logo: '/logos/benha.png',
     },
     {
       degree: 'Digital Egypt Pioneers Initiative (DEPI)',
       period: 'Jun 2024 – Dec 2024',
       field: 'Mobile Application Development (Native)',
       institution: 'Ministry of Communications and Information Technology (MCIT) – Benha, Egypt',
+      logo: '/logos/depi.png',
     },
   ],
   resumeUrl:

@@ -297,3 +297,5 @@ Enhance the portfolio header and about bento grid by:
 
 - Compacted 2nd bento row to Education's natural height (`py-2` items, `flex flex-col gap-2` without `justify-between` stretching, `[data-globe-stage]` `min-h-[160px]`).
 - Cropped ~30% off the bottom of the globe via `overflow-hidden` on `[data-globe-stage]` and `absolute inset-x-0 top-0 w-full h-[143%]` on `<canvas data-globe-canvas>` (reading `canvas` dimensions before `container` in `DotGlobeEngine.resize()`).
+
+- Added optional `logo?: string` to `ProfileEducationEntry` and local official assets (`/logos/iti.png`, `/logos/benha.png`, `/logos/depi.png`) rendered on the left of each education item; shifted bottom bento row to `lg:col-span-4` (Education) / `lg:col-span-3` (Globe) / `lg:col-span-5` (Summary) to compensate.

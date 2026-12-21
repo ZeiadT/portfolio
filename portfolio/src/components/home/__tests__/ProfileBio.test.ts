@@ -80,7 +80,7 @@ describe('ProfileBio Component', () => {
       ).toBeTruthy();
     });
 
-    it('assigns 3 cols to Education, 3 cols to Globe, and 6 cols to Summary on lg screens', () => {
+    it('assigns 4 cols to Education, 3 cols to Globe, and 5 cols to Summary on lg screens', () => {
       const bio = new ProfileBio(mockData);
       bio.mount(container);
 
@@ -88,17 +88,17 @@ describe('ProfileBio Component', () => {
       const globeCard = container.querySelector<HTMLElement>('[data-bento-globe]');
       const summaryCard = container.querySelector<HTMLElement>('[data-bento-summary]');
 
-      // Column 1: Education card has md:col-span-6 lg:col-span-3
+      // Column 1: Education card has md:col-span-6 lg:col-span-4
       expect(eduCard?.className).toContain('md:col-span-6');
-      expect(eduCard?.className).toContain('lg:col-span-3');
+      expect(eduCard?.className).toContain('lg:col-span-4');
 
       // Column 2: Globe card has md:col-span-6 lg:col-span-3
       expect(globeCard?.className).toContain('md:col-span-6');
       expect(globeCard?.className).toContain('lg:col-span-3');
 
-      // Column 3: Summary card has md:col-span-12 lg:col-span-6
+      // Column 3: Summary card has md:col-span-12 lg:col-span-5
       expect(summaryCard?.className).toContain('md:col-span-12');
-      expect(summaryCard?.className).toContain('lg:col-span-6');
+      expect(summaryCard?.className).toContain('lg:col-span-5');
     });
 
     it('renders education details inside Education card', () => {

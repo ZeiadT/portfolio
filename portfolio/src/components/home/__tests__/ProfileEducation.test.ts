@@ -128,6 +128,22 @@ describe('ProfileEducationComponent', () => {
       expect(details?.textContent).toContain('Grade: Excellent');
     });
 
+    it('renders left-aligned institution logo when entry.logo is provided and omits it when absent', () => {
+      const withLogo: ProfileEducationEntry[] = [
+        { ...mockEducation, logo: '/logos/iti.png' },
+        { ...mockEducation },
+      ];
+      const comp = new ProfileEducationComponent(withLogo);
+      comp.mount(container);
+
+      const items = container.querySelectorAll('[data-education-item]');
+      const img = items[0].querySelector<HTMLImageElement>('img[data-education-logo]');
+      expect(img).toBeTruthy();
+      expect(img?.getAttribute('src')).toBe('/logos/iti.png');
+      expect(img?.className).toContain('object-contain');
+      expect(items[1].querySelector('img[data-education-logo]')).toBeNull();
+    });
+
     it('renders education item correctly using title, track, and location friendly aliases', () => {
       const aliasEducation: ProfileEducationEntry = {
         title: 'Faculty of Computers and Artificial Intelligence',

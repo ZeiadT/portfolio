@@ -159,11 +159,15 @@ describe('CardTextureGenerator (Unit Tests)', () => {
       expect(lightSvg).toContain('data-summon-card-etched-pattern');
       expect(lightSvg).toContain('#FFFFFF');
       expect(lightSvg).toContain('#F3F4F7');
+      expect(lightSvg).toContain('rgba(23, 83, 203, 0.22)');
+      expect(lightSvg).toContain('rgba(23, 83, 203, 0.14)');
       expect(lightSvg).toContain('card-pattern-radial-mask');
 
       const darkSvg = CardTextureGenerator.generateGoldenCardBackSvg(darkTheme);
       expect(darkSvg).toContain('#141820');
       expect(darkSvg).toContain('#0E1117');
+      expect(darkSvg).toContain('rgba(119, 171, 247, 0.30)');
+      expect(darkSvg).toContain('rgba(41, 102, 204, 0.18)');
       expect(darkSvg).not.toContain('#09090b');
     });
 

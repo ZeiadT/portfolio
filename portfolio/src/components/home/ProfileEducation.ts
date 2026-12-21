@@ -67,24 +67,31 @@ export class ProfileEducationComponent {
         const field = (entry.track || entry.field)?.trim();
         const details = entry.details?.filter((d) => d && d.trim().length > 0);
 
+        const logoHtml = entry.logo
+          ? `<img data-education-logo src="${escapeHtml(entry.logo)}" alt="${escapeHtml(institution)} logo" class="w-9 h-9 sm:w-10 sm:h-10 rounded-[6px] bg-white object-contain p-1 outline outline-1 -outline-offset-1 outline-black/10 shrink-0 select-none" />`
+          : '';
+
         return `
-          <div data-education-item class="bg-surface-2 rounded-[8px] px-3 py-2 flex flex-col justify-center">
-            <div class="flex items-start justify-between gap-2.5">
-              <div data-education-degree class="text-xs sm:text-sm font-semibold text-ink-primary leading-snug">${escapeHtml(degree)}</div>
-              <span data-education-period class="text-right text-[10px] sm:text-[11px] font-mono tabular-nums font-medium text-ink-muted shrink-0 whitespace-nowrap">${escapeHtml(period)}</span>
+          <div data-education-item class="bg-surface-2 rounded-[8px] px-3 py-2 flex items-center gap-3">
+            ${logoHtml}
+            <div class="min-w-0 flex-1 flex flex-col justify-center">
+              <div class="flex items-start justify-between gap-2.5">
+                <div data-education-degree class="text-xs sm:text-sm font-semibold text-ink-primary leading-snug">${escapeHtml(degree)}</div>
+                <span data-education-period class="text-right text-[10px] sm:text-[11px] font-mono tabular-nums font-medium text-ink-muted shrink-0 whitespace-nowrap">${escapeHtml(period)}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs mt-0.5 sm:mt-1">
+                ${field ? `<span data-education-field class="text-accent-text font-medium leading-tight">${escapeHtml(field)}</span>` : ''}
+                ${field && institution ? `<span class="text-border-strong hidden sm:inline select-none" aria-hidden="true">•</span>` : ''}
+                <span data-education-institution class="text-ink-secondary leading-tight">${escapeHtml(institution)}</span>
+              </div>
+              ${
+                details && details.length > 0
+                  ? `<ul data-education-details class="mt-1 space-y-0.5 text-xs text-ink-secondary list-disc list-inside">
+                      ${details.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
+                     </ul>`
+                  : ''
+              }
             </div>
-            <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs mt-0.5 sm:mt-1">
-              ${field ? `<span data-education-field class="text-accent-text font-medium leading-tight">${escapeHtml(field)}</span>` : ''}
-              ${field && institution ? `<span class="text-border-strong hidden sm:inline select-none" aria-hidden="true">•</span>` : ''}
-              <span data-education-institution class="text-ink-secondary leading-tight">${escapeHtml(institution)}</span>
-            </div>
-            ${
-              details && details.length > 0
-                ? `<ul data-education-details class="mt-1 space-y-0.5 text-xs text-ink-secondary list-disc list-inside">
-                    ${details.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
-                   </ul>`
-                : ''
-            }
           </div>
         `;
       })
