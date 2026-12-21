@@ -68,7 +68,7 @@ export class ProfileEducationComponent {
         const details = entry.details?.filter((d) => d && d.trim().length > 0);
 
         const logoHtml = entry.logo
-          ? `<img data-education-logo src="${escapeHtml(entry.logo)}" alt="${escapeHtml(institution)} logo" class="w-9 h-9 sm:w-10 sm:h-10 rounded-[6px] bg-white object-contain p-1 outline outline-1 -outline-offset-1 outline-black/10 shrink-0 select-none" />`
+          ? `<div data-education-logo-container class="w-10 h-10 sm:w-11 sm:h-11 rounded-[10px] bg-white p-1.5 flex items-center justify-center shrink-0 overflow-hidden outline outline-1 -outline-offset-1 outline-black/10 select-none" style="corner-shape: squircle;"><img data-education-logo src="${escapeHtml(entry.logo)}" alt="${escapeHtml(institution)} logo" class="w-full h-full object-contain select-none" /></div>`
           : '';
 
         return `

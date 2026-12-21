@@ -52,7 +52,7 @@ export const PROFILE_DATA: ProfileData = {
       period: 'Oct 2025 – Sep 2026',
       field: 'Mobile Application Development (Native)',
       institution: 'Information Technology Institute (ITI), Smart Village Branch',
-      logo: '/logos/iti.png',
+      logo: '/logos/iti.jpg',
     },
     {
       title: 'Faculty of Computers and Artificial Intelligence',

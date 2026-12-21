@@ -299,3 +299,8 @@ Enhance the portfolio header and about bento grid by:
 - Cropped ~30% off the bottom of the globe via `overflow-hidden` on `[data-globe-stage]` and `absolute inset-x-0 top-0 w-full h-[143%]` on `<canvas data-globe-canvas>` (reading `canvas` dimensions before `container` in `DotGlobeEngine.resize()`).
 
 - Added optional `logo?: string` to `ProfileEducationEntry` and local official assets (`/logos/iti.png`, `/logos/benha.png`, `/logos/depi.png`) rendered on the left of each education item; shifted bottom bento row to `lg:col-span-4` (Education) / `lg:col-span-3` (Globe) / `lg:col-span-5` (Summary) to compensate.
+
+## Education Logo Replacement & White Squircle Containers (2026-12-21)
+- Replaced `/logos/iti.png` with user-supplied `/logos/iti.jpg` (200×200) and replaced `/logos/depi.png` with user-supplied DEPI emblem (744×684); retained `/logos/benha.png` (358×278).
+- Wrapped every education item's logo `<img>` in a uniform white-background rounded squircle container (`[data-education-logo-container]`, `w-10 h-10 sm:w-11 sm:h-11 rounded-[10px] bg-white p-1.5 flex items-center justify-center shrink-0 overflow-hidden outline outline-1 -outline-offset-1 outline-black/10`, `style="corner-shape: squircle;"`) with `w-full h-full object-contain` on the inner image.
+- **Test Plan**: Verify in `ProfileEducation.test.ts` that each logo renders inside `[data-education-logo-container]` with `bg-white`, `rounded-[10px]`, `corner-shape: squircle`, and `object-contain`, and omitted when `entry.logo` is absent. Verify in `profile.test.ts` that ITI, Benha, and DEPI point to `/logos/iti.jpg`, `/logos/benha.png`, and `/logos/depi.png`.

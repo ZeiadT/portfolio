@@ -128,19 +128,27 @@ describe('ProfileEducationComponent', () => {
       expect(details?.textContent).toContain('Grade: Excellent');
     });
 
-    it('renders left-aligned institution logo when entry.logo is provided and omits it when absent', () => {
+    it('renders left-aligned institution logo inside a white rounded squircle container when entry.logo is provided and omits it when absent', () => {
       const withLogo: ProfileEducationEntry[] = [
-        { ...mockEducation, logo: '/logos/iti.png' },
+        { ...mockEducation, logo: '/logos/iti.jpg' },
         { ...mockEducation },
       ];
       const comp = new ProfileEducationComponent(withLogo);
       comp.mount(container);
 
       const items = container.querySelectorAll('[data-education-item]');
-      const img = items[0].querySelector<HTMLImageElement>('img[data-education-logo]');
+      const frame = items[0].querySelector<HTMLElement>('[data-education-logo-container]');
+      expect(frame).toBeTruthy();
+      expect(frame?.className).toContain('bg-white');
+      expect(frame?.className).toContain('rounded-[10px]');
+      expect(frame?.getAttribute('style')).toContain('corner-shape: squircle');
+
+      const img = frame?.querySelector<HTMLImageElement>('img[data-education-logo]');
       expect(img).toBeTruthy();
-      expect(img?.getAttribute('src')).toBe('/logos/iti.png');
+      expect(img?.getAttribute('src')).toBe('/logos/iti.jpg');
       expect(img?.className).toContain('object-contain');
+
+      expect(items[1].querySelector('[data-education-logo-container]')).toBeNull();
       expect(items[1].querySelector('img[data-education-logo]')).toBeNull();
     });
 
