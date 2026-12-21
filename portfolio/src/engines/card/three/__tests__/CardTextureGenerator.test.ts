@@ -154,33 +154,40 @@ describe('CardTextureGenerator (Unit Tests)', () => {
       expect(svg).not.toMatch(/<circle[^>]+r=["']90["']/);
     });
 
-    it('uses intact radial background gradient, tonal etched pattern clipped to the brass border, and removes the blue middle stroke', () => {
+    it('uses static grey background, reversed dark-to-blue radial gradient masked to the pattern inside the brass border, and removes the blue middle stroke', () => {
       const lightSvg = CardTextureGenerator.generateGoldenCardBackSvg(mockTheme);
       expect(lightSvg).toContain('data-summon-card-etched-pattern');
-      expect(lightSvg).toContain('id="gold-back-bg"');
+      expect(lightSvg).toContain('fill="#E9E6E1"');
+      expect(lightSvg).not.toContain('id="gold-back-bg"');
+      expect(lightSvg).toContain('id="pattern-radial-color-grad"');
+      expect(lightSvg).toContain('fill="url(#pattern-radial-color-grad)"');
+      expect(lightSvg).toContain('offset="0%" stop-color="#0F1319"');
+      expect(lightSvg).toContain('offset="100%" stop-color="#1753CB"');
       expect(lightSvg).toContain('clip-path="url(#inner-brass-border-clip)"');
       expect(lightSvg).toContain('card-pattern-radial-mask');
-      expect(lightSvg).not.toContain('rgba(23, 83, 203, 0.22)');
       expect(lightSvg).not.toContain('stroke-dasharray="16 10"');
       expect(lightSvg).not.toMatch(/<rect\s+x=["']36["']\s+y=["']36["']/);
 
       const darkSvg = CardTextureGenerator.generateGoldenCardBackSvg(darkTheme);
+      expect(darkSvg).toContain('fill="#141820"');
+      expect(darkSvg).not.toContain('id="gold-back-bg"');
+      expect(darkSvg).toContain('offset="0%" stop-color="#07090D"');
+      expect(darkSvg).toContain('offset="100%" stop-color="#202735"');
       expect(darkSvg).toContain('clip-path="url(#inner-brass-border-clip)"');
-      expect(darkSvg).not.toContain('rgba(119, 171, 247, 0.30)');
       expect(darkSvg).not.toContain('stroke-dasharray="16 10"');
       expect(darkSvg).not.toContain('#09090b');
     });
 
-    it('incorporates Studio Brass palette and 3D extruded Z-crest thickness in both light and dark modes', () => {
+    it('incorporates Studio Brass palette and rolled-back embossed Z-crest (no 3D extrusion or bevel layers) in both light and dark modes', () => {
       const lightSvg = CardTextureGenerator.generateGoldenCardBackSvg(mockTheme);
       expect(lightSvg).toContain('#94680F'); // light Studio Brass
-      expect(lightSvg).toContain('data-summon-card-crest-extrusion');
-      expect(lightSvg).toContain('data-summon-card-crest-bevel');
+      expect(lightSvg).not.toContain('data-summon-card-crest-extrusion');
+      expect(lightSvg).not.toContain('data-summon-card-crest-bevel');
 
       const darkSvg = CardTextureGenerator.generateGoldenCardBackSvg(darkTheme);
       expect(darkSvg).toContain('#DEAF56'); // dark Studio Brass
-      expect(darkSvg).toContain('data-summon-card-crest-extrusion');
-      expect(darkSvg).toContain('data-summon-card-crest-bevel');
+      expect(darkSvg).not.toContain('data-summon-card-crest-extrusion');
+      expect(darkSvg).not.toContain('data-summon-card-crest-bevel');
     });
 
     it('gracefully handles empty theme parameters with Atelier Mineral light-primary defaults', () => {
@@ -239,38 +246,42 @@ describe('CardTextureGenerator (Unit Tests)', () => {
       canvas.height = 1470;
       const ctx = canvas.getContext('2d')!;
       const spy = vi.spyOn(CardTextureGenerator, 'drawRoundedRect');
+      try {
+        expect(() => {
+          CardTextureGenerator.drawGoldenCardBackContent(canvas, mockTheme);
+        }).not.toThrow();
 
-      expect(() => {
-        CardTextureGenerator.drawGoldenCardBackContent(canvas, mockTheme);
-      }).not.toThrow();
+        // Outer clip boundary at R=72 (CARD_CORNER_RADIUS)
+        expect(spy).toHaveBeenCalledWith(expect.anything(), 0, 0, 1050, 1470, 72);
+        // Yellow/brass border & clip at gap 24 -> 48, hairline at gap 42 -> 30 (blue middle border at 36 removed)
+        expect(spy).toHaveBeenCalledWith(expect.anything(), 24, 24, 1002, 1422, 48);
+        expect(spy).not.toHaveBeenCalledWith(expect.anything(), 36, 36, 978, 1398, 36);
+        expect(spy).toHaveBeenCalledWith(expect.anything(), 42, 42, 966, 1386, 30);
+        // Z-in-a-box crest rounded box drawn once (rolled back 3D extrusion layers)
+        const crestCalls = spy.mock.calls.filter(
+          (call) => call[1] === 3 && call[2] === 3 && call[3] === 18 && call[4] === 18 && call[5] === 5
+        );
+        expect(crestCalls.length).toBe(1);
 
-      // Outer clip boundary at R=72 (CARD_CORNER_RADIUS)
-      expect(spy).toHaveBeenCalledWith(expect.anything(), 0, 0, 1050, 1470, 72);
-      // Yellow/brass border & clip at gap 24 -> 48, hairline at gap 42 -> 30 (blue middle border at 36 removed)
-      expect(spy).toHaveBeenCalledWith(expect.anything(), 24, 24, 1002, 1422, 48);
-      expect(spy).not.toHaveBeenCalledWith(expect.anything(), 36, 36, 978, 1398, 36);
-      expect(spy).toHaveBeenCalledWith(expect.anything(), 42, 42, 966, 1386, 30);
-      // Z-in-a-box crest rounded box (x=3, y=3, w=18, h=18, r=5)
-      expect(spy).toHaveBeenCalledWith(expect.anything(), 3, 3, 18, 18, 5);
+        // Crest must use the rolled-back subtle emboss shadow (blur=3), not neon blur=16
+        expect(ctx.shadowBlur).toBe(3);
 
-      // Crest must not use neon shadowBlur=16
-      expect(ctx.shadowBlur).not.toBe(16);
+        expect(ctx.fillRect).toHaveBeenCalled();
+        expect(ctx.stroke).toHaveBeenCalled();
+        expect(ctx.save).toHaveBeenCalled();
+        expect(ctx.restore).toHaveBeenCalled();
 
-      expect(ctx.fillRect).toHaveBeenCalled();
-      expect(ctx.stroke).toHaveBeenCalled();
-      expect(ctx.save).toHaveBeenCalled();
-      expect(ctx.restore).toHaveBeenCalled();
+        // Main context must NOT run destination-out directly
+        expect((ctx as unknown as { globalCompositeOperation?: string }).globalCompositeOperation).not.toBe('destination-out');
 
-      // Main context must NOT run destination-out directly (which punches a hole through the radial background gradient)
-      expect((ctx as unknown as { globalCompositeOperation?: string }).globalCompositeOperation).not.toBe('destination-out');
-
-      // Z path strokes M8 9h8l-8 6h8
-      expect(ctx.moveTo).toHaveBeenCalledWith(8, 9);
-      expect(ctx.lineTo).toHaveBeenCalledWith(16, 9);
-      expect(ctx.lineTo).toHaveBeenCalledWith(8, 15);
-      expect(ctx.lineTo).toHaveBeenCalledWith(16, 15);
-
-      spy.mockRestore();
+        // Z path strokes M8 9h8l-8 6h8
+        expect(ctx.moveTo).toHaveBeenCalledWith(8, 9);
+        expect(ctx.lineTo).toHaveBeenCalledWith(16, 9);
+        expect(ctx.lineTo).toHaveBeenCalledWith(8, 15);
+        expect(ctx.lineTo).toHaveBeenCalledWith(16, 15);
+      } finally {
+        spy.mockRestore();
+      }
     });
 
     it('accepts a direct CanvasRenderingContext2D target', () => {

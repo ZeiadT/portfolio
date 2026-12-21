@@ -131,48 +131,30 @@ export class CardSummonEngine implements Engine {
   private buildCardBackSvg(theme: Required<CardSummonTheme>, sigilId: string): string {
     const isDark = theme.mode === 'dark';
     const studio = getStudioPalette(theme.mode);
-    const backCenter = isDark ? '#202735' : '#FFFFFF';
-    const backMid = isDark ? '#11161F' : '#F3F1EC';
-    const backEdge = isDark ? '#07090D' : '#E2DDD4';
+    const backBg = isDark ? '#141820' : '#E9E6E1';
+    const patternInner = isDark ? '#07090D' : '#0F1319';
+    const patternMid = isDark ? '#11161F' : '#1F3A68';
+    const patternOuter = isDark ? '#202735' : '#1753CB';
     const brassStops = isDark
-      ? ['#7A5A1A', '#DEAF56', '#FFF2C2', '#CDA036', '#5E4108']
-      : ['#6E4D0B', '#B88724', '#F5E09B', '#94680F', '#4E3606'];
-    const patternDeep = isDark ? 'rgba(0, 0, 0, 0.50)' : 'rgba(15, 19, 25, 0.14)';
-    const patternMid = isDark ? 'rgba(255, 255, 255, 0.045)' : 'rgba(15, 19, 25, 0.085)';
+      ? ['#8F6B1E', '#DEAF56', '#F4DC9A', '#CDA036', '#7A5A1A']
+      : ['#6E4D0B', '#94680F', '#C6962F', '#94680F', '#5E4108'];
     const patternHighlight = isDark ? 'rgba(220, 228, 242, 0.08)' : 'rgba(255, 255, 255, 0.92)';
     const patternGroove = isDark ? 'rgba(0, 0, 0, 0.82)' : 'rgba(15, 19, 25, 0.11)';
-    const crestSideDark = isDark ? '#2E2005' : '#3C2804';
-    const crestSideMid = isDark ? '#5C4110' : '#6A490B';
-    const embossOpacity = isDark ? '0.78' : '0.32';
-
-    const extrusionLayers = Array.from({ length: 7 }, (_, i) => {
-      const step = 7 - i;
-      const dx = (step * 0.095).toFixed(3);
-      const dy = (step * 0.145).toFixed(3);
-      const strokeColor = step > 3 ? crestSideDark : crestSideMid;
-      return `            <g transform="translate(${dx}, ${dy})" stroke="${strokeColor}" stroke-width="1.95">
-              <rect x="3" y="3" width="18" height="18" rx="5" />
-              <path d="${CardTextureGenerator.BRAND_CREST_Z_PATH}" />
-            </g>`;
-    }).join('\n');
+    const embossOpacity = isDark ? '0.65' : '0.18';
 
     return `
       <svg viewBox="0 0 350 490" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
-          <radialGradient id="${sigilId}-bg" cx="50%" cy="50%" r="72%">
-            <stop offset="0%" stop-color="${backCenter}" />
-            <stop offset="58%" stop-color="${backMid}" />
-            <stop offset="100%" stop-color="${backEdge}" />
-          </radialGradient>
           <linearGradient id="${sigilId}-energy" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stop-color="${theme.primaryColor}" stop-opacity="0.9" />
             <stop offset="50%" stop-color="${theme.coreColor}" stop-opacity="1" />
             <stop offset="100%" stop-color="${theme.accentColor}" stop-opacity="0.8" />
           </linearGradient>
-          <linearGradient id="${sigilId}-etched" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="${patternMid}" />
-            <stop offset="100%" stop-color="${patternDeep}" />
-          </linearGradient>
+          <radialGradient id="${sigilId}-pattern-color-grad" cx="175" cy="245" r="287" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="${patternInner}" />
+            <stop offset="58%" stop-color="${patternMid}" />
+            <stop offset="100%" stop-color="${patternOuter}" />
+          </radialGradient>
           <linearGradient id="${sigilId}-gold-foil" x1="15%" y1="0%" x2="85%" y2="100%">
             <stop offset="0%" stop-color="${brassStops[0]}" />
             <stop offset="25%" stop-color="${brassStops[1]}" />
@@ -180,8 +162,8 @@ export class CardSummonEngine implements Engine {
             <stop offset="75%" stop-color="${brassStops[3]}" />
             <stop offset="100%" stop-color="${brassStops[4]}" />
           </linearGradient>
-          <filter id="${sigilId}-paper-emboss" x="-25%" y="-25%" width="150%" height="150%">
-            <feDropShadow dx="1.2" dy="2.2" stdDeviation="1.4" flood-color="#050609" flood-opacity="${embossOpacity}" />
+          <filter id="${sigilId}-paper-emboss" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#0F1319" flood-opacity="${embossOpacity}" />
           </filter>
           <linearGradient id="${sigilId}-border" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stop-color="${brassStops[0]}" />
@@ -206,15 +188,15 @@ export class CardSummonEngine implements Engine {
           </mask>
         </defs>
 
-        <!-- Atelier Mineral Card Surface (350x490, R=24) with intact 3-stop radial gradient -->
-        <rect width="350" height="490" rx="24" fill="url(#${sigilId}-bg)" />
+        <!-- Static Grey Card-Back Surface (350x490, R=24) -->
+        <rect width="350" height="490" rx="24" fill="${backBg}" />
 
-        <!-- Tonal Etched/Debossed Pattern Clipped Strictly Inside First (Studio Brass) Border -->
+        <!-- Etched Pattern with Reversed Dark-to-Blue Radial Gradient Clipped Inside First (Studio Brass) Border -->
         <g clip-path="url(#${sigilId}-brass-clip)">
           <g data-summon-card-etched-pattern mask="url(#${sigilId}-pattern-radial-mask)">
             <path d="${CardTextureGenerator.CARD_BACK_PATTERN_PATH}" transform="translate(-0.27, -17.77) scale(0.47554)" fill="${patternHighlight}" fill-rule="evenodd" />
             <path d="${CardTextureGenerator.CARD_BACK_PATTERN_PATH}" transform="translate(0.47, -17.03) scale(0.47554)" fill="${patternGroove}" fill-rule="evenodd" />
-            <path d="${CardTextureGenerator.CARD_BACK_PATTERN_PATH}" transform="translate(0, -17.5) scale(0.47554)" fill="url(#${sigilId}-etched)" fill-rule="evenodd" />
+            <path d="${CardTextureGenerator.CARD_BACK_PATTERN_PATH}" transform="translate(0, -17.5) scale(0.47554)" fill="url(#${sigilId}-pattern-color-grad)" fill-rule="evenodd" />
           </g>
         </g>
 
@@ -224,19 +206,10 @@ export class CardSummonEngine implements Engine {
           <rect x="14" y="14" width="322" height="462" rx="10" fill="none" stroke="${studio.cardPlate.outerBorder}" stroke-width="0.5" />
         </g>
 
-        <!-- 3D Extruded Z-in-a-Box Brand Crest matching portfolio/public/logo.svg -->
-        <g data-summon-card-crest transform="translate(175, 245) scale(4.333) translate(-12, -12)" fill="none" stroke="url(#${sigilId}-gold-foil)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <g data-summon-card-crest-extrusion filter="url(#${sigilId}-paper-emboss)">
-${extrusionLayers}
-          </g>
-          <g>
-            <rect x="3" y="3" width="18" height="18" rx="5" />
-            <path d="${CardTextureGenerator.BRAND_CREST_Z_PATH}" />
-          </g>
-          <g data-summon-card-crest-bevel transform="translate(-0.18, -0.22)" stroke="rgba(255, 252, 232, 0.78)" stroke-width="0.48">
-            <rect x="3" y="3" width="18" height="18" rx="5" />
-            <path d="${CardTextureGenerator.BRAND_CREST_Z_PATH}" />
-          </g>
+        <!-- Central Z-in-a-Box Brand Crest matching portfolio/public/logo.svg -->
+        <g data-summon-card-crest transform="translate(175, 245) scale(4.333) translate(-12, -12)" fill="none" stroke="url(#${sigilId}-gold-foil)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#${sigilId}-paper-emboss)">
+          <rect x="3" y="3" width="18" height="18" rx="5" />
+          <path d="${CardTextureGenerator.BRAND_CREST_Z_PATH}" />
         </g>
       </svg>
     `;

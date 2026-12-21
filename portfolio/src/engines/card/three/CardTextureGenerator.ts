@@ -23,16 +23,13 @@ interface ResolvedCardPalette {
   stampBorder: string;
   trackFill: string;
   shroudRgb: string;
-  patternDeep: string;
+  backBg: string;
+  patternInner: string;
   patternMid: string;
+  patternOuter: string;
   patternHighlight: string;
   patternGroove: string;
-  backCenter: string;
-  backMid: string;
-  backEdge: string;
   brassStops: [string, string, string, string, string];
-  crestSideDark: string;
-  crestSideMid: string;
   vignetteTop: string;
   vignetteBottom: string;
 }
@@ -61,20 +58,18 @@ function resolveCardPalette(theme: CardSummonTheme = {}): ResolvedCardPalette {
     stampBorder: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 19, 25, 0.12)',
     trackFill: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 19, 25, 0.10)',
     shroudRgb: isDark ? '10, 12, 17' : '249, 247, 243',
-    // Tonal etched/debossed engraving stops (no harsh blue tint)
-    patternDeep: isDark ? 'rgba(0, 0, 0, 0.50)' : 'rgba(15, 19, 25, 0.14)',
-    patternMid: isDark ? 'rgba(255, 255, 255, 0.045)' : 'rgba(15, 19, 25, 0.085)',
+    // Static grey card-back surface (previously applied to the etched pattern)
+    backBg: isDark ? '#141820' : '#E9E6E1',
+    // Reversed 3-stop radial gradient masked onto the pattern: dark inside -> blue outside
+    patternInner: isDark ? '#07090D' : '#0F1319',
+    patternMid: isDark ? '#11161F' : '#1F3A68',
+    patternOuter: isDark ? '#202735' : '#1753CB',
     patternHighlight: isDark ? 'rgba(220, 228, 242, 0.08)' : 'rgba(255, 255, 255, 0.92)',
     patternGroove: isDark ? 'rgba(0, 0, 0, 0.82)' : 'rgba(15, 19, 25, 0.11)',
-    // Intact 3-stop radial gradient illuminating toward the center
-    backCenter: isDark ? '#202735' : '#FFFFFF',
-    backMid: isDark ? '#11161F' : '#F3F1EC',
-    backEdge: isDark ? '#07090D' : '#E2DDD4',
+    // Rolled-back brass foil stops matching 92f73ca
     brassStops: isDark
-      ? ['#7A5A1A', '#DEAF56', '#FFF2C2', '#CDA036', '#5E4108']
-      : ['#6E4D0B', '#B88724', '#F5E09B', '#94680F', '#4E3606'],
-    crestSideDark: isDark ? '#2E2005' : '#3C2804',
-    crestSideMid: isDark ? '#5C4110' : '#6A490B',
+      ? ['#8F6B1E', '#DEAF56', '#F4DC9A', '#CDA036', '#7A5A1A']
+      : ['#6E4D0B', '#94680F', '#C6962F', '#94680F', '#5E4108'],
     vignetteTop: isDark ? 'rgba(10, 12, 17, 0.22)' : 'rgba(15, 19, 25, 0.04)',
     vignetteBottom: isDark ? 'rgba(10, 12, 17, 0.78)' : 'rgba(15, 19, 25, 0.38)',
   };
@@ -188,28 +183,10 @@ export class CardTextureGenerator {
    */
   public static generateGoldenCardBackSvg(theme: CardSummonTheme = {}): string {
     const p = resolveCardPalette(theme);
-    const embossOpacity = p.mode === 'dark' ? '0.78' : '0.32';
-
-    const extrusionLayers = Array.from({ length: 7 }, (_, i) => {
-      const step = 7 - i;
-      const dx = (step * 0.095).toFixed(3);
-      const dy = (step * 0.145).toFixed(3);
-      const strokeColor = step > 3 ? p.crestSideDark : p.crestSideMid;
-      return `      <g transform="translate(${dx}, ${dy})" stroke="${strokeColor}" stroke-width="1.95">
-        <rect x="3" y="3" width="18" height="18" rx="5" />
-        <path d="${CardTextureGenerator.BRAND_CREST_Z_PATH}" />
-      </g>`;
-    }).join('\n');
+    const embossOpacity = p.mode === 'dark' ? '0.65' : '0.18';
 
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 1470" width="1050" height="1470" fill="none">
   <defs>
-    <!-- Intact 3-Stop Radial Gradient toward the Center -->
-    <radialGradient id="gold-back-bg" cx="50%" cy="50%" r="72%">
-      <stop offset="0%" stop-color="${p.backCenter}" />
-      <stop offset="58%" stop-color="${p.backMid}" />
-      <stop offset="100%" stop-color="${p.backEdge}" />
-    </radialGradient>
-
     <!-- Studio Brass Metallic Engraving Gradient -->
     <linearGradient id="gold-foil-grad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="${p.brassStops[0]}" />
@@ -226,13 +203,14 @@ export class CardTextureGenerator {
       <stop offset="100%" stop-color="${p.brass}" stop-opacity="0.9" />
     </linearGradient>
 
-    <!-- Tonal Debossed Etched Pattern Gradient -->
-    <linearGradient id="dark-etched-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="${p.patternMid}" />
-      <stop offset="100%" stop-color="${p.patternDeep}" />
-    </linearGradient>
+    <!-- Reversed Radial Gradient Masked onto Pattern: Dark Inside -> Blue Outside -->
+    <radialGradient id="pattern-radial-color-grad" cx="525" cy="735" r="860" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="${p.patternInner}" />
+      <stop offset="58%" stop-color="${p.patternMid}" />
+      <stop offset="100%" stop-color="${p.patternOuter}" />
+    </radialGradient>
 
-    <!-- Reflective Studio Brass Crest Top Face Gradient -->
+    <!-- Reflective Studio Brass Crest Foil Gradient -->
     <linearGradient id="gold-paper-foil-grad" x1="15%" y1="0%" x2="85%" y2="100%">
       <stop offset="0%" stop-color="${p.brassStops[0]}" />
       <stop offset="25%" stop-color="${p.brassStops[1]}" />
@@ -241,9 +219,9 @@ export class CardTextureGenerator {
       <stop offset="100%" stop-color="${p.brassStops[4]}" />
     </linearGradient>
 
-    <!-- Ground Contact Shadow for 3D Raised Crest -->
-    <filter id="gold-paper-emboss" x="-25%" y="-25%" width="150%" height="150%">
-      <feDropShadow dx="1.2" dy="2.2" stdDeviation="1.4" flood-color="#050609" flood-opacity="${embossOpacity}" />
+    <!-- Rolled-Back Subtle Paper Emboss Drop Shadow -->
+    <filter id="gold-paper-emboss" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#0F1319" flood-opacity="${embossOpacity}" />
     </filter>
 
     <!-- Clip Pattern Strictly to the Yellow / Studio Brass Outer Border -->
@@ -265,18 +243,18 @@ export class CardTextureGenerator {
     </mask>
   </defs>
 
-  <!-- Base Surface (1050x1470, R=72 synchronized with CARD_CORNER_RADIUS) -->
-  <rect width="1050" height="1470" rx="${CardTextureGenerator.CARD_CORNER_RADIUS}" fill="url(#gold-back-bg)" />
+  <!-- Static Grey Card-Back Surface (1050x1470, R=72 synchronized with CARD_CORNER_RADIUS) -->
+  <rect width="1050" height="1470" rx="${CardTextureGenerator.CARD_CORNER_RADIUS}" fill="${p.backBg}" />
 
-  <!-- Etched Tonal Pattern Clipped Inside First (Yellow/Brass) Border Stroke -->
+  <!-- Etched Pattern with Reversed Dark-to-Blue Radial Gradient Clipped Inside First (Yellow/Brass) Border Stroke -->
   <g clip-path="url(#inner-brass-border-clip)">
     <g data-summon-card-etched-pattern="true" mask="url(#card-pattern-radial-mask)">
       <!-- Bottom-right raised paper/metal lip catchlight -->
       <path d="${CardTextureGenerator.CARD_BACK_PATTERN_PATH}" transform="translate(-0.8, -53.3) scale(1.42663)" fill="${p.patternHighlight}" fill-rule="evenodd" />
       <!-- Recessed inner groove shadow -->
       <path d="${CardTextureGenerator.CARD_BACK_PATTERN_PATH}" transform="translate(1.4, -51.1) scale(1.42663)" fill="${p.patternGroove}" fill-rule="evenodd" />
-      <!-- Tonal carved body -->
-      <path d="${CardTextureGenerator.CARD_BACK_PATTERN_PATH}" transform="translate(0, -52.5) scale(1.42663)" fill="url(#dark-etched-grad)" fill-rule="evenodd" />
+      <!-- Pattern body masked with reversed dark-inside to blue-outside radial gradient -->
+      <path d="${CardTextureGenerator.CARD_BACK_PATTERN_PATH}" transform="translate(0, -52.5) scale(1.42663)" fill="url(#pattern-radial-color-grad)" fill-rule="evenodd" />
     </g>
   </g>
 
@@ -286,19 +264,10 @@ export class CardTextureGenerator {
     <rect x="42" y="42" width="966" height="1386" rx="30" fill="none" stroke="${p.outerBorder}" stroke-width="1.5" />
   </g>
 
-  <!-- 3D Extruded Z-in-a-Box Brand Crest matching portfolio/public/logo.svg -->
-  <g data-summon-card-crest="true" transform="translate(525, 735) scale(13) translate(-12, -12)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <g data-summon-card-crest-extrusion="true" filter="url(#gold-paper-emboss)">
-${extrusionLayers}
-    </g>
-    <g stroke="url(#gold-paper-foil-grad)" stroke-width="1.8">
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <path d="${CardTextureGenerator.BRAND_CREST_Z_PATH}" />
-    </g>
-    <g data-summon-card-crest-bevel="true" transform="translate(-0.18, -0.22)" stroke="rgba(255, 252, 232, 0.78)" stroke-width="0.48">
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <path d="${CardTextureGenerator.BRAND_CREST_Z_PATH}" />
-    </g>
+  <!-- Central Z-in-a-Box Brand Crest matching portfolio/public/logo.svg -->
+  <g data-summon-card-crest="true" transform="translate(525, 735) scale(13) translate(-12, -12)" fill="none" stroke="url(#gold-paper-foil-grad)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#gold-paper-emboss)">
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <path d="${CardTextureGenerator.BRAND_CREST_Z_PATH}" />
   </g>
 </svg>`;
   }
@@ -324,16 +293,11 @@ ${extrusionLayers}
       ctx.clip();
     }
 
-    // 1. Intact 3-Stop Radial Gradient Surface toward the Center
-    const bgGrad = ctx.createRadialGradient(525, 735, 60, 525, 735, 860);
-    bgGrad.addColorStop(0, p.backCenter);
-    bgGrad.addColorStop(0.58, p.backMid);
-    bgGrad.addColorStop(1, p.backEdge);
-    ctx.fillStyle = bgGrad;
+    // 1. Static Grey Card-Back Surface (previously used on the etched pattern)
+    ctx.fillStyle = p.backBg;
     ctx.fillRect(0, 0, 1050, 1470);
 
-    // 2. Tonal Etched/Debossed Pattern — Isolated on Offscreen Layer & Clipped Inside Brass Border
-    // (Never use destination-out directly on the main ctx, which punches a hole in bgGrad!)
+    // 2. Etched Pattern — Reversed Dark-to-Blue Radial Gradient Masked on Offscreen Layer & Clipped Inside Brass Border
     if (typeof Path2D !== 'undefined' && typeof document !== 'undefined') {
       try {
         const patternScale = 1.42663;
@@ -346,10 +310,6 @@ ${extrusionLayers}
         const pCtx = patternCanvas.getContext('2d');
 
         if (pCtx) {
-          const etchedGrad = pCtx.createLinearGradient(0, 0, 1050, 1470);
-          etchedGrad.addColorStop(0, p.patternMid);
-          etchedGrad.addColorStop(1, p.patternDeep);
-
           const fillPath = (dx: number, dy: number, fill: string | CanvasGradient) => {
             pCtx.save();
             pCtx.translate(dx, patternOffsetY + dy);
@@ -361,10 +321,24 @@ ${extrusionLayers}
             pCtx.restore();
           };
 
-          // Three-pass debossed letterpress/engraving relief
-          fillPath(-0.8, -0.8, p.patternHighlight);
+          // Mask the reversed dark-inside -> blue-outside radial gradient onto the pattern in card coordinates
+          fillPath(0, 0, '#FFFFFF');
+          pCtx.save();
+          pCtx.globalCompositeOperation = 'source-in';
+          const patternGrad = pCtx.createRadialGradient(525, 735, 60, 525, 735, 860);
+          patternGrad.addColorStop(0, p.patternInner);
+          patternGrad.addColorStop(0.58, p.patternMid);
+          patternGrad.addColorStop(1, p.patternOuter);
+          pCtx.fillStyle = patternGrad;
+          pCtx.fillRect(0, 0, 1050, 1470);
+          pCtx.restore();
+
+          // Tuck recessed groove shadow & raised paper/metal lip behind the masked pattern body
+          pCtx.save();
+          pCtx.globalCompositeOperation = 'destination-over';
           fillPath(1.4, 1.4, p.patternGroove);
-          fillPath(0, 0, etchedGrad);
+          fillPath(-0.8, -0.8, p.patternHighlight);
+          pCtx.restore();
 
           // Smooth inward radial fade applied ONLY to the offscreen pattern layer
           pCtx.save();
@@ -421,48 +395,12 @@ ${extrusionLayers}
     drawRoundedRect(ctx, 42, 42, 966, 1386, CardTextureGenerator.computeConcentricRadius(CardTextureGenerator.CARD_CORNER_RADIUS, 42)); // 30
     ctx.stroke();
 
-    // 4. 3D Extruded Z-in-a-Box Brand Crest matching portfolio/public/logo.svg
-    const strokeCrest = () => {
-      drawRoundedRect(ctx, 3, 3, 18, 18, 5);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(8, 9);
-      ctx.lineTo(16, 9);
-      ctx.lineTo(8, 15);
-      ctx.lineTo(16, 15);
-      ctx.stroke();
-    };
-
+    // 4. Central Z-in-a-Box Brand Crest matching portfolio/public/logo.svg (rolled back from 3D extrusion)
     ctx.save();
     ctx.translate(525, 735);
     ctx.scale(13, 13);
     ctx.translate(-12, -12);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
 
-    // Extruded antique brass side walls + ground contact shadow (real 3D thickness)
-    const layers = 7;
-    for (let i = layers; i >= 1; i--) {
-      ctx.save();
-      ctx.translate(i * 0.095, i * 0.145);
-      if (i === layers) {
-        ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.85)' : 'rgba(15, 19, 25, 0.36)';
-        ctx.shadowBlur = 18;
-        ctx.shadowOffsetX = 10;
-        ctx.shadowOffsetY = 18;
-      } else {
-        ctx.shadowColor = 'transparent';
-        ctx.shadowBlur = 0;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 0;
-      }
-      ctx.strokeStyle = i > 3 ? p.crestSideDark : p.crestSideMid;
-      ctx.lineWidth = 1.95;
-      strokeCrest();
-      ctx.restore();
-    }
-
-    // Raised specular Studio Brass top face
     const crestGrad = ctx.createLinearGradient(3, 3, 21, 21);
     crestGrad.addColorStop(0, p.brassStops[0]);
     crestGrad.addColorStop(0.25, p.brassStops[1]);
@@ -470,21 +408,24 @@ ${extrusionLayers}
     crestGrad.addColorStop(0.75, p.brassStops[3]);
     crestGrad.addColorStop(1, p.brassStops[4]);
 
-    ctx.shadowColor = 'transparent';
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = 0;
     ctx.strokeStyle = crestGrad;
     ctx.lineWidth = 1.8;
-    strokeCrest();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = isDark ? 'rgba(10, 12, 17, 0.65)' : 'rgba(15, 19, 25, 0.18)';
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 2;
 
-    // Crisp top-left specular bevel catchlight
-    ctx.save();
-    ctx.translate(-0.18, -0.22);
-    ctx.strokeStyle = 'rgba(255, 252, 232, 0.78)';
-    ctx.lineWidth = 0.48;
-    strokeCrest();
-    ctx.restore();
+    drawRoundedRect(ctx, 3, 3, 18, 18, 5);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(8, 9);
+    ctx.lineTo(16, 9);
+    ctx.lineTo(8, 15);
+    ctx.lineTo(16, 15);
+    ctx.stroke();
 
     ctx.restore();
     ctx.restore();
