@@ -15,10 +15,21 @@ function isThemeMode(value: unknown): value is ThemeMode {
   return value === 'light' || value === 'dark';
 }
 
+function resolveSystemMode(): ThemeMode {
+  try {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+  } catch {
+    // Ignore matchMedia errors and fall back to light.
+  }
+  return 'light';
+}
+
 export class ThemeController {
   private readonly root: HTMLElement | null;
   private readonly storageKey: string;
-  private readonly defaultMode: ThemeMode;
+  private readonly defaultMode: ThemeMode | undefined;
   private mode: ThemeMode;
   private readonly listeners = new Set<ThemeListener>();
 
@@ -26,13 +37,13 @@ export class ThemeController {
     this.root =
       options.root ?? (typeof document !== 'undefined' ? document.documentElement : null);
     this.storageKey = options.storageKey ?? THEME_STORAGE_KEY;
-    this.defaultMode = options.defaultMode ?? 'light';
-    this.mode = this.defaultMode;
+    this.defaultMode = options.defaultMode;
+    this.mode = this.defaultMode ?? resolveSystemMode();
   }
 
   public init(): ThemeMode {
     const stored = this.readStorage();
-    this.mode = isThemeMode(stored) ? stored : this.defaultMode;
+    this.mode = isThemeMode(stored) ? stored : (this.defaultMode ?? resolveSystemMode());
     this.applyAttribute(this.mode);
     return this.mode;
   }

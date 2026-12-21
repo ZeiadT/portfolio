@@ -20,7 +20,7 @@ class App {
   private projectDetailsModal: ProjectDetailsModal;
 
   constructor() {
-    this.themeController = new ThemeController({ defaultMode: 'light' });
+    this.themeController = new ThemeController();
     const initialMode = this.themeController.init();
 
     this.projectDetailsModal = new ProjectDetailsModal({ initialTheme: initialMode });

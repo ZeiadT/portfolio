@@ -667,3 +667,9 @@ git commit -m "feat(app): add EditorialFooterSection and complete Light-primary 
 ## Post-Manual-Test Simplification Update (2026-12-21)
 - Removed sections below the projects carousel (`SystemsCraftSection`, `EditorialFooterSection`, and `portfolio/src/data/craft.ts`) along with their mount containers in `portfolio/index.html` and orchestration in `portfolio/src/main.ts`.
 - Replaced `portfolio/public/logo.svg` with the standalone Z-in-a-box SVG brand mark (with `prefers-color-scheme: dark` stroke support).
+
+## Device-Default Theme Update (2026-12-21)
+- Changed `ThemeController` default resolution (when `options.defaultMode` is omitted and `localStorage` holds no valid `'light' | 'dark'` entry) to inspect `window.matchMedia('(prefers-color-scheme: dark)').matches`, falling back safely to `'light'` if unavailable or throwing.
+- Removed the hardcoded `{ defaultMode: 'light' }` override from `portfolio/src/main.ts` so the app boots with the user's device preference while keeping the docked theme toggle button fully active (persisting manual overrides in `localStorage`).
+- Updated the inline FOUC-prevention script in `portfolio/index.html` to apply `data-theme="dark"` when stored theme is `'dark'`, or when no valid theme is stored and `prefers-color-scheme: dark` matches.
+- **Test Plan**: Cover in `ThemeController.test.ts`: (1) dark device preference with empty/invalid storage selects `'dark'`, (2) stored `'light'` overrides dark device preference and vice versa, (3) explicit `defaultMode` overrides device preference, and (4) throwing `matchMedia` falls back cleanly to `'light'`.
