@@ -150,8 +150,11 @@ describe('ProfileHeader Component', () => {
 
     const setThemeSpy = vi.fn();
     (header as any).bioComponent.setTheme = setThemeSpy;
+    const cardSetThemeSpy = vi.spyOn(CardSummonEngine.prototype, 'setTheme');
     header.setTheme('dark');
     expect(setThemeSpy).toHaveBeenCalledWith('dark');
+    expect(cardSetThemeSpy).toHaveBeenCalledWith('dark');
+    cardSetThemeSpy.mockRestore();
   });
 
   it('cleans up all subcomponents and DOM on destroy', () => {

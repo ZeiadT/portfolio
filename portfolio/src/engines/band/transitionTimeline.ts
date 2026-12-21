@@ -12,6 +12,7 @@ export interface BandToNavOptions {
   appContainer?: HTMLElement | null;
   marqueeCanvas?: HTMLCanvasElement | null;
   bentoController?: BentoRevealController | null;
+  bandSplashBg?: string;
   bandSplashInk?: string;
   inkPrimary?: string;
   navBg?: string;
@@ -82,6 +83,7 @@ export function buildBandToNavTimeline(options: BandToNavOptions): gsap.core.Tim
     appContainer,
     marqueeCanvas,
     bentoController,
+    bandSplashBg = LIGHT_STUDIO_PALETTE.bandSplashBg,
     bandSplashInk = LIGHT_STUDIO_PALETTE.bandSplashInk,
     inkPrimary = LIGHT_STUDIO_PALETTE.inkPrimary,
     navBg = LIGHT_STUDIO_PALETTE.navBg,
@@ -273,21 +275,32 @@ export function buildBandToNavTimeline(options: BandToNavOptions): gsap.core.Tim
   const currentBandTop = d.top;
 
   brandBar.style.transform = `translateY(${currentBandTop}px)`;
-  gsap.set(brandBar, { y: currentBandTop, height: d.height });
+  gsap.set(brandBar, { y: currentBandTop, height: d.height, backgroundColor: bandSplashBg });
 
   tl.call(() => onAscentStart?.(), [], 'ascent');
 
-  // Brand bar ascends to y: 0, collapses to nav height v, and transitions background to frosted navBg
+  // Brand bar ascends to y: 0 and collapses to nav height v
   tl.to(
     brandBar,
     {
       y: 0,
       height: v,
-      backgroundColor: navBg,
       duration: TRANSITION_TIMINGS.upwardAscent,
       ease: TRANSITION_EASES.bandAscent,
     },
     'ascent'
+  );
+
+  // Fade brand bar background in lockstep with the leftward wordmark glide
+  tl.fromTo(
+    brandBar,
+    { backgroundColor: bandSplashBg },
+    {
+      backgroundColor: navBg,
+      duration: TRANSITION_TIMINGS.logoHorizontalGlide,
+      ease: TRANSITION_EASES.logoGlide,
+    },
+    'glide'
   );
 
   // Flying wordmark ascends vertically and scales to match resting position variant

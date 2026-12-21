@@ -245,6 +245,7 @@ export class ElasticBandEngine implements Engine {
       appContainer,
       marqueeCanvas,
       bentoController,
+      bandSplashBg: palette.bandSplashBg,
       bandSplashInk: palette.bandSplashInk,
       inkPrimary: palette.inkPrimary,
       navBg: palette.navBg,

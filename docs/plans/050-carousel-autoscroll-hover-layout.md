@@ -191,3 +191,7 @@ Extend `CarouselGestureControllerOptions` with optional callbacks:
 ## Atelier Mineral v2 Migration Update (2026-12-20)
 - Aligned `ProjectsSection` header wrapper (`[data-testid="projects-header-wrapper"]`) to `w-full max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8` while keeping `[data-testid="carousel-viewport"]` edge-to-edge (`100vw`).
 - Migrated `ProjectsSection` badge, `CASE STUDY` chip, and Prev/Next controls to Atelier Mineral tokens (`bg-surface-1 shadow-control active:scale-[0.96]`, zero `#ff4421` / `transition-all`).
+
+
+## Manual Test Polish Update (2026-12-21)
+- Aligned `ProjectsSection` header wrapper width & padding (`w-full px-3 sm:px-4 lg:px-6`) with the Bento grid (`#home-profile-section`), dropping `max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8`.

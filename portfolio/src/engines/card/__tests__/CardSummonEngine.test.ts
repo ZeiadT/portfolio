@@ -278,10 +278,10 @@ describe('CardSummonEngine Phase 1 - Dim & Bottom Glow', () => {
       expect(hint?.textContent?.trim()).toBe('Click anywhere to close');
       expect(hint?.className).toContain('absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2');
       expect(hint?.className).toContain('pointer-events-none select-none');
-      expect(hint?.className).toContain('text-amber-200/60');
+      expect(hint?.className).toContain('text-ink-primary/80');
       expect(hint?.className).toContain('backdrop-blur-md');
-      expect(hint?.className).toContain('bg-black/30');
-      expect(hint?.className).toContain('border-amber-500/10');
+      expect(hint?.className).toContain('bg-surface-1/80');
+      expect(hint?.className).toContain('border-border-subtle');
       expect(hint?.className).toContain('opacity-0');
     });
 
@@ -919,11 +919,25 @@ describe('Phase 4: TCG Mystic Sigil Card Back Design', () => {
     const frameRect = svg?.querySelector('[data-summon-card-back-frame] rect');
     expect(frameRect?.getAttribute('rx')).toBe('16');
 
-    // Crest uses reflective gold paper gradient rather than vermilion primary color
-    const crestPath = svg?.querySelector('[data-summon-card-crest] path');
-    expect(crestPath?.getAttribute('fill')).toMatch(/gold|foil/i);
-    expect(crestPath?.getAttribute('transform')).toContain('scale(0.176)');
-    expect(crestPath?.getAttribute('stroke-width')).toBe('0.91');
+    // Crest uses Z-in-a-box brand crest matching portfolio/public/logo.svg
+    const crestGroup = svg?.querySelector('[data-summon-card-crest]');
+    expect(crestGroup?.getAttribute('stroke')).toMatch(/gold|foil/i);
+    expect(crestGroup?.getAttribute('stroke-width')).toBe('1.8');
+    expect(crestGroup?.querySelector('rect')?.getAttribute('rx')).toBe('5');
+    expect(crestGroup?.querySelector('path')?.getAttribute('d')).toBe('M8 9h8l-8 6h8');
+  });
+
+  it('supports live setTheme("dark") and setTheme("light") updates while open', () => {
+    engine = new CardSummonEngine({ theme: { mode: 'light' } });
+    engine.open();
+
+    expect(document.querySelector('[data-summon-card-back]')?.innerHTML).toContain('#1753CB');
+    expect(document.querySelector('[data-summon-card-back]')?.innerHTML).toContain('#94680F');
+
+    engine.setTheme('dark');
+
+    expect(document.querySelector('[data-summon-card-back]')?.innerHTML).toContain('#77ABF7');
+    expect(document.querySelector('[data-summon-card-back]')?.innerHTML).toContain('#DEAF56');
   });
 
   it('renders default theme colors in the Mystic Sigil SVG definitions', () => {

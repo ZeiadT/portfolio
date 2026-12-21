@@ -1,4 +1,5 @@
-import type { Engine } from '@/domain/types';
+import type { Engine, ThemeMode } from '@/domain/types';
+import { getStudioPalette } from '@/data/studioPalettes';
 import { gsap } from 'gsap';
 import type { CardFaceRenderer } from './renderers/CardFaceRenderer';
 import { MythicCardFaceRenderer } from './renderers/MythicCardFaceRenderer';
@@ -10,9 +11,10 @@ export type { CardFaceRenderer };
 export { MythicCardFaceRenderer, EditorialCardFaceRenderer };
 
 export interface CardSummonTheme {
-  primaryColor?: string; // default: '#1753CB' (Signal Cobalt)
-  coreColor?: string;    // default: '#ffffff'
-  accentColor?: string;  // default: '#DEAF56' (Studio Brass)
+  mode?: ThemeMode;      // default: 'light' (Atelier Mineral Light-primary)
+  primaryColor?: string; // default: '#1753CB' (light) / '#77ABF7' (dark)
+  coreColor?: string;    // default: '#ffffff' (light) / '#F1EFEB' (dark)
+  accentColor?: string;  // default: '#94680F' (light) / '#DEAF56' (dark)
 }
 
 export interface CardSummonStats {
@@ -87,6 +89,9 @@ export class CardSummonEngine implements Engine {
   private flipTween: gsap.core.Tween | null = null;
   private maskTween: gsap.core.Tween | null = null;
   private options: CardSummonOptions;
+  private currentMode: ThemeMode;
+  private resolvedCardData: CardSummonData | null = null;
+  private sigilId: string = '';
 
   private boundOnKeyDown: ((e: KeyboardEvent) => void) | null = null;
   private previousActiveElement: HTMLElement | null = null;
@@ -99,7 +104,128 @@ export class CardSummonEngine implements Engine {
 
   constructor(options: CardSummonOptions = {}) {
     this.options = options;
+    this.currentMode = options.theme?.mode ?? 'light';
     this.faceRenderer = this.options.faceRenderer ?? new MythicCardFaceRenderer();
+  }
+
+  private resolveTheme(): Required<CardSummonTheme> {
+    const mode = this.currentMode;
+    const isDark = mode === 'dark';
+    const studio = getStudioPalette(mode);
+    const hasCustomOverride =
+      this.options.theme && this.options.theme.mode === undefined;
+    return {
+      mode,
+      primaryColor: hasCustomOverride
+        ? (this.options.theme?.primaryColor ?? (isDark ? studio.accentText : studio.accentSolid))
+        : (isDark ? studio.accentText : studio.accentSolid),
+      coreColor: hasCustomOverride
+        ? (this.options.theme?.coreColor ?? (isDark ? studio.inkPrimary : '#ffffff'))
+        : (isDark ? studio.inkPrimary : '#ffffff'),
+      accentColor: hasCustomOverride
+        ? (this.options.theme?.accentColor ?? studio.foilBrass)
+        : studio.foilBrass,
+    };
+  }
+
+  private buildCardBackSvg(theme: Required<CardSummonTheme>, sigilId: string): string {
+    const isDark = theme.mode === 'dark';
+    const studio = getStudioPalette(theme.mode);
+    const brassStops = isDark
+      ? ['#8F6B1E', '#DEAF56', '#F4DC9A', '#CDA036', '#7A5A1A']
+      : ['#6E4D0B', '#94680F', '#C6962F', '#94680F', '#5E4108'];
+    const patternFill = isDark ? '#141820' : '#E9E6E1';
+    const embossOpacity = isDark ? '0.65' : '0.18';
+
+    return `
+      <svg viewBox="0 0 350 490" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="${sigilId}-bg" cx="50%" cy="50%" r="75%">
+            <stop offset="0%" stop-color="${studio.cardPlate.gradStart}" />
+            <stop offset="100%" stop-color="${studio.cardPlate.gradEnd}" />
+          </radialGradient>
+          <linearGradient id="${sigilId}-energy" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${theme.primaryColor}" stop-opacity="0.9" />
+            <stop offset="50%" stop-color="${theme.coreColor}" stop-opacity="1" />
+            <stop offset="100%" stop-color="${theme.accentColor}" stop-opacity="0.8" />
+          </linearGradient>
+          <linearGradient id="${sigilId}-gold-foil" x1="15%" y1="0%" x2="85%" y2="100%">
+            <stop offset="0%" stop-color="${brassStops[0]}" />
+            <stop offset="25%" stop-color="${brassStops[1]}" />
+            <stop offset="50%" stop-color="${brassStops[2]}" />
+            <stop offset="75%" stop-color="${brassStops[3]}" />
+            <stop offset="100%" stop-color="${brassStops[4]}" />
+          </linearGradient>
+          <filter id="${sigilId}-paper-emboss" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#0F1319" flood-opacity="${embossOpacity}" />
+          </filter>
+          <linearGradient id="${sigilId}-border" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="${brassStops[1]}" stop-opacity="0.85" />
+            <stop offset="50%" stop-color="${brassStops[2]}" stop-opacity="0.7" />
+            <stop offset="100%" stop-color="${brassStops[0]}" stop-opacity="0.6" />
+          </linearGradient>
+          <radialGradient id="${sigilId}-radial-mask-grad" cx="175" cy="245" r="200" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#000000" />
+            <stop offset="15%" stop-color="#141414" />
+            <stop offset="35%" stop-color="#454545" />
+            <stop offset="60%" stop-color="#8a8a8a" />
+            <stop offset="85%" stop-color="#d0d0d0" />
+            <stop offset="100%" stop-color="#ffffff" />
+          </radialGradient>
+          <mask id="${sigilId}-pattern-radial-mask">
+            <rect width="350" height="490" fill="url(#${sigilId}-radial-mask-grad)" />
+          </mask>
+        </defs>
+
+        <!-- Atelier Mineral Card Surface (350x490, R=24) -->
+        <rect width="350" height="490" rx="24" fill="url(#${sigilId}-bg)" />
+
+        <!-- Outer Studio Brass & Signal Cobalt Frame (Concentric: 24 - 8 = 16, 24 - 12 = 12) -->
+        <g data-summon-card-back-frame>
+          <rect x="8" y="8" width="334" height="474" rx="16" fill="none" stroke="url(#${sigilId}-border)" stroke-width="1.5" />
+          <rect x="12" y="12" width="326" height="466" rx="12" fill="none" stroke="${theme.primaryColor}" stroke-opacity="0.32" stroke-width="1" stroke-dasharray="6 4" />
+        </g>
+
+        <!-- Etched Mineral Pattern Background with Smooth Inward Radial Fade -->
+        <g data-summon-card-etched-pattern mask="url(#${sigilId}-pattern-radial-mask)">
+          <path d="${CardTextureGenerator.CARD_BACK_PATTERN_PATH}" transform="translate(0.5, -17) scale(0.47554)" fill="${isDark ? '#0A0C11' : '#FFFFFF'}" fill-opacity="0.6" fill-rule="evenodd" />
+          <path d="${CardTextureGenerator.CARD_BACK_PATTERN_PATH}" transform="translate(0, -17.5) scale(0.47554)" fill="${patternFill}" fill-opacity="${isDark ? '0.85' : '0.55'}" fill-rule="evenodd" />
+        </g>
+
+        <!-- Central Z-in-a-Box Brand Crest matching portfolio/public/logo.svg -->
+        <g data-summon-card-crest transform="translate(175, 245) scale(4.333) translate(-12, -12)" fill="none" stroke="url(#${sigilId}-gold-foil)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#${sigilId}-paper-emboss)">
+          <rect x="3" y="3" width="18" height="18" rx="5" />
+          <path d="${CardTextureGenerator.BRAND_CREST_Z_PATH}" />
+        </g>
+      </svg>
+    `;
+  }
+
+  /**
+   * Synchronizes the summon modal and 3D card textures with the active Atelier Mineral theme mode.
+   */
+  public setTheme(mode: ThemeMode): void {
+    this.currentMode = mode;
+    if (this.options.theme) {
+      this.options.theme = { ...this.options.theme, mode };
+    }
+    if (!this.isDialogOpen) return;
+
+    const theme = this.resolveTheme();
+    if (this.cardBackEl && this.sigilId) {
+      this.cardBackEl.innerHTML = this.buildCardBackSvg(theme, this.sigilId);
+    }
+    if (this.cardFaceEl && this.resolvedCardData) {
+      this.faceRenderer.render(this.cardFaceEl, this.resolvedCardData, theme);
+      if (this.frontMaskEl) {
+        this.cardFaceEl.appendChild(this.frontMaskEl);
+      }
+    }
+    if (this.cardAuraEl) {
+      this.cardAuraEl.style.background = `radial-gradient(circle at center, ${theme.coreColor} 0%, ${theme.primaryColor} 60%, transparent 100%)`;
+      this.cardAuraEl.style.boxShadow = `0 0 50px 10px ${theme.primaryColor}80, 0 0 100px 30px ${theme.primaryColor}40`;
+    }
+    this.threeCardModel?.setTheme(theme);
   }
 
   /**
@@ -269,9 +395,10 @@ export class CardSummonEngine implements Engine {
       }
     }
 
-    // Resolve theme colors
-    const primaryColor = this.options.theme?.primaryColor ?? '#1753CB';
-    const coreColor = this.options.theme?.coreColor ?? '#ffffff';
+    // Resolve Atelier Mineral theme tokens
+    const resolvedTheme = this.resolveTheme();
+    const primaryColor = resolvedTheme.primaryColor;
+    const coreColor = resolvedTheme.coreColor;
     const gradientId = `summon-glow-${Math.random().toString(36).slice(2, 9)}`;
 
     // Create modal dialog container
@@ -361,87 +488,14 @@ export class CardSummonEngine implements Engine {
     card.style.transformStyle = 'preserve-3d';
 
     const sigilId = `sigil-${Math.random().toString(36).slice(2, 9)}`;
+    this.sigilId = sigilId;
 
     // Double-sided 3D card faces
     const cardBack = document.createElement('div');
     cardBack.setAttribute('data-summon-card-back', '');
     cardBack.className = 'absolute inset-0 rounded-3xl overflow-hidden pointer-events-none select-none [backface-visibility:hidden]';
     cardBack.style.backfaceVisibility = 'hidden';
-    cardBack.innerHTML = `
-      <svg viewBox="0 0 350 490" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <defs>
-          <radialGradient id="${sigilId}-bg" cx="50%" cy="50%" r="75%">
-            <stop offset="0%" stop-color="#141419" />
-            <stop offset="60%" stop-color="#0a0a0d" />
-            <stop offset="100%" stop-color="#050507" />
-          </radialGradient>
-          <linearGradient id="${sigilId}-energy" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="${primaryColor}" stop-opacity="0.9" />
-            <stop offset="50%" stop-color="${coreColor}" stop-opacity="1" />
-            <stop offset="100%" stop-color="${primaryColor}" stop-opacity="0.8" />
-          </linearGradient>
-          <linearGradient id="${sigilId}-gold-foil" x1="15%" y1="0%" x2="85%" y2="100%">
-            <stop offset="0%" stop-color="#735518" />
-            <stop offset="18%" stop-color="#b88d2c" />
-            <stop offset="35%" stop-color="#fdf0a6" />
-            <stop offset="48%" stop-color="#ffffff" />
-            <stop offset="55%" stop-color="#fff4b8" />
-            <stop offset="72%" stop-color="#cda036" />
-            <stop offset="88%" stop-color="#8f6b1e" />
-            <stop offset="100%" stop-color="#5a4110" />
-          </linearGradient>
-          <filter id="${sigilId}-paper-emboss" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#000000" flood-opacity="0.85" />
-          </filter>
-          <radialGradient id="${sigilId}-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="${coreColor}" stop-opacity="0.9" />
-            <stop offset="40%" stop-color="${primaryColor}" stop-opacity="0.6" />
-            <stop offset="100%" stop-color="${primaryColor}" stop-opacity="0" />
-          </radialGradient>
-          <linearGradient id="${sigilId}-border" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="${coreColor}" stop-opacity="0.6" />
-            <stop offset="50%" stop-color="${primaryColor}" stop-opacity="0.4" />
-            <stop offset="100%" stop-color="${coreColor}" stop-opacity="0.2" />
-          </linearGradient>
-          <linearGradient id="${sigilId}-etched" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#050508" stop-opacity="0.95" />
-            <stop offset="50%" stop-color="#030305" stop-opacity="0.9" />
-            <stop offset="100%" stop-color="#020204" stop-opacity="0.85" />
-          </linearGradient>
-          <radialGradient id="${sigilId}-radial-mask-grad" cx="175" cy="245" r="200" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#000000" />
-            <stop offset="15%" stop-color="#141414" />
-            <stop offset="35%" stop-color="#454545" />
-            <stop offset="60%" stop-color="#8a8a8a" />
-            <stop offset="85%" stop-color="#d0d0d0" />
-            <stop offset="100%" stop-color="#ffffff" />
-          </radialGradient>
-          <mask id="${sigilId}-pattern-radial-mask">
-            <rect width="350" height="490" fill="url(#${sigilId}-radial-mask-grad)" />
-          </mask>
-        </defs>
-
-        <!-- Obsidian Glass Surface (350x490, R=24) -->
-        <rect width="350" height="490" rx="24" fill="url(#${sigilId}-bg)" />
-
-        <!-- Outer Obsidian & Metallic Frame (Concentric: 24 - 8 = 16, 24 - 12 = 12) -->
-        <g data-summon-card-back-frame>
-          <rect x="8" y="8" width="334" height="474" rx="16" fill="none" stroke="url(#${sigilId}-border)" stroke-width="1.5" />
-          <rect x="12" y="12" width="326" height="466" rx="12" fill="none" stroke="${primaryColor}" stroke-opacity="0.25" stroke-width="1" stroke-dasharray="6 4" />
-        </g>
-
-        <!-- Etched Doodle Pattern Background with Smooth Inward Radial Fade (Black-on-Black) -->
-        <g data-summon-card-etched-pattern mask="url(#${sigilId}-pattern-radial-mask)">
-          <path d="${CardTextureGenerator.CARD_BACK_PATTERN_PATH}" transform="translate(0.5, -17) scale(0.47554)" fill="#000000" fill-opacity="0.85" fill-rule="evenodd" />
-          <path d="${CardTextureGenerator.CARD_BACK_PATTERN_PATH}" transform="translate(0, -17.5) scale(0.47554)" fill="url(#${sigilId}-etched)" fill-rule="evenodd" />
-        </g>
-
-        <!-- Central Reflective Golden Paper Star Crest (Tactile Emboss without Neon Halo) -->
-        <g data-summon-card-crest transform="translate(175, 245)" filter="url(#${sigilId}-paper-emboss)">
-          <path d="${CardTextureGenerator.STAR_CREST_PATH}" transform="scale(0.176) translate(-300, -300)" fill="url(#${sigilId}-gold-foil)" stroke="#ffd700" stroke-width="0.91" fill-rule="evenodd" />
-        </g>
-      </svg>
-    `;
+    cardBack.innerHTML = this.buildCardBackSvg(resolvedTheme, sigilId);
 
     // Card Face placeholder (rotated 180deg on Y axis)
     const cardFace = document.createElement('div');
@@ -475,18 +529,15 @@ export class CardSummonEngine implements Engine {
       },
     };
 
-    const theme: CardSummonTheme = {
-      primaryColor,
-      coreColor,
-      ...this.options.theme,
-    };
+    const theme: CardSummonTheme = resolvedTheme;
+    this.resolvedCardData = cardData;
 
     this.faceRenderer.render(cardFace, cardData, theme);
 
-    // Frosted Obsidian Glass Concealment Veil
+    // Frosted Concealment Veil
     const frontMask = document.createElement('div');
     frontMask.setAttribute('data-summon-card-front-mask', '');
-    frontMask.className = 'absolute inset-0 z-20 rounded-3xl overflow-hidden pointer-events-none select-none backdrop-blur-xl bg-[#020204]/90';
+    frontMask.className = 'absolute inset-0 z-20 rounded-3xl overflow-hidden pointer-events-none select-none backdrop-blur-xl bg-surface-1/90';
 
     const sheen = document.createElement('div');
     sheen.setAttribute('data-summon-card-front-sheen', '');
@@ -636,7 +687,7 @@ export class CardSummonEngine implements Engine {
     const dismissHint = document.createElement('div');
     dismissHint.setAttribute('data-summon-dismiss-hint', '');
     dismissHint.className =
-      'absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 z-30 pointer-events-none select-none px-4 py-2 rounded-full font-mono text-xs tracking-widest uppercase text-amber-200/60 backdrop-blur-md bg-black/30 border border-amber-500/10 opacity-0';
+      'absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 z-30 pointer-events-none select-none px-4 py-2 rounded-full font-mono text-xs tracking-widest uppercase text-ink-primary/80 backdrop-blur-md bg-surface-1/80 border border-border-subtle opacity-0';
     dismissHint.textContent = 'Click anywhere to close';
     modal.appendChild(dismissHint);
     this.dismissHintEl = dismissHint;

@@ -85,8 +85,16 @@ describe('CardTextureGenerator (Unit Tests)', () => {
   };
 
   const mockTheme: CardSummonTheme = {
+    mode: 'light',
     primaryColor: '#1753CB',
-    coreColor: '#ffffff',
+    coreColor: '#FFFFFF',
+    accentColor: '#94680F',
+  };
+
+  const darkTheme: CardSummonTheme = {
+    mode: 'dark',
+    primaryColor: '#77ABF7',
+    coreColor: '#F1EFEB',
     accentColor: '#DEAF56',
   };
 
@@ -127,7 +135,7 @@ describe('CardTextureGenerator (Unit Tests)', () => {
       expect(svg).not.toMatch(/Quadrant Constellation/i);
     });
 
-    it('contains reflective golden paper central star crest with emboss shadow and no neon bloom glow', () => {
+    it('contains central Z-in-a-box brand crest matching portfolio/public/logo.svg with emboss shadow and no neon bloom glow', () => {
       const svg = CardTextureGenerator.generateGoldenCardBackSvg(mockTheme);
 
       expect(svg).toContain('data-summon-card-crest');
@@ -135,12 +143,10 @@ describe('CardTextureGenerator (Unit Tests)', () => {
       expect(svg).not.toContain('id="golden-glow"');
       expect(svg).not.toContain('<feGaussianBlur');
 
-      // Reflective golden paper deboss/emboss drop shadow and specular foil gradient
+      // Reflective brass paper deboss/emboss drop shadow and foil gradient
       expect(svg).toMatch(/gold-paper-emboss|feDropShadow/i);
       expect(svg).toContain('gold-paper-foil-grad');
-      expect(svg).toMatch(/<stop[^>]+stop-color=["']#ffffff["']/i);
       expect(svg).toContain('filter="url(#gold-paper-emboss)"');
-      expect(svg).toContain('fill="url(#gold-paper-foil-grad)"');
 
       // Bright circle disk under the logo should remain removed
       expect(svg).not.toMatch(/<circle[^>]+fill=["']url\(#gold-crest-glow\)["']/);
@@ -148,30 +154,37 @@ describe('CardTextureGenerator (Unit Tests)', () => {
       expect(svg).not.toMatch(/<circle[^>]+r=["']90["']/);
     });
 
-    it('uses mysterious dark obsidian tones in the etched pattern instead of white highlights', () => {
-      const svg = CardTextureGenerator.generateGoldenCardBackSvg(mockTheme);
+    it('uses porcelain mineral tones in light mode and obsidian mineral tones in dark mode for the etched pattern', () => {
+      const lightSvg = CardTextureGenerator.generateGoldenCardBackSvg(mockTheme);
+      expect(lightSvg).toContain('data-summon-card-etched-pattern');
+      expect(lightSvg).toContain('#FFFFFF');
+      expect(lightSvg).toContain('#F3F4F7');
+      expect(lightSvg).toContain('card-pattern-radial-mask');
 
-      expect(svg).toContain('data-summon-card-etched-pattern');
-      // Should feature deep dark obsidian tones for debossed etching
-      expect(svg).toMatch(/#020204|#030305|#050508|#08080c|#040406/i);
-      // Radial mask should provide continuous inward fade
-      expect(svg).toContain('card-pattern-radial-mask');
+      const darkSvg = CardTextureGenerator.generateGoldenCardBackSvg(darkTheme);
+      expect(darkSvg).toContain('#141820');
+      expect(darkSvg).toContain('#0E1117');
+      expect(darkSvg).not.toContain('#09090b');
     });
 
-    it('incorporates rich metallic gold palette and theme colors', () => {
-      const svg = CardTextureGenerator.generateGoldenCardBackSvg(mockTheme);
+    it('incorporates Studio Brass & Signal Cobalt palette and theme colors in both light and dark modes', () => {
+      const lightSvg = CardTextureGenerator.generateGoldenCardBackSvg(mockTheme);
+      expect(lightSvg).toContain('#94680F'); // light Studio Brass
+      expect(lightSvg).toContain('#1753CB'); // light Signal Cobalt
+      expect(lightSvg).toContain('#FFFFFF'); // coreColor
 
-      expect(svg).toMatch(/#ffd700|#d4af37|#e5b85c|#8a6d2b/i);
-      expect(svg).toContain('#1753CB'); // primaryColor
-      expect(svg).toContain('#ffffff'); // coreColor
+      const darkSvg = CardTextureGenerator.generateGoldenCardBackSvg(darkTheme);
+      expect(darkSvg).toContain('#DEAF56'); // dark Studio Brass
+      expect(darkSvg).toContain('#77ABF7'); // dark Signal Cobalt
     });
 
-    it('gracefully handles empty theme parameters with default fallback colors', () => {
+    it('gracefully handles empty theme parameters with Atelier Mineral light-primary defaults', () => {
       const svg = CardTextureGenerator.generateGoldenCardBackSvg();
 
       expect(typeof svg).toBe('string');
       expect(svg).toContain('viewBox="0 0 1050 1470"');
-      expect(svg).toContain('#1753CB'); // default primaryColor
+      expect(svg).toContain('#1753CB'); // default light Signal Cobalt
+      expect(svg).toContain('#94680F'); // default light Studio Brass
     });
 
     it('adapts custom theme primaryColor, coreColor, and accentColor', () => {
@@ -187,19 +200,16 @@ describe('CardTextureGenerator (Unit Tests)', () => {
       expect(svg).toContain('#e0a020');
     });
 
-    it('integrates the vector star crest scaled 10% larger (scale 0.528) with calibrated stroke-width="1.3636" on card back', () => {
+    it('replaces legacy cat mask and star crests with the Z-in-a-box brand crest matching portfolio/public/logo.svg', () => {
       const svg = CardTextureGenerator.generateGoldenCardBackSvg(mockTheme);
 
-      // Verify the vector star crest path is present
-      expect(CardTextureGenerator.STAR_CREST_PATH).toBeDefined();
-      expect(svg).toContain(CardTextureGenerator.STAR_CREST_PATH);
-      expect(svg).toContain('fill-rule="evenodd"');
-      expect(svg).toContain('fill="url(#gold-paper-foil-grad)"');
-      expect(svg).toContain('stroke="#ffd700"');
-      expect(svg).toContain('scale(0.528)');
-      expect(svg).toMatch(/stroke-width=["']1\.36(36)?["']/);
-
-      // Verify old Ace diamond polygon is cleanly removed
+      expect(CardTextureGenerator.BRAND_CREST_Z_PATH).toBe('M8 9h8l-8 6h8');
+      expect((CardTextureGenerator as unknown as Record<string, unknown>).CAT_MASK_PATH).toBeUndefined();
+      expect(svg).toContain('<rect x="3" y="3" width="18" height="18" rx="5"');
+      expect(svg).toContain('d="M8 9h8l-8 6h8"');
+      expect(svg).toContain('stroke-width="1.8"');
+      expect(svg).toContain('stroke-linecap="round"');
+      expect(svg).toContain('stroke-linejoin="round"');
       expect(svg).not.toContain('polygon points="0,-126 84,0 0,126 -84,0"');
     });
 
@@ -219,7 +229,7 @@ describe('CardTextureGenerator (Unit Tests)', () => {
   });
 
   describe('drawGoldenCardBackContent', () => {
-    it('renders golden card back onto canvas context with concentric radii and reflective gold crest', () => {
+    it('renders card back onto canvas context with concentric radii and Z-in-a-box brand crest', () => {
       const canvas = document.createElement('canvas');
       canvas.width = 1050;
       canvas.height = 1470;
@@ -236,20 +246,25 @@ describe('CardTextureGenerator (Unit Tests)', () => {
       expect(spy).toHaveBeenCalledWith(expect.anything(), 24, 24, 1002, 1422, 48);
       expect(spy).toHaveBeenCalledWith(expect.anything(), 36, 36, 978, 1398, 36);
       expect(spy).toHaveBeenCalledWith(expect.anything(), 42, 42, 966, 1386, 30);
+      // Z-in-a-box crest rounded box (x=3, y=3, w=18, h=18, r=5)
+      expect(spy).toHaveBeenCalledWith(expect.anything(), 3, 3, 18, 18, 5);
 
-      // Crest must not use neon shadowBlur=16 or neon gold glow
+      // Crest must not use neon shadowBlur=16
       expect(ctx.shadowBlur).not.toBe(16);
-      expect(ctx.shadowColor).not.toBe('rgba(255, 215, 0, 0.65)');
 
       expect(ctx.fillRect).toHaveBeenCalled();
       expect(ctx.stroke).toHaveBeenCalled();
       expect(ctx.save).toHaveBeenCalled();
       expect(ctx.restore).toHaveBeenCalled();
 
-      // Back crest scale & stroke thickness in Canvas 2D
-      expect(ctx.scale).toHaveBeenCalledWith(0.528, 0.528);
-      expect(ctx.lineWidth).toBeGreaterThanOrEqual(1.36);
-      expect(ctx.lineWidth).toBeLessThanOrEqual(1.37);
+      // Z crest uses logo.svg stroke-width="1.8"
+      expect(ctx.lineWidth).toBeCloseTo(1.8, 2);
+
+      // Z path strokes M8 9h8l-8 6h8
+      expect(ctx.moveTo).toHaveBeenCalledWith(8, 9);
+      expect(ctx.lineTo).toHaveBeenCalledWith(16, 9);
+      expect(ctx.lineTo).toHaveBeenCalledWith(8, 15);
+      expect(ctx.lineTo).toHaveBeenCalledWith(16, 15);
 
       spy.mockRestore();
     });
@@ -363,7 +378,7 @@ describe('CardTextureGenerator (Unit Tests)', () => {
       expect(textureFull).toBeInstanceOf(THREE.CanvasTexture);
     });
 
-    it('renders frosted obsidian shroud and golden celestial seal when veilOpacity > 0', () => {
+    it('renders frosted shroud and seal when veilOpacity > 0 in both light and dark modes', () => {
       const canvas = document.createElement('canvas');
       canvas.width = 1050;
       canvas.height = 1470;
@@ -377,28 +392,27 @@ describe('CardTextureGenerator (Unit Tests)', () => {
         return originalDrawRoundedRect.apply(CardTextureGenerator, args);
       });
 
-      CardTextureGenerator.drawFrontCardContent(canvas, mockCardData, mockTheme, {
+      CardTextureGenerator.drawFrontCardContent(canvas, mockCardData, darkTheme, {
         veilOpacity: 1.0,
         foilWipeProgress: 0.0,
       });
 
-      // Golden seal micro-typography should be drawn on canvas
       expect(fillTextSpy).toHaveBeenCalledWith(
         expect.stringMatching(/RESTRICTED ACCESS|CANDIDATE DOSSIER|CLASSIFIED/i),
         expect.any(Number),
         expect.any(Number)
       );
 
-      // Frosted shroud overlay fill must use deep pitch obsidian rgba(2, 2, 4, ...) instead of outdated rgba(7, 7, 11, ...)
-      const usesDeepPitchObsidianShroud = fillStylesUsed.some((style) =>
-        /rgba\(\s*2,\s*2,\s*4\s*,/i.test(style)
-      );
-      expect(usesDeepPitchObsidianShroud).toBe(true);
+      // Dark mode shroud uses Atelier Mineral deep slate rgba(10, 12, 17, ...)
+      expect(fillStylesUsed.some((style) => /rgba\(\s*10,\s*12,\s*17\s*,/i.test(style))).toBe(true);
 
-      const usesOutdatedShading = fillStylesUsed.some((style) =>
-        /rgba\(\s*7,\s*7,\s*11\s*,/i.test(style)
-      );
-      expect(usesOutdatedShading).toBe(false);
+      fillStylesUsed.length = 0;
+      CardTextureGenerator.drawFrontCardContent(canvas, mockCardData, mockTheme, {
+        veilOpacity: 1.0,
+        foilWipeProgress: 0.0,
+      });
+      // Light mode shroud uses warm porcelain alabaster rgba(249, 247, 243, ...)
+      expect(fillStylesUsed.some((style) => /rgba\(\s*249,\s*247,\s*243\s*,/i.test(style))).toBe(true);
 
       vi.restoreAllMocks();
     });
@@ -416,19 +430,13 @@ describe('CardTextureGenerator (Unit Tests)', () => {
         fillStylesUsed.push(String(ctx.fillStyle));
       });
 
-      CardTextureGenerator.drawFrontCardContent(canvas, mockCardData, mockTheme, {
+      CardTextureGenerator.drawFrontCardContent(canvas, mockCardData, darkTheme, {
         veilOpacity: 0.5,
         foilWipeProgress: 0.5,
       });
 
-      // Linear gradient for diagonal foil wipe should be constructed
       expect(createLinearGradientSpy).toHaveBeenCalled();
-
-      // Frosted obsidian base fill must use rgba(2, 2, 4, ...) instead of rgba(7, 7, 11, ...)
-      const usesDeepPitchObsidian = fillStylesUsed.some((style) =>
-        /rgba\(\s*2,\s*2,\s*4\s*,/i.test(style)
-      );
-      expect(usesDeepPitchObsidian).toBe(true);
+      expect(fillStylesUsed.some((style) => /rgba\(\s*10,\s*12,\s*17\s*,/i.test(style))).toBe(true);
 
       ctx.fillRect = originalFillRect;
       vi.restoreAllMocks();
@@ -508,7 +516,7 @@ describe('CardTextureGenerator (Unit Tests)', () => {
         spy.mockRestore();
       });
 
-      it('renders dark radial obsidian gradient on front card face matching the back side', () => {
+      it('renders porcelain radial gradient in Light mode and obsidian radial gradient in Dark mode', () => {
         const canvas = document.createElement('canvas');
         canvas.width = 1050;
         canvas.height = 1470;
@@ -516,46 +524,46 @@ describe('CardTextureGenerator (Unit Tests)', () => {
         const radialSpy = vi.spyOn(ctx, 'createRadialGradient');
 
         CardTextureGenerator.drawFrontCardContent(canvas, mockCardData, mockTheme);
-
-        // Should use radial gradient centered at (525, 735) matching back side
         expect(radialSpy).toHaveBeenCalledWith(525, 735, 120, 525, 735, 800);
+        const lightGrad = radialSpy.mock.results[0]?.value;
+        expect(lightGrad.addColorStop).toHaveBeenCalledWith(0, '#FFFFFF');
+        expect(lightGrad.addColorStop).toHaveBeenCalledWith(1, '#F3F4F7');
 
-        const mockGrad = radialSpy.mock.results[0]?.value;
-        expect(mockGrad).toBeDefined();
-        expect(mockGrad.addColorStop).toHaveBeenCalledWith(0, '#08080b');
-        expect(mockGrad.addColorStop).toHaveBeenCalledWith(0.5, '#040406');
-        expect(mockGrad.addColorStop).toHaveBeenCalledWith(1.0, '#010102');
+        radialSpy.mockClear();
+        CardTextureGenerator.drawFrontCardContent(canvas, mockCardData, darkTheme);
+        const darkGrad = radialSpy.mock.results[0]?.value;
+        expect(darkGrad.addColorStop).toHaveBeenCalledWith(0, '#141820');
+        expect(darkGrad.addColorStop).toHaveBeenCalledWith(1, '#0E1117');
 
         radialSpy.mockRestore();
       });
 
-      it('renders internal front face surfaces with darker recessed obsidian shades', () => {
+      it('renders internal front face surfaces with Atelier Mineral surface-2 wells and neutral portrait outline', () => {
         const canvas = document.createElement('canvas');
         canvas.width = 1050;
         canvas.height = 1470;
         const ctx = canvas.getContext('2d')!;
 
         const fillStylesUsed: string[] = [];
+        const strokeStylesUsed: string[] = [];
         const originalDrawRoundedRect = CardTextureGenerator.drawRoundedRect;
         vi.spyOn(CardTextureGenerator, 'drawRoundedRect').mockImplementation((...args) => {
           fillStylesUsed.push(String(ctx.fillStyle));
+          strokeStylesUsed.push(String(ctx.strokeStyle));
           return originalDrawRoundedRect.apply(CardTextureGenerator, args);
         });
 
         CardTextureGenerator.drawFrontCardContent(canvas, mockCardData, mockTheme);
+        // Light mode wells use warm alabaster #F1EFEB and neutral rgba(0, 0, 0, 0.10) portrait outline
+        expect(fillStylesUsed.some((s) => /#F1EFEB/i.test(s))).toBe(true);
+        expect(strokeStylesUsed.some((s) => /rgba\(\s*0,\s*0,\s*0,\s*0\.10?\s*\)/i.test(s))).toBe(true);
 
-        // Boxed identity & skills (surface container) and stat columns must use pitch obsidian fills with high opacity (>= 0.85)
-        const hasDarkRecessedObsidian = fillStylesUsed.some((style) => {
-          const match = style.match(/rgba\(\s*(?:2,\s*2,\s*4|3,\s*3,\s*5)\s*,\s*([0-9.]+)\s*\)/i);
-          return match ? parseFloat(match[1]) >= 0.85 : false;
-        });
-        expect(hasDarkRecessedObsidian).toBe(true);
-
-        // Faint gold surface wash should no longer be used as surface container background
-        const usesFaintGoldSurface = fillStylesUsed.some((style) =>
-          /rgba\(255,\s*215,\s*0,\s*0\.02\)/i.test(style)
-        );
-        expect(usesFaintGoldSurface).toBe(false);
+        fillStylesUsed.length = 0;
+        strokeStylesUsed.length = 0;
+        CardTextureGenerator.drawFrontCardContent(canvas, mockCardData, darkTheme);
+        // Dark mode wells use mineral slate #1B1F26 and neutral rgba(255, 255, 255, 0.10) portrait outline
+        expect(fillStylesUsed.some((s) => /#1B1F26/i.test(s))).toBe(true);
+        expect(strokeStylesUsed.some((s) => /rgba\(\s*255,\s*255,\s*255,\s*0\.10?\s*\)/i.test(s))).toBe(true);
 
         vi.restoreAllMocks();
       });

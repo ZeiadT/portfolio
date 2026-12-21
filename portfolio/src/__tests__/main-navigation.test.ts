@@ -1,9 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { PROJECTS } from '@/data/projects';
-import { PROFILE_DATA } from '@/data/profile';
 import { ProjectsSection } from '@/components/home/ProjectsSection';
-import { SystemsCraftSection } from '@/components/home/SystemsCraftSection';
-import { EditorialFooterSection } from '@/components/home/EditorialFooterSection';
 import { ProjectDetailsModal } from '@/components/projects/ProjectDetailsModal';
 import { ThemeController } from '@/engines/theme';
 import type { ProjectDetails } from '@/domain/types';
@@ -83,14 +82,7 @@ describe('Main Screen Project Navigation Integration', () => {
     expect(modalSheet?.textContent).toContain('Gusto');
   });
 
-  it('wires SystemsCraftSection proof triggers, ThemeController live switching, and EditorialFooterSection cleanly', () => {
-    const craftContainer = document.createElement('section');
-    craftContainer.id = 'systems-craft-container';
-    const footerContainer = document.createElement('footer');
-    footerContainer.id = 'editorial-footer-container';
-    document.body.appendChild(craftContainer);
-    document.body.appendChild(footerContainer);
-
+  it('propagates ThemeController live switching, removes bottom sections from index.html, and uses Z-in-a-box logo.svg', () => {
     const themeController = new ThemeController({ defaultMode: 'light' });
     const initialMode = themeController.init();
     expect(initialMode).toBe('light');
@@ -108,29 +100,11 @@ describe('Main Screen Project Navigation Integration', () => {
     projectsSection.mount(container);
     const setProjectsThemeSpy = vi.spyOn(projectsSection, 'setTheme');
 
-    const systemsCraft = new SystemsCraftSection({
-      onSelectProject: (project) => {
-        detailsModal?.open(project);
-      },
-    });
-    systemsCraft.mount(craftContainer);
-
-    const footerSection = new EditorialFooterSection({ profile: PROFILE_DATA });
-    footerSection.mount(footerContainer);
-
     const unsubscribe = themeController.subscribe((mode) => {
       projectsSection?.setTheme(mode);
       detailsModal?.setTheme(mode);
     });
 
-    // 1. Clicking Cargo proof chip in SystemsCraftSection opens ProjectDetailsModal
-    const cargoProof = craftContainer.querySelector<HTMLButtonElement>('button[data-proof-project="cargo"]');
-    expect(cargoProof).toBeTruthy();
-    cargoProof?.click();
-    expect(detailsModal.isOpen()).toBe(true);
-    expect(document.querySelector('[data-project-title]')?.textContent?.trim()).toBe('Cargo');
-
-    // 2. Switch to Dusk (light #4247C0 -> dark #8B9BFE) and toggle ThemeController
     detailsModal.open(PROJECTS[0]);
     const lightBadge = document.querySelector('[data-category-badge]') as HTMLElement;
     expect(
@@ -148,14 +122,15 @@ describe('Main Screen Project Navigation Integration', () => {
       darkBadge.style.color === 'rgb(139, 155, 254)'
     ).toBe(true);
 
-    // 3. Footer mounted cleanly below carousel
-    expect(footerContainer.querySelector('[data-footer-monolith]')).toBeTruthy();
+    const indexHtml = readFileSync(resolve(__dirname, '../../index.html'), 'utf-8');
+    expect(indexHtml).not.toContain('systems-craft-container');
+    expect(indexHtml).not.toContain('editorial-footer-container');
+
+    const logoSvg = readFileSync(resolve(__dirname, '../../public/logo.svg'), 'utf-8');
+    expect(logoSvg).toContain('<rect x="3" y="3" width="18" height="18" rx="5"');
+    expect(logoSvg).toContain('d="M8 9h8l-8 6h8"');
 
     unsubscribe();
     themeController.destroy();
-    systemsCraft.destroy();
-    footerSection.destroy();
-    expect(craftContainer.children).toHaveLength(0);
-    expect(footerContainer.children).toHaveLength(0);
   });
 });

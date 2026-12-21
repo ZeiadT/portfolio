@@ -1,6 +1,68 @@
 import * as THREE from 'three';
+import type { ThemeMode } from '@/domain/types';
+import { getStudioPalette } from '@/data/studioPalettes';
 import type { CardSummonData, CardSummonTheme } from '@/engines/card/CardSummonEngine';
 import { CARD_BACK_PATTERN_PATH } from './CardPatternPath';
+
+interface ResolvedCardPalette {
+  mode: ThemeMode;
+  primary: string;
+  core: string;
+  brass: string;
+  bgStart: string;
+  bgEnd: string;
+  wellFill: string;
+  wellStroke: string;
+  outerBorder: string;
+  inkPrimary: string;
+  inkSecondary: string;
+  inkMuted: string;
+  portraitOutline: string;
+  stampBg: string;
+  stampText: string;
+  stampBorder: string;
+  trackFill: string;
+  shroudRgb: string;
+  patternDeep: string;
+  patternMid: string;
+  brassStops: [string, string, string, string, string];
+  vignetteTop: string;
+  vignetteBottom: string;
+}
+
+function resolveCardPalette(theme: CardSummonTheme = {}): ResolvedCardPalette {
+  const mode: ThemeMode = theme.mode ?? 'light';
+  const studio = getStudioPalette(mode);
+  const isDark = mode === 'dark';
+
+  return {
+    mode,
+    primary: theme.primaryColor ?? (isDark ? studio.accentText : studio.accentSolid),
+    core: theme.coreColor ?? (isDark ? studio.inkPrimary : '#FFFFFF'),
+    brass: theme.accentColor ?? studio.foilBrass,
+    bgStart: studio.cardPlate.gradStart,
+    bgEnd: studio.cardPlate.gradEnd,
+    wellFill: studio.surface2,
+    wellStroke: studio.cardPlate.chipBorder,
+    outerBorder: studio.cardPlate.outerBorder,
+    inkPrimary: studio.inkPrimary,
+    inkSecondary: studio.inkSecondary,
+    inkMuted: studio.inkMuted,
+    portraitOutline: isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(0, 0, 0, 0.10)',
+    stampBg: isDark ? 'rgba(18, 22, 27, 0.86)' : 'rgba(255, 255, 255, 0.88)',
+    stampText: studio.inkPrimary,
+    stampBorder: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 19, 25, 0.12)',
+    trackFill: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 19, 25, 0.10)',
+    shroudRgb: isDark ? '10, 12, 17' : '249, 247, 243',
+    patternDeep: isDark ? '#0E1117' : '#E9E6E1',
+    patternMid: isDark ? '#141820' : '#F1EFEB',
+    brassStops: isDark
+      ? ['#8F6B1E', '#DEAF56', '#F4DC9A', '#CDA036', '#7A5A1A']
+      : ['#6E4D0B', '#94680F', '#C6962F', '#94680F', '#5E4108'],
+    vignetteTop: isDark ? 'rgba(10, 12, 17, 0.22)' : 'rgba(15, 19, 25, 0.04)',
+    vignetteBottom: isDark ? 'rgba(10, 12, 17, 0.78)' : 'rgba(15, 19, 25, 0.38)',
+  };
+}
 
 /**
  * Helper to draw a rounded rectangle path using basic 2D context primitives
@@ -44,22 +106,11 @@ export class CardTextureGenerator {
   public static readonly CARD_CORNER_RADIUS = 72;
 
   /**
-   * Vector path for the signature cat mask crest logo from assets/logo.svg.
-   * ViewBox 0 0 585 580 (center at 292.5, 290).
+   * Vector path for the Atelier Mineral Z-in-a-box brand crest matching portfolio/public/logo.svg.
+   * ViewBox 0 0 24 24: <rect x="3" y="3" width="18" height="18" rx="5" /> + <path d="M8 9h8l-8 6h8" />
    */
-  public static readonly CAT_MASK_PATH =
-    'M 74.00 104.38 L 461.36 369.00 L 454.00 412.00 L 288.50 524.00 L 122.55 412.00 Z ' +
-    'M 503.00 104.38 L 465.51 341.00 L 310.76 236.00 Z ' +
-    'M 364.00 374.13 L 378.00 395.64 L 407.00 378.83 L 399.49 411.00 L 380.63 421.00 L 370.00 450.25 L 361.00 430.40 L 349.00 435.44 L 305.60 439.00 L 359.55 407.00 Z ' +
-    'M 169.85 379.00 L 176.67 408.00 L 179.00 412.19 L 224.00 434.50 L 271.00 439.42 Z';
-
-  /**
-   * Vector path for the signature star emblem with dynamic center swirl from assets/card-crest.svg.
-   * ViewBox 0 0 600 600 (center at 300, 300).
-   */
-  public static readonly STAR_CREST_PATH =
-    'M 76.79 418.88 L 161.38 378.22 L 176.38 369.55 L 292.18 311.88 L 242.85 320.88 L 209.38 324.12 L 198.38 323.94 L 192.38 322.50 L 188.38 319.97 L 187.40 316.88 L 187.97 312.88 L 192.25 305.88 L 209.30 289.88 L 237.38 269.55 L 268.38 250.41 L 267.78 251.88 L 242.38 270.24 L 228.35 281.88 L 218.16 293.88 L 216.71 300.88 L 218.38 303.46 L 223.38 305.57 L 233.38 305.81 L 257.38 299.12 L 278.23 289.88 L 279.13 288.88 L 277.38 288.30 L 255.38 290.96 L 250.38 289.99 L 248.01 286.88 L 252.25 279.88 L 261.55 271.88 L 351.88 207.88 L 313.51 113.88 L 310.79 107.88 L 306.88 103.88 L 298.38 101.49 L 292.01 103.88 L 288.38 107.98 L 240.28 224.88 L 233.38 232.20 L 225.38 235.11 L 103.38 243.71 L 98.38 245.16 L 94.38 248.88 L 91.89 256.88 L 92.26 260.88 L 94.72 264.88 L 157.66 319.88 L 163.41 327.88 L 164.05 333.88 L 161.45 340.88 L 151.38 352.88 L 137.38 365.41 L 82.38 409.39 L 73.25 418.88 L 76.79 418.88 Z ' +
-    'M 423.42 497.88 L 427.38 496.14 L 431.60 491.88 L 433.00 488.88 L 433.28 483.88 L 406.34 370.88 L 405.86 364.88 L 407.18 355.88 L 410.81 347.88 L 416.78 340.88 L 504.57 264.88 L 507.42 258.88 L 507.66 254.88 L 505.38 249.27 L 499.38 244.34 L 451.66 239.88 L 517.38 190.46 L 524.07 184.88 L 526.38 181.17 L 521.43 181.88 L 512.38 185.50 L 362.38 251.54 L 330.38 266.34 L 308.47 277.88 L 362.38 268.50 L 393.38 268.37 L 406.38 271.47 L 413.38 275.64 L 417.23 281.88 L 417.80 290.88 L 416.26 296.88 L 410.91 304.88 L 402.51 312.88 L 391.38 320.57 L 402.89 307.88 L 405.90 302.88 L 407.16 295.88 L 404.38 291.11 L 398.38 287.59 L 385.38 284.72 L 358.40 284.88 L 367.38 289.77 L 370.76 292.88 L 371.50 299.88 L 368.50 305.88 L 362.73 312.88 L 345.38 328.11 L 321.38 345.15 L 285.38 367.59 L 242.38 392.10 L 180.96 424.88 L 176.93 436.88 L 165.89 484.88 L 167.15 490.88 L 171.47 495.88 L 178.38 498.53 L 184.38 497.27 L 290.38 432.81 L 296.38 429.46 L 301.38 429.20 L 307.38 431.52 L 414.38 497.03 L 418.38 498.43 L 423.42 497.88 Z';
+  public static readonly BRAND_CREST_Z_PATH = 'M8 9h8l-8 6h8';
+  public static readonly BRAND_CREST_VIEWBOX = 24;
 
   /**
    * Vector path for the etched card background doodle pattern.
@@ -115,78 +166,62 @@ export class CardTextureGenerator {
   }
 
   /**
-   * Generates a high-resolution (1050x1470) SVG string for the golden card back.
-   * Features:
-   * - Faded metallic etched doodle pattern with tactile deboss shadow
-   * - Radial fade-out mask smoothly clearing space around the central crest
-   * - Centered signature star logo with vibrant multi-tier golden glow aura
-   * - Gilded metallic gold border frames with concentric corner radii
+   * Generates a high-resolution (1050x1470) SVG string for the Atelier Mineral card back.
+   * Adapts seamlessly between porcelain Light mode and obsidian Dark mode with Signal Cobalt
+   * and Studio Brass engraving frames and the centered Z-in-a-box brand crest.
    */
   public static generateGoldenCardBackSvg(theme: CardSummonTheme = {}): string {
-    const primaryColor = theme.primaryColor ?? '#1753CB';
-    const coreColor = theme.coreColor ?? '#ffffff';
-    const accentColor = theme.accentColor ?? '#DEAF56';
+    const p = resolveCardPalette(theme);
+    const embossOpacity = p.mode === 'dark' ? '0.65' : '0.18';
+    const patternShadow = p.mode === 'dark' ? '#0A0C11' : '#FFFFFF';
+    const patternShadowOpacity = p.mode === 'dark' ? '0.65' : '0.70';
+    const patternStrokeOpacity = p.mode === 'dark' ? '0.88' : '0.55';
 
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 1470" width="1050" height="1470" fill="none">
   <defs>
-    <!-- Obsidian Card Core Gradient -->
+    <!-- Atelier Mineral Card Core Gradient -->
     <radialGradient id="gold-back-bg" cx="50%" cy="50%" r="75%">
-      <stop offset="0%" stop-color="#141419" />
-      <stop offset="60%" stop-color="#0a0a0d" />
-      <stop offset="100%" stop-color="#050507" />
+      <stop offset="0%" stop-color="${p.bgStart}" />
+      <stop offset="100%" stop-color="${p.bgEnd}" />
     </radialGradient>
 
-    <!-- Metallic Gilded Gold Foil Gradient -->
+    <!-- Studio Brass Metallic Engraving Gradient -->
     <linearGradient id="gold-foil-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
-      <stop offset="12%" stop-color="#ffd700" />
-      <stop offset="35%" stop-color="#e5b85c" />
-      <stop offset="60%" stop-color="#d4af37" />
-      <stop offset="85%" stop-color="#ffaa00" />
-      <stop offset="100%" stop-color="#8a6d2b" />
+      <stop offset="0%" stop-color="${p.brassStops[0]}" />
+      <stop offset="25%" stop-color="${p.brassStops[1]}" />
+      <stop offset="50%" stop-color="${p.brassStops[2]}" />
+      <stop offset="75%" stop-color="${p.brassStops[3]}" />
+      <stop offset="100%" stop-color="${p.brassStops[4]}" />
     </linearGradient>
 
-    <!-- Radiant Gold Rim Accent -->
-    <linearGradient id="gold-rim-grad" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#8a6d2b" />
-      <stop offset="40%" stop-color="#ffd700" />
-      <stop offset="50%" stop-color="#ffffff" />
-      <stop offset="70%" stop-color="#e5b85c" />
-      <stop offset="100%" stop-color="#d4af37" />
-    </linearGradient>
-
-    <!-- Theme Energy Palette Integration -->
+    <!-- Signal Cobalt Accent Gradient -->
     <linearGradient id="primary-energy-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="${primaryColor}" stop-opacity="0.9" />
-      <stop offset="50%" stop-color="${coreColor}" stop-opacity="1" />
-      <stop offset="100%" stop-color="${accentColor}" stop-opacity="0.9" />
+      <stop offset="0%" stop-color="${p.primary}" stop-opacity="0.9" />
+      <stop offset="50%" stop-color="${p.core}" stop-opacity="1" />
+      <stop offset="100%" stop-color="${p.brass}" stop-opacity="0.9" />
     </linearGradient>
 
-    <!-- Mysterious Dark Obsidian Etched Pattern Gradient (Black-on-Black Debossed Engraving) -->
+    <!-- Mineral Debossed Etched Pattern Gradient -->
     <linearGradient id="dark-etched-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#050508" stop-opacity="0.95" />
-      <stop offset="50%" stop-color="#030305" stop-opacity="0.9" />
-      <stop offset="100%" stop-color="#020204" stop-opacity="0.85" />
+      <stop offset="0%" stop-color="${p.patternMid}" stop-opacity="${patternStrokeOpacity}" />
+      <stop offset="100%" stop-color="${p.patternDeep}" stop-opacity="${patternStrokeOpacity}" />
     </linearGradient>
 
-    <!-- Reflective Golden Paper Foil Gradient with Specular Sheen Peak -->
+    <!-- Reflective Studio Brass Crest Gradient -->
     <linearGradient id="gold-paper-foil-grad" x1="15%" y1="0%" x2="85%" y2="100%">
-      <stop offset="0%" stop-color="#735518" />
-      <stop offset="18%" stop-color="#b88d2c" />
-      <stop offset="35%" stop-color="#fdf0a6" />
-      <stop offset="48%" stop-color="#ffffff" />
-      <stop offset="55%" stop-color="#fff4b8" />
-      <stop offset="72%" stop-color="#cda036" />
-      <stop offset="88%" stop-color="#8f6b1e" />
-      <stop offset="100%" stop-color="#5a4110" />
+      <stop offset="0%" stop-color="${p.brassStops[0]}" />
+      <stop offset="25%" stop-color="${p.brassStops[1]}" />
+      <stop offset="50%" stop-color="${p.brassStops[2]}" />
+      <stop offset="75%" stop-color="${p.brassStops[3]}" />
+      <stop offset="100%" stop-color="${p.brassStops[4]}" />
     </linearGradient>
 
-    <!-- Tactile Golden Paper Emboss / Deboss Drop Shadow (No Neon Bloom Glow) -->
+    <!-- Tactile Paper Emboss Drop Shadow (Zero Neon Bloom) -->
     <filter id="gold-paper-emboss" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="3.5" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.85" />
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#0F1319" flood-opacity="${embossOpacity}" />
     </filter>
 
-    <!-- Smooth Continuous Inward Radial Fade Mask: Naturally dissipates toward the logo without hard crop -->
+    <!-- Smooth Continuous Inward Radial Fade Mask -->
     <radialGradient id="pattern-radial-fade-grad" cx="525" cy="735" r="580" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#000000" />
       <stop offset="15%" stop-color="#141414" />
@@ -200,40 +235,42 @@ export class CardTextureGenerator {
     </mask>
   </defs>
 
-  <!-- Obsidian Base Surface (1050x1470, R=72 synchronized with CARD_CORNER_RADIUS) -->
+  <!-- Base Surface (1050x1470, R=72 synchronized with CARD_CORNER_RADIUS) -->
   <rect width="1050" height="1470" rx="${CardTextureGenerator.CARD_CORNER_RADIUS}" fill="url(#gold-back-bg)" />
 
-  <!-- Outer Gilded Metallic Borders (Concentric: R_inner = 72 - padding => 48, 36, 30) -->
+  <!-- Outer Studio Brass & Signal Cobalt Borders (Concentric: R_inner = 72 - padding => 48, 36, 30) -->
   <g data-summon-card-back-frame="true">
-    <rect x="24" y="24" width="1002" height="1422" rx="48" fill="none" stroke="url(#gold-foil-grad)" stroke-width="4.5" />
-    <rect x="36" y="36" width="978" height="1398" rx="36" fill="none" stroke="#ffd700" stroke-opacity="0.45" stroke-width="2.5" stroke-dasharray="16 10" />
-    <rect x="42" y="42" width="966" height="1386" rx="30" fill="none" stroke="#d4af37" stroke-opacity="0.25" stroke-width="1.5" />
+    <rect x="24" y="24" width="1002" height="1422" rx="48" fill="none" stroke="url(#gold-foil-grad)" stroke-width="4" />
+    <rect x="36" y="36" width="978" height="1398" rx="36" fill="none" stroke="${p.primary}" stroke-opacity="0.38" stroke-width="2" stroke-dasharray="16 10" />
+    <rect x="42" y="42" width="966" height="1386" rx="30" fill="none" stroke="${p.outerBorder}" stroke-width="1.5" />
   </g>
 
-  <!-- Etched Doodle Pattern Background with Smooth Inward Radial Fade (Black-on-Black) -->
+  <!-- Etched Pattern Background with Smooth Inward Radial Fade -->
   <g data-summon-card-etched-pattern="true" mask="url(#card-pattern-radial-mask)">
-    <!-- Debossed shadow groove pass -->
-    <path d="${CardTextureGenerator.CARD_BACK_PATTERN_PATH}" transform="translate(1.5, -51) scale(1.42663)" fill="#000000" fill-opacity="0.85" fill-rule="evenodd" />
-    <!-- Mysterious Dark Obsidian etched stroke pass -->
+    <path d="${CardTextureGenerator.CARD_BACK_PATTERN_PATH}" transform="translate(1.5, -51) scale(1.42663)" fill="${patternShadow}" fill-opacity="${patternShadowOpacity}" fill-rule="evenodd" />
     <path d="${CardTextureGenerator.CARD_BACK_PATTERN_PATH}" transform="translate(0, -52.5) scale(1.42663)" fill="url(#dark-etched-grad)" fill-rule="evenodd" />
   </g>
 
-  <!-- Central Reflective Golden Paper Star Crest (Tactile Emboss without Neon Bloom) -->
-  <g data-summon-card-crest="true" filter="url(#gold-paper-emboss)">
-    <path d="${CardTextureGenerator.STAR_CREST_PATH}" transform="translate(525, 735) scale(0.528) translate(-300, -300)" fill="url(#gold-paper-foil-grad)" stroke="#ffd700" stroke-width="1.3636" fill-rule="evenodd" />
+  <!-- Central Z-in-a-Box Brand Crest matching portfolio/public/logo.svg -->
+  <g data-summon-card-crest="true" transform="translate(525, 735) scale(13) translate(-12, -12)" fill="none" stroke="url(#gold-paper-foil-grad)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#gold-paper-emboss)">
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <path d="${CardTextureGenerator.BRAND_CREST_Z_PATH}" />
   </g>
 </svg>`;
   }
 
   /**
-   * Draws the gilded golden card back content onto a canvas or 2D context.
+   * Draws the Atelier Mineral card back content onto a canvas or 2D context.
    */
   public static drawGoldenCardBackContent(
     target: HTMLCanvasElement | CanvasRenderingContext2D,
-    _theme: CardSummonTheme = {}
+    theme: CardSummonTheme = {}
   ): void {
     const ctx = 'getContext' in target ? target.getContext('2d') : target;
     if (!ctx) return;
+
+    const p = resolveCardPalette(theme);
+    const isDark = p.mode === 'dark';
 
     ctx.save();
 
@@ -243,15 +280,14 @@ export class CardTextureGenerator {
       ctx.clip();
     }
 
-    // 1. Dark Obsidian Gradient Surface
+    // 1. Porcelain Light / Obsidian Dark Gradient Surface
     const bgGrad = ctx.createRadialGradient(525, 735, 120, 525, 735, 800);
-    bgGrad.addColorStop(0, '#141419');
-    bgGrad.addColorStop(0.65, '#0a0a0d');
-    bgGrad.addColorStop(1, '#050507');
+    bgGrad.addColorStop(0, p.bgStart);
+    bgGrad.addColorStop(1, p.bgEnd);
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, 1050, 1470);
 
-    // 2. Faded Metallic Etched Pattern with Radial Fade-Out around Center Crest
+    // 2. Subtle Debossed Mineral Pattern with Radial Fade-Out around Center Crest
     ctx.save();
     const patternScale = 1.42663;
     const patternOffsetY = (1470 - 1104 * patternScale) / 2; // -52.5
@@ -260,33 +296,29 @@ export class CardTextureGenerator {
       try {
         const patternPath = new Path2D(CardTextureGenerator.CARD_BACK_PATTERN_PATH);
 
-        // Mysterious Dark Obsidian Etched Palette (Black-on-Black Debossed Engraving)
-        const darkEtchedGrad = ctx.createLinearGradient(0, 0, 1050, 1470);
-        darkEtchedGrad.addColorStop(0, 'rgba(5, 5, 8, 0.95)');
-        darkEtchedGrad.addColorStop(0.5, 'rgba(3, 3, 5, 0.9)');
-        darkEtchedGrad.addColorStop(1, 'rgba(2, 2, 4, 0.85)');
+        const etchedGrad = ctx.createLinearGradient(0, 0, 1050, 1470);
+        etchedGrad.addColorStop(0, p.patternMid);
+        etchedGrad.addColorStop(1, p.patternDeep);
 
-        // Pass A: Debossed inner groove (tactile engraved depth)
         ctx.save();
         ctx.translate(1.5, patternOffsetY + 1.5);
         ctx.scale(patternScale, patternScale);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.fillStyle = isDark ? 'rgba(10, 12, 17, 0.65)' : 'rgba(255, 255, 255, 0.70)';
         if (typeof (ctx as unknown as { fill: (p: Path2D, fillRule?: CanvasFillRule) => void }).fill === 'function') {
           (ctx as unknown as { fill: (p: Path2D, fillRule?: CanvasFillRule) => void }).fill(patternPath, 'evenodd');
         }
         ctx.restore();
 
-        // Pass B: Mysterious Dark Obsidian stroke pass
         ctx.save();
         ctx.translate(0, patternOffsetY);
         ctx.scale(patternScale, patternScale);
-        ctx.fillStyle = darkEtchedGrad;
+        ctx.fillStyle = etchedGrad;
         if (typeof (ctx as unknown as { fill: (p: Path2D, fillRule?: CanvasFillRule) => void }).fill === 'function') {
           (ctx as unknown as { fill: (p: Path2D, fillRule?: CanvasFillRule) => void }).fill(patternPath, 'evenodd');
         }
         ctx.restore();
 
-        // Smooth Continuous Inward Radial Fade Mask (Naturally dissipates toward the logo without hard crop)
+        // Smooth inward radial fade mask
         ctx.save();
         ctx.globalCompositeOperation = 'destination-out';
         const radialFade = ctx.createRadialGradient(525, 735, 0, 525, 735, 580);
@@ -305,72 +337,60 @@ export class CardTextureGenerator {
     }
     ctx.restore();
 
-    // 3. Multi-tier Gilded Gold Borders (concentric: R_inner = R_outer - padding)
-    const goldFoil = ctx.createLinearGradient(0, 0, 1050, 1470);
-    goldFoil.addColorStop(0, '#ffffff');
-    goldFoil.addColorStop(0.15, '#ffd700');
-    goldFoil.addColorStop(0.5, '#d4af37');
-    goldFoil.addColorStop(0.85, '#ffaa00');
-    goldFoil.addColorStop(1, '#8a6d2b');
+    // 3. Multi-tier Studio Brass & Signal Cobalt Borders (concentric: R_inner = R_outer - padding)
+    const brassFoil = ctx.createLinearGradient(0, 0, 1050, 1470);
+    brassFoil.addColorStop(0, p.brassStops[0]);
+    brassFoil.addColorStop(0.25, p.brassStops[1]);
+    brassFoil.addColorStop(0.5, p.brassStops[2]);
+    brassFoil.addColorStop(0.75, p.brassStops[3]);
+    brassFoil.addColorStop(1, p.brassStops[4]);
 
-    ctx.strokeStyle = goldFoil;
-    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = brassFoil;
+    ctx.lineWidth = 4;
     drawRoundedRect(ctx, 24, 24, 1002, 1422, CardTextureGenerator.computeConcentricRadius(CardTextureGenerator.CARD_CORNER_RADIUS, 24)); // 48
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(255, 215, 0, 0.45)';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = p.primary;
+    ctx.lineWidth = 2;
     drawRoundedRect(ctx, 36, 36, 978, 1398, CardTextureGenerator.computeConcentricRadius(CardTextureGenerator.CARD_CORNER_RADIUS, 36)); // 36
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.25)';
+    ctx.strokeStyle = p.outerBorder;
     ctx.lineWidth = 1.5;
     drawRoundedRect(ctx, 42, 42, 966, 1386, CardTextureGenerator.computeConcentricRadius(CardTextureGenerator.CARD_CORNER_RADIUS, 42)); // 30
     ctx.stroke();
 
-    // 4. Central Star Crest (Tactile Reflective Golden Paper Emblem without Neon Halo)
+    // 4. Central Z-in-a-Box Brand Crest matching portfolio/public/logo.svg
     ctx.save();
     ctx.translate(525, 735);
+    ctx.scale(13, 13);
+    ctx.translate(-12, -12);
 
-    // Reflective golden paper foil gradient with high specular sheen peak
-    const goldPaperFoil = ctx.createLinearGradient(-150, -150, 150, 150);
-    goldPaperFoil.addColorStop(0, '#735518');
-    goldPaperFoil.addColorStop(0.18, '#b88d2c');
-    goldPaperFoil.addColorStop(0.35, '#fdf0a6');
-    goldPaperFoil.addColorStop(0.48, '#ffffff');
-    goldPaperFoil.addColorStop(0.55, '#fff4b8');
-    goldPaperFoil.addColorStop(0.72, '#cda036');
-    goldPaperFoil.addColorStop(0.88, '#8f6b1e');
-    goldPaperFoil.addColorStop(1, '#5a4110');
+    const crestGrad = ctx.createLinearGradient(3, 3, 21, 21);
+    crestGrad.addColorStop(0, p.brassStops[0]);
+    crestGrad.addColorStop(0.25, p.brassStops[1]);
+    crestGrad.addColorStop(0.5, p.brassStops[2]);
+    crestGrad.addColorStop(0.75, p.brassStops[3]);
+    crestGrad.addColorStop(1, p.brassStops[4]);
 
-    ctx.save();
-    ctx.scale(0.528, 0.528);
-    ctx.translate(-300, -300);
-    ctx.fillStyle = goldPaperFoil;
-    ctx.strokeStyle = '#ffd700';
-    ctx.lineWidth = 1.3636;
-    // Tactile physical paper deboss / drop shadow underneath (zero neon glow blur)
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-    ctx.shadowBlur = 4;
+    ctx.strokeStyle = crestGrad;
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = isDark ? 'rgba(10, 12, 17, 0.65)' : 'rgba(15, 19, 25, 0.18)';
+    ctx.shadowBlur = 3;
     ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = 3.5;
+    ctx.shadowOffsetY = 2;
 
-    if (typeof Path2D !== 'undefined') {
-      try {
-        const path = new Path2D(CardTextureGenerator.STAR_CREST_PATH);
-        if (typeof (ctx as unknown as { fill: (p: Path2D, fillRule?: CanvasFillRule) => void }).fill === 'function') {
-          (ctx as unknown as { fill: (p?: Path2D, fillRule?: CanvasFillRule) => void }).fill(path, 'evenodd');
-        }
-        if (typeof (ctx as unknown as { stroke: (p?: Path2D) => void }).stroke === 'function') {
-          (ctx as unknown as { stroke: (p?: Path2D) => void }).stroke(path);
-        }
-      } catch {
-        ctx.fill();
-      }
-    } else {
-      ctx.fill();
-    }
-    ctx.restore();
+    drawRoundedRect(ctx, 3, 3, 18, 18, 5);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(8, 9);
+    ctx.lineTo(16, 9);
+    ctx.lineTo(8, 15);
+    ctx.lineTo(16, 15);
+    ctx.stroke();
 
     ctx.restore();
     ctx.restore();
@@ -441,11 +461,14 @@ export class CardTextureGenerator {
   public static drawFrontCardContent(
     canvas: HTMLCanvasElement,
     data: CardSummonData,
-    _theme: CardSummonTheme = {},
+    theme: CardSummonTheme = {},
     options: FrontCardTextureOptions = {}
   ): void {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    const p = resolveCardPalette(theme);
+    const isDark = p.mode === 'dark';
 
     const roleTitle = data.role || 'Mobile Developer';
       const candidateName = data.name || 'Anonymous Candidate';
@@ -463,19 +486,17 @@ export class CardTextureGenerator {
         ctx.clip();
       }
 
-      // 1. Dark Obsidian Gradient Surface matching the back side
+      // 1. Porcelain Light / Obsidian Dark Gradient Surface
       const bgGrad = ctx.createRadialGradient(525, 735, 120, 525, 735, 800);
-      bgGrad.addColorStop(0, '#08080b');
-      bgGrad.addColorStop(0.5, '#040406');
-      bgGrad.addColorStop(1, '#010102');
+      bgGrad.addColorStop(0, p.bgStart);
+      bgGrad.addColorStop(1, p.bgEnd);
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, 1050, 1470);
 
-      // 2. Monoline Hairline Border Frame with Corner Crosshairs
-      // inner radius = outer radius - gap = 72 - 24 = 48
+      // 2. Monoline Hairline Border Frame (inner radius = outer radius - gap = 72 - 24 = 48)
       const borderGap = 24;
       const borderInnerRadius = CardTextureGenerator.computeConcentricRadius(outerRadius, borderGap);
-      ctx.strokeStyle = 'rgba(255, 215, 0, 0.25)';
+      ctx.strokeStyle = p.outerBorder;
       ctx.lineWidth = 1.5;
       CardTextureGenerator.drawRoundedRect(
         ctx,
@@ -488,8 +509,8 @@ export class CardTextureGenerator {
       ctx.stroke();
 
       // 3. Header Block
-      // Left Role Title with Primary Color Indicator Orb
-      ctx.fillStyle = '#ffd700';
+      // Left Role Title with Signal Cobalt Indicator Dot
+      ctx.fillStyle = p.primary;
       ctx.beginPath();
       ctx.arc(58, 86, 7, 0, Math.PI * 2);
       ctx.fill();
@@ -497,10 +518,10 @@ export class CardTextureGenerator {
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.font = 'bold 26px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#fef08a'; // Amber-200 warm gold
+      ctx.fillStyle = p.inkPrimary;
       ctx.fillText(roleTitle.toUpperCase(), 76, 86);
 
-      // Right Stars (with animated sequential illumination in warm gold)
+      // Right Stars in Studio Brass (with sequential illumination)
       const starsProgress = Math.max(0, Math.min(1, options.starsProgress ?? 1.0));
       const litCount = Math.min(starCount, Math.max(0, Math.round(starsProgress * starCount)));
       const unlitCount = Math.max(0, starCount - litCount);
@@ -509,36 +530,31 @@ export class CardTextureGenerator {
       ctx.textAlign = 'right';
 
       if (unlitCount === 0) {
-        ctx.fillStyle = '#ffd700';
-        ctx.shadowColor = 'rgba(255, 215, 0, 0.6)';
-        ctx.shadowBlur = 8;
-        ctx.fillText('★'.repeat(starCount), 992, 86);
+        ctx.fillStyle = p.brass;
         ctx.shadowBlur = 0;
+        ctx.fillText('★'.repeat(starCount), 992, 86);
       } else {
         const dimStr = '★'.repeat(unlitCount);
-        ctx.fillStyle = 'rgba(255, 215, 0, 0.2)';
+        ctx.fillStyle = p.trackFill;
         ctx.shadowBlur = 0;
         ctx.fillText(dimStr, 992, 86);
 
         if (litCount > 0) {
           const dimWidth = ctx.measureText(dimStr).width;
-          ctx.fillStyle = '#ffd700';
-          ctx.shadowColor = 'rgba(255, 215, 0, 0.6)';
-          ctx.shadowBlur = 8;
+          ctx.fillStyle = p.brass;
           ctx.fillText('★'.repeat(litCount), 992 - dimWidth, 86);
-          ctx.shadowBlur = 0;
         }
       }
 
       // Technical Coordinates Subheader
       ctx.font = '16px "JetBrains Mono", monospace';
-      ctx.fillStyle = 'rgba(255, 215, 0, 0.4)';
+      ctx.fillStyle = p.inkMuted;
       ctx.textAlign = 'left';
       ctx.fillText('SPEC: 5x7 ARCHIVE', 50, 124);
       ctx.textAlign = 'right';
       ctx.fillText('LAT: 30.04° N // LON: 31.23° E', 992, 124);
 
-      // 4. Portrait Window Container (X=56, Y=160, W=938, H=520, p=8 => R=16)
+      // 4. Portrait Window Container (X=56, Y=160, W=938, H=520, R=16)
       const portraitX = 56;
       const portraitY = 160;
       const portraitW = 938;
@@ -551,11 +567,8 @@ export class CardTextureGenerator {
         ctx.clip();
       }
 
-      // Duotone background inside portrait
-      const portraitGrad = ctx.createLinearGradient(0, portraitY, 0, portraitY + portraitH);
-      portraitGrad.addColorStop(0, '#040406');
-      portraitGrad.addColorStop(1, '#010102');
-      ctx.fillStyle = portraitGrad;
+      // Surface-2 placeholder background inside portrait
+      ctx.fillStyle = p.wellFill;
       ctx.fillRect(portraitX, portraitY, portraitW, portraitH);
 
       const img = options.imageElement;
@@ -597,16 +610,16 @@ export class CardTextureGenerator {
           }
         }
 
-        // Soft dark vignette overlay
+        // Restrained vignette overlay adapted per theme
         const vignette = ctx.createLinearGradient(0, portraitY, 0, portraitY + portraitH);
-        vignette.addColorStop(0, 'rgba(8, 8, 12, 0.25)');
-        vignette.addColorStop(0.7, 'rgba(8, 8, 12, 0.15)');
-        vignette.addColorStop(1, 'rgba(1, 1, 2, 0.85)');
+        vignette.addColorStop(0, p.vignetteTop);
+        vignette.addColorStop(0.65, 'rgba(0, 0, 0, 0)');
+        vignette.addColorStop(1, p.vignetteBottom);
         ctx.fillStyle = vignette;
         ctx.fillRect(portraitX, portraitY, portraitW, portraitH);
       } else {
-        // Stylized Portrait Silhouette / Technical Geometry Fallback
-        ctx.strokeStyle = 'rgba(255, 215, 0, 0.08)';
+        // Subtle geometric fallback rings in Studio Brass / neutral outline
+        ctx.strokeStyle = p.portraitOutline;
         ctx.lineWidth = 1.5;
         for (let r = 60; r <= 240; r += 40) {
           ctx.beginPath();
@@ -614,8 +627,7 @@ export class CardTextureGenerator {
           ctx.stroke();
         }
 
-        // Central Architectural Diamond Node
-        ctx.fillStyle = 'rgba(255, 215, 0, 0.04)';
+        ctx.fillStyle = isDark ? 'rgba(222, 175, 86, 0.08)' : 'rgba(148, 104, 15, 0.07)';
         ctx.beginPath();
         ctx.moveTo(portraitX + portraitW / 2, portraitY + 130);
         ctx.lineTo(portraitX + portraitW / 2 + 100, portraitY + portraitH / 2);
@@ -625,22 +637,22 @@ export class CardTextureGenerator {
         ctx.fill();
       }
 
-      // Portrait Hairline Border
-      ctx.strokeStyle = 'rgba(255, 215, 0, 0.25)';
-      ctx.lineWidth = 1.5;
-      CardTextureGenerator.drawRoundedRect(ctx, portraitX, portraitY, portraitW, portraitH, portraitR);
+      // Neutral 1px inset outline on portrait media (rgba(0,0,0,0.10) light / rgba(255,255,255,0.10) dark)
+      ctx.strokeStyle = p.portraitOutline;
+      ctx.lineWidth = 1;
+      CardTextureGenerator.drawRoundedRect(ctx, portraitX + 0.5, portraitY + 0.5, portraitW - 1, portraitH - 1, portraitR);
       ctx.stroke();
 
       // Corner Catalog Index Stamp (concentric R=8)
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+      ctx.fillStyle = p.stampBg;
       CardTextureGenerator.drawRoundedRect(ctx, portraitX + portraitW - 164, portraitY + portraitH - 46, 150, 34, 8);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)';
+      ctx.strokeStyle = p.stampBorder;
       ctx.lineWidth = 1;
       CardTextureGenerator.drawRoundedRect(ctx, portraitX + portraitW - 164, portraitY + portraitH - 46, 150, 34, 8);
       ctx.stroke();
 
-      ctx.fillStyle = '#fcd34d';
+      ctx.fillStyle = p.stampText;
       ctx.font = '14px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -655,11 +667,11 @@ export class CardTextureGenerator {
       const boxH = 376;
       const boxR = 16;
 
-      ctx.fillStyle = 'rgba(2, 2, 4, 0.88)';
+      ctx.fillStyle = p.wellFill;
       CardTextureGenerator.drawRoundedRect(ctx, boxX, boxY, boxW, boxH, boxR);
       ctx.fill();
 
-      ctx.strokeStyle = 'rgba(255, 215, 0, 0.15)';
+      ctx.strokeStyle = p.wellStroke;
       ctx.lineWidth = 1.5;
       CardTextureGenerator.drawRoundedRect(ctx, boxX, boxY, boxW, boxH, boxR);
       ctx.stroke();
@@ -668,36 +680,36 @@ export class CardTextureGenerator {
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.font = 'bold 44px sans-serif';
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = p.inkPrimary;
       ctx.fillText(candidateName, boxX + 28, boxY + 46);
 
-      // "RARE EDITION" Badge (enlarged to 180x44)
+      // "RARE EDITION" Badge (enlarged to 180x44, concentric R=8)
       const badgeW = 180;
       const badgeH = 44;
       const badgeX = boxX + boxW - badgeW - 28;
       const badgeY = boxY + 24;
-      const badgeR = 8; // concentric: max(0, 16 - 8) = 8
+      const badgeR = 8;
 
-      ctx.fillStyle = 'rgba(6, 6, 9, 0.90)';
+      ctx.fillStyle = isDark ? 'rgba(222, 175, 86, 0.12)' : 'rgba(148, 104, 15, 0.10)';
       CardTextureGenerator.drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, badgeR);
       ctx.fill();
 
-      ctx.strokeStyle = 'rgba(255, 215, 0, 0.4)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = isDark ? 'rgba(222, 175, 86, 0.35)' : 'rgba(148, 104, 15, 0.30)';
+      ctx.lineWidth = 1.2;
       CardTextureGenerator.drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, badgeR);
       ctx.stroke();
 
-      ctx.fillStyle = '#ffd700';
+      ctx.fillStyle = p.brass;
       ctx.font = 'bold 16px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('RARE EDITION', badgeX + badgeW / 2, badgeY + badgeH / 2);
 
-      // Gilded Hairline Divider
+      // Hairline Divider
       const divGrad = ctx.createLinearGradient(boxX + 28, 0, boxX + boxW - 28, 0);
-      divGrad.addColorStop(0, 'rgba(255, 215, 0, 0.6)');
-      divGrad.addColorStop(0.5, 'rgba(252, 211, 77, 0.3)');
-      divGrad.addColorStop(1, 'rgba(255, 215, 0, 0)');
+      divGrad.addColorStop(0, p.outerBorder);
+      divGrad.addColorStop(0.5, p.primary);
+      divGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.strokeStyle = divGrad;
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -705,7 +717,7 @@ export class CardTextureGenerator {
       ctx.lineTo(boxX + boxW - 28, boxY + 92);
       ctx.stroke();
 
-      // Skills List with Static Golden Stars (first skill 1, second 2, third 3)
+      // Skills List with Static Studio Brass Stars (1, 2, 3)
       const skills = [
         { name: 'Hard worker', stars: '★' },
         { name: 'Passionate designer', stars: '★★' },
@@ -715,8 +727,8 @@ export class CardTextureGenerator {
       skills.forEach((skill, index) => {
         const rowY = boxY + 144 + index * 80;
 
-        // Skill Gold Bullet
-        ctx.fillStyle = '#ffd700';
+        // Signal Cobalt bullet
+        ctx.fillStyle = p.primary;
         ctx.beginPath();
         ctx.arc(boxX + 42, rowY, 6, 0, Math.PI * 2);
         ctx.fill();
@@ -725,13 +737,13 @@ export class CardTextureGenerator {
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.font = '500 24px "JetBrains Mono", monospace';
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+        ctx.fillStyle = p.inkPrimary;
         ctx.fillText(skill.name, boxX + 68, rowY);
 
-        // Golden 5-point Stars on Right
+        // Studio Brass 5-point Stars on Right
         ctx.textAlign = 'right';
         ctx.font = '26px sans-serif';
-        ctx.fillStyle = '#ffd700';
+        ctx.fillStyle = p.brass;
         ctx.fillText(skill.stars, boxX + boxW - 32, rowY);
       });
 
@@ -752,29 +764,26 @@ export class CardTextureGenerator {
       statColumns.forEach((stat, i) => {
         const colX = boxX + i * (statColW + statGap);
 
-        ctx.fillStyle = 'rgba(2, 2, 4, 0.88)';
+        ctx.fillStyle = p.wellFill;
         CardTextureGenerator.drawRoundedRect(ctx, colX, statsY, statColW, statColH, statColR);
         ctx.fill();
 
-        ctx.strokeStyle = 'rgba(255, 215, 0, 0.15)';
+        ctx.strokeStyle = p.wellStroke;
         ctx.lineWidth = 1.2;
         CardTextureGenerator.drawRoundedRect(ctx, colX, statsY, statColW, statColH, statColR);
         ctx.stroke();
 
-        // Title (Warm champagne gold)
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.font = 'bold 18px "JetBrains Mono", monospace';
-        ctx.fillStyle = '#fcd34d';
+        ctx.fillStyle = p.inkMuted;
         ctx.fillText(stat.title, colX + statColW / 2, statsY + 38);
 
-        // Score (animated counting from 0 to target score in pure warm gold)
         const currentScore = Math.round(stat.score * barsProgress);
         ctx.font = 'bold 44px "JetBrains Mono", monospace';
-        ctx.fillStyle = '#ffd700';
+        ctx.fillStyle = p.inkPrimary;
         ctx.fillText(String(currentScore), colX + statColW / 2, statsY + 104);
 
-        // Progress Bar Track (rgba(255, 215, 0, 0.15))
         const barMargin = 28;
         const barW = statColW - barMargin * 2;
         const barH = 10;
@@ -782,21 +791,20 @@ export class CardTextureGenerator {
         const barY = statsY + 152;
         const barR = 5;
 
-        ctx.fillStyle = 'rgba(255, 215, 0, 0.15)';
+        ctx.fillStyle = p.trackFill;
         CardTextureGenerator.drawRoundedRect(ctx, barX, barY, barW, barH, barR);
         ctx.fill();
 
-        // Progress Bar Active Fill (warm gold)
         const fillW = Math.max(0, Math.min(barW, ((stat.score * barsProgress) / 100) * barW));
         if (fillW > 0) {
-          ctx.fillStyle = '#ffd700';
+          ctx.fillStyle = p.primary;
           CardTextureGenerator.drawRoundedRect(ctx, barX, barY, fillW, barH, barR);
           ctx.fill();
         }
       });
 
       // 7. Accreditation Footer
-      ctx.strokeStyle = 'rgba(255, 215, 0, 0.15)';
+      ctx.strokeStyle = p.outerBorder;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(boxX, 1342);
@@ -806,14 +814,14 @@ export class CardTextureGenerator {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = '15px "JetBrains Mono", monospace';
-      ctx.fillStyle = 'rgba(255, 215, 0, 0.35)';
+      ctx.fillStyle = p.inkMuted;
       ctx.fillText(
         'BENHA UNIVERSITY B.SC. (CS) • ITI SMART VILLAGE 9-MONTH DIPLOMA • 2026',
         525,
         1380
       );
 
-      // 8. Frosted Obsidian Shroud, Golden Celestial Seal & Diagonal Holographic Foil Wipe
+      // 8. Frosted Atelier Shroud, Brass Seal & Diagonal Foil Wipe
       const veilOpacity = Math.max(0, Math.min(1, options.veilOpacity ?? 0.0));
       const foilWipeProgress = Math.max(0, Math.min(1, options.foilWipeProgress ?? 0.0));
 
@@ -821,12 +829,10 @@ export class CardTextureGenerator {
         ctx.save();
 
         if (foilWipeProgress > 0 && foilWipeProgress < 1) {
-          // Diagonal wipe: angle -35 degrees
           const rad = (-35 * Math.PI) / 180;
           const cos = Math.cos(rad);
           const sin = Math.sin(rad);
 
-          // Span of card projected onto the wipe axis
           const p0 = 0;
           const p1 = 1050 * cos;
           const p2 = 1470 * sin;
@@ -845,7 +851,6 @@ export class CardTextureGenerator {
           const centerP = 525 * cos + 735 * sin;
           const localCut = currentP - centerP;
 
-          // Clip to unrevealed region (ahead of the wipe line)
           ctx.beginPath();
           if (typeof ctx.rect === 'function') {
             ctx.rect(localCut, -1800, 3600, 3600);
@@ -860,13 +865,11 @@ export class CardTextureGenerator {
             ctx.clip();
           }
 
-          // Frosted obsidian base fill
-          ctx.fillStyle = `rgba(2, 2, 4, ${veilOpacity * 0.98})`;
+          ctx.fillStyle = `rgba(${p.shroudRgb}, ${veilOpacity * 0.98})`;
           ctx.fillRect(-2000, -2000, 4000, 4000);
 
           ctx.restore();
 
-          // Diagonal Holographic Foil Gleam along the wipe boundary (graceful champagne-gold specular sweep)
           ctx.save();
           ctx.translate(525, 735);
           ctx.rotate(rad);
@@ -877,16 +880,15 @@ export class CardTextureGenerator {
             localCut + foilBandWidth / 2,
             0
           );
-          grad.addColorStop(0, 'rgba(255, 215, 0, 0)');
-          grad.addColorStop(0.25, `rgba(255, 215, 0, ${0.35 * veilOpacity})`);
+          grad.addColorStop(0, 'rgba(222, 175, 86, 0)');
+          grad.addColorStop(0.25, `rgba(222, 175, 86, ${0.35 * veilOpacity})`);
           grad.addColorStop(0.5, `rgba(255, 255, 255, ${0.95 * veilOpacity})`);
-          grad.addColorStop(0.75, `rgba(251, 191, 36, ${0.50 * veilOpacity})`);
-          grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          grad.addColorStop(0.75, `rgba(23, 83, 203, ${0.40 * veilOpacity})`);
+          grad.addColorStop(1, 'rgba(23, 83, 203, 0)');
 
           ctx.fillStyle = grad;
           ctx.fillRect(localCut - foilBandWidth / 2, -1800, foilBandWidth, 3600);
 
-          // Softened specular hairline on the leading cut
           ctx.strokeStyle = `rgba(255, 255, 255, ${0.65 * veilOpacity})`;
           ctx.lineWidth = 1.8;
           ctx.beginPath();
@@ -896,64 +898,57 @@ export class CardTextureGenerator {
 
           ctx.restore();
         } else if (foilWipeProgress <= 0) {
-          // Fully shrouded state (before wipe starts)
-          ctx.fillStyle = `rgba(2, 2, 4, ${veilOpacity * 0.98})`;
+          ctx.fillStyle = `rgba(${p.shroudRgb}, ${veilOpacity * 0.98})`;
           CardTextureGenerator.drawRoundedRect(ctx, 0, 0, 1050, 1470, CardTextureGenerator.CARD_CORNER_RADIUS);
           ctx.fill();
 
-          // Golden hairline frame (p=28 => R=72-28=44)
-          ctx.strokeStyle = `rgba(255, 215, 0, ${0.35 * veilOpacity})`;
+          ctx.strokeStyle = p.outerBorder;
           ctx.lineWidth = 2.5;
           CardTextureGenerator.drawRoundedRect(ctx, 28, 28, 1050 - 56, 1470 - 56, CardTextureGenerator.computeConcentricRadius(CardTextureGenerator.CARD_CORNER_RADIUS, 28));
           ctx.stroke();
 
-          // Golden Celestial Seal in Center (525, 735)
           const sealX = 525;
           const sealY = 735;
 
-          // Outer dashed halo ring (R=190)
-          ctx.strokeStyle = `rgba(255, 215, 0, ${0.65 * veilOpacity})`;
+          ctx.strokeStyle = p.brass;
           ctx.lineWidth = 3.5;
           ctx.beginPath();
           ctx.arc(sealX, sealY, 190, 0, Math.PI * 2);
           ctx.stroke();
 
-          // Inner halo ring (R=150)
-          ctx.strokeStyle = `rgba(255, 255, 255, ${0.4 * veilOpacity})`;
+          ctx.strokeStyle = p.outerBorder;
           ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.arc(sealX, sealY, 150, 0, Math.PI * 2);
           ctx.stroke();
 
-          // 8-Pointed Radiant Golden Star in center
+          // Centered Z-in-a-box brand crest seal
           ctx.save();
           ctx.translate(sealX, sealY);
-          ctx.fillStyle = `rgba(255, 215, 0, ${0.92 * veilOpacity})`;
-          for (let arm = 0; arm < 4; arm++) {
-            ctx.beginPath();
-            ctx.moveTo(0, -90);
-            ctx.lineTo(16, -20);
-            ctx.lineTo(90, 0);
-            ctx.lineTo(16, 20);
-            ctx.lineTo(0, 90);
-            ctx.lineTo(-16, 20);
-            ctx.lineTo(-90, 0);
-            ctx.lineTo(-16, -20);
-            ctx.closePath();
-            ctx.fill();
-            ctx.rotate(Math.PI / 4);
-          }
+          ctx.scale(6, 6);
+          ctx.translate(-12, -12);
+          ctx.strokeStyle = p.brass;
+          ctx.lineWidth = 1.8;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          drawRoundedRect(ctx, 3, 3, 18, 18, 5);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(8, 9);
+          ctx.lineTo(16, 9);
+          ctx.lineTo(8, 15);
+          ctx.lineTo(16, 15);
+          ctx.stroke();
           ctx.restore();
 
-          // Seal Monospace Micro-Typography
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.font = 'bold 22px "JetBrains Mono", monospace';
-          ctx.fillStyle = `rgba(255, 215, 0, ${0.85 * veilOpacity})`;
+          ctx.fillStyle = p.brass;
           ctx.fillText('RESTRICTED ACCESS // CANDIDATE DOSSIER', sealX, sealY + 240);
 
           ctx.font = '16px "JetBrains Mono", monospace';
-          ctx.fillStyle = `rgba(255, 255, 255, ${0.45 * veilOpacity})`;
+          ctx.fillStyle = p.inkMuted;
           ctx.fillText('LEVEL 5 CLEARANCE REQUIRED', sealX, sealY + 275);
         }
 

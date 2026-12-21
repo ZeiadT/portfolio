@@ -142,3 +142,12 @@
 - Replaced default `primaryColor` `'#ff4421'` with Signal Cobalt `'#1753CB'` and `accentColor` with Studio Brass `'#DEAF56'` across `CardSummonEngine`, `CardTextureGenerator`, `EditorialCardFaceRenderer`, and `MythicCardFaceRenderer`.
 - Updated modal backdrop to `bg-[var(--scrim-modal)]` and replaced `transition-all` with property-specific transitions.
 
+## Atelier Mineral Dual-Theme & Z-Crest Redesign Update (2026-12-21)
+- **Dual-Theme Porcelain Light + Obsidian Dark Faces**: Added `mode?: ThemeMode` (default `'light'`) to `CardSummonTheme` and `setTheme(mode)` across `CardSummonEngine`, `ThreeCardModel`, and `ProfileHeader`, sourcing colors directly from `getStudioPalette(mode)`.
+  - Light (primary): Porcelain `#FFFFFF` → `#F3F4F7` plate, `#F1EFEB` recessed wells, `#0F1319` / `#4A525C` / `#626871` inks, Signal Cobalt `#1753CB`, Studio Brass `#94680F`, neutral `rgba(0,0,0,0.10)` portrait inset outline.
+  - Dark (peer): Obsidian `#141820` → `#0E1117` plate, `#1B1F26` recessed wells, `#F1EFEB` / `#ABB2BB` / `#8E949D` inks, Signal Cobalt `#77ABF7`, Studio Brass `#DEAF56`, neutral `rgba(255,255,255,0.10)` portrait inset outline.
+- **Disciplined 60/30/10 Engraving**: Surfaces and typography carry full grayscale hierarchy; Signal Cobalt and Studio Brass appear strictly on engraving frames, indicator dot, rarity badge, stars, stat fills, and the central crest.
+- **Concentric Corners & Portrait Outline**: Preserved `R_outer = R_inner + padding` across canvas (`72 → 48 → 36 → 30`, `16 → 8`) and DOM (`24px → 18px / 8px → 4px / 6px`), and applied `outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10` on the portrait image.
+- **Z-in-a-Box Brand Crest**: Removed legacy `CAT_MASK_PATH` and replaced card-back star crest usage with `portfolio/public/logo.svg` geometry (`<rect x="3" y="3" width="18" height="18" rx="5" />`, `<path d="M8 9h8l-8 6h8" />`, `stroke-width="1.8"`, round caps/joins).
+- **Test Plan**: Write failing tests first (RED) covering Light/Dark palette resolution, Z-in-a-box crest in SVG/Canvas/DOM, neutral portrait inset outline, concentric corners, live `setTheme(mode)` texture/material updates without leaks, and `ProfileHeader.setTheme` forwarding; verify all kinematics and empirical stress invariants remain GREEN.
+

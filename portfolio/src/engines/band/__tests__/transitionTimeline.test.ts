@@ -242,7 +242,7 @@ describe('transitionTimeline', () => {
       expect(marqueeCanvas.style.display).toBe('none');
     });
 
-    it('morphs clone color to inkPrimary starting at t = 0 and tweens brandBar backgroundColor to navBg', () => {
+    it('morphs clone color to inkPrimary at t = 0 and fades brandBar backgroundColor in lockstep with leftward glide', () => {
       const options: BandToNavOptions = {
         brandBar,
         brandTrack,
@@ -251,6 +251,7 @@ describe('transitionTimeline', () => {
         background,
         appContainer,
         marqueeCanvas,
+        bandSplashBg: '#0F1319',
         bandSplashInk: '#F9F7F3',
         inkPrimary: '#0F1319',
         navBg: 'rgba(249, 247, 243, 0.84)',
@@ -260,12 +261,22 @@ describe('transitionTimeline', () => {
       const clone = document.querySelector('.flying-wordmark-clone') as HTMLElement;
       const cloneTweens = tl.getChildren().filter((child: any) => child.targets?.().includes(clone));
       const colorTween = cloneTweens.find((t: any) => t.vars.color === '#0F1319');
+      const glideXTween = cloneTweens.find((t: any) => t.vars.x !== undefined);
       expect(colorTween).toBeDefined();
       expect(colorTween?.startTime()).toBe(0);
+      expect(glideXTween).toBeDefined();
 
       const barTweens = tl.getChildren().filter((child: any) => child.targets?.().includes(brandBar));
-      const barAscent = barTweens.find((t: any) => t.vars.y === 0);
-      expect(barAscent?.vars.backgroundColor).toBe('rgba(249, 247, 243, 0.84)');
+      const bgTween = barTweens.find((t: any) => t.vars.backgroundColor !== undefined);
+      expect(bgTween).toBeDefined();
+      expect(bgTween?.vars.backgroundColor).toBe('rgba(249, 247, 243, 0.84)');
+      expect(bgTween?.startTime()).toBe(glideXTween?.startTime());
+      expect(bgTween?.duration()).toBe(TRANSITION_TIMINGS.logoHorizontalGlide);
+      expect(bgTween?.duration()).toBe(glideXTween?.duration());
+      expect(bgTween?.vars.ease).toBe(TRANSITION_EASES.logoGlide);
+
+      tl.time(0);
+      expect(brandBar.style.backgroundColor).toMatch(/#0f1319|rgb\(15,\s*19,\s*25\)/i);
     });
 
     it('starts color morph, logo glide, and band ascent almost together with minimal delay', () => {

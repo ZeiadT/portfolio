@@ -71,7 +71,7 @@ export class ProjectsSection {
     // 2. Build Header (Aligned to Swiss 12-col 1360px grid while viewport spans 100vw edge-to-edge)
     const headerWrapper = document.createElement('div');
     headerWrapper.setAttribute('data-testid', 'projects-header-wrapper');
-    headerWrapper.className = 'w-full max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8';
+    headerWrapper.className = 'w-full px-3 sm:px-4 lg:px-6';
 
     const header = document.createElement('div');
     header.className =

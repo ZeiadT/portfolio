@@ -40,6 +40,7 @@ export class ProfileHeader {
   public setTheme(mode: ThemeMode): void {
     this.themeMode = mode;
     this.bioComponent?.setTheme(mode);
+    this.cardSummonEngine?.setTheme(mode);
   }
 
   public mount(container: HTMLElement): void {
@@ -86,6 +87,7 @@ export class ProfileHeader {
 
     this.cardSummonEngine = new CardSummonEngine({
       faceRenderer: new EditorialCardFaceRenderer(),
+      theme: { mode: this.themeMode },
       autoFlipToFront: true,
       cardData: {
         name: 'Zeiad Mohammed',

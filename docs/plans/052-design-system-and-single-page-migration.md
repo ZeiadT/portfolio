@@ -662,3 +662,8 @@ Expected:
 git add docs/plans/009-dimmed-oval-and-enter-pill.md portfolio/index.html portfolio/src/main.ts portfolio/src/components/home/EditorialFooterSection.ts portfolio/src/components/home/__tests__/EditorialFooterSection.test.ts portfolio/src/__tests__/main-navigation.test.ts
 git commit -m "feat(app): add EditorialFooterSection and complete Light-primary single-page Atelier Mineral migration"
 ```
+
+
+## Post-Manual-Test Simplification Update (2026-12-21)
+- Removed sections below the projects carousel (`SystemsCraftSection`, `EditorialFooterSection`, and `portfolio/src/data/craft.ts`) along with their mount containers in `portfolio/index.html` and orchestration in `portfolio/src/main.ts`.
+- Replaced `portfolio/public/logo.svg` with the standalone Z-in-a-box SVG brand mark (with `prefers-color-scheme: dark` stroke support).
