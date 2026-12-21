@@ -38,3 +38,9 @@ Transform the reactive ASCII canvas background from uniform technical glyphs int
 1. `npm --prefix portfolio/portfolio test src/engines/background/__tests__/asciiGrid.test.ts` (11/11 tests passing)
 2. `npm --prefix portfolio/portfolio test` (55/55 tests passing across 8 suites)
 3. `npm --prefix portfolio/portfolio run build` (Clean production bundle)
+
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+- Added dual-theme topographic palettes (`LIGHT_TOPOGRAPHIC_TIERS` on `#F9F7F3` with Signal Cobalt `[23, 83, 203]` pointer surge, and `DARK_TOPOGRAPHIC_TIERS` on `#0A0C11` with `[119, 171, 247]` pointer surge).
+- Added `AsciiGrid.setTiers()` and `BackgroundCanvasEngine.setTheme(mode)` for live Light/Dark switching without recreating the canvas.

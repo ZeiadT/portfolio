@@ -80,7 +80,7 @@ describe('ProfileBio Component', () => {
       ).toBeTruthy();
     });
 
-    it('assigns 3 cols to Education, 3 cols to Globe, and 6 cols to Summary on lg screens', () => {
+    it('assigns 4 cols to Education, 3 cols to Globe, and 5 cols to Summary on lg screens', () => {
       const bio = new ProfileBio(mockData);
       bio.mount(container);
 
@@ -88,17 +88,17 @@ describe('ProfileBio Component', () => {
       const globeCard = container.querySelector<HTMLElement>('[data-bento-globe]');
       const summaryCard = container.querySelector<HTMLElement>('[data-bento-summary]');
 
-      // Column 1: Education card has md:col-span-6 lg:col-span-3
+      // Column 1: Education card has md:col-span-6 lg:col-span-4
       expect(eduCard?.className).toContain('md:col-span-6');
-      expect(eduCard?.className).toContain('lg:col-span-3');
+      expect(eduCard?.className).toContain('lg:col-span-4');
 
       // Column 2: Globe card has md:col-span-6 lg:col-span-3
       expect(globeCard?.className).toContain('md:col-span-6');
       expect(globeCard?.className).toContain('lg:col-span-3');
 
-      // Column 3: Summary card has md:col-span-12 lg:col-span-6
+      // Column 3: Summary card has md:col-span-12 lg:col-span-5
       expect(summaryCard?.className).toContain('md:col-span-12');
-      expect(summaryCard?.className).toContain('lg:col-span-6');
+      expect(summaryCard?.className).toContain('lg:col-span-5');
     });
 
     it('renders education details inside Education card', () => {
@@ -125,27 +125,34 @@ describe('ProfileBio Component', () => {
       expect(canvas).toBeTruthy();
     });
 
-    it('renders Summary heading, icon badge, and narrative copy inside Summary card', () => {
-      const bio = new ProfileBio(mockData);
+    it('renders Summary heading, icon badge, and narrative copy without pillars or divider', () => {
+      const bio = new ProfileBio({
+        ...mockData,
+        pillars: ['Mobile Architecture', 'Strict TDD'],
+      });
       bio.mount(container);
 
       const heading = container.querySelector('[data-summary-heading]');
       expect(heading?.textContent?.trim().toUpperCase()).toBe('SUMMARY');
-      expect(heading?.className).toContain('text-[#ff4421]/80');
+      expect(heading?.className).toContain('text-ink-muted');
+      expect(heading?.className).not.toContain('#ff4421');
 
-      // Verify badge styling
       const summaryCard = container.querySelector('[data-bento-summary]');
-      const badge = summaryCard?.querySelector('.bg-\\[\\#ff4421\\]\\/10');
-      expect(badge).toBeTruthy();
-      expect(badge?.querySelector('svg')).toBeTruthy();
+      expect(summaryCard?.querySelector('.bg-surface-2')).toBeTruthy();
+      expect(summaryCard?.innerHTML).not.toContain('border-t');
+      expect(summaryCard?.textContent).not.toContain('Mobile Architecture');
+      expect(summaryCard?.textContent).not.toContain('Strict TDD');
 
       const summaryText = container.querySelector('[data-profile-summary]');
       expect(summaryText?.textContent?.trim()).toBe(mockData.summary);
+      expect(summaryText?.className).toContain('max-w-[65ch]');
+      expect(summaryText?.className).toContain('text-ink-secondary');
 
-      // Verify styling of summary card
-      expect(summaryCard?.className).toContain('rounded-2xl');
-      expect(summaryCard?.className).toContain('border-white/10');
-      expect(summaryCard?.className).toContain('backdrop-blur-sm');
+      expect(summaryCard?.className).toContain('rounded-[24px]');
+      expect(summaryCard?.className).toContain('bg-surface-1');
+      expect(summaryCard?.className).toContain('shadow-card');
+      expect(summaryCard?.className).not.toContain('border-white/10');
+      expect(container.innerHTML).not.toContain('#ff4421');
     });
   });
 

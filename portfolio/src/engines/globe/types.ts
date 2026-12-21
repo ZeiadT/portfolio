@@ -1,3 +1,5 @@
+import type { ThemeMode } from '@/domain/types';
+
 /** Normalized RGB tuple with channel values in [0, 1]. */
 export type GlobeRgb = readonly [number, number, number];
 
@@ -52,6 +54,8 @@ export type GlobeColorRule =
 
 /** Configuration options for DotGlobeEngine. */
 export interface DotGlobeEngineOptions {
+  readonly theme?: ThemeMode;
+  readonly sphereBaseColor?: GlobeColorInput;
   readonly baseColor?: GlobeColorInput;
   readonly glowColor?: GlobeColorInput;
   readonly colorRules?: ReadonlyArray<GlobeColorRule>;

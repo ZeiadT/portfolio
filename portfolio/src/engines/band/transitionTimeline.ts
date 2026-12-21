@@ -1,4 +1,5 @@
 import { gsap } from 'gsap';
+import { LIGHT_STUDIO_PALETTE } from '@/data/studioPalettes';
 import { TRANSITION_TIMINGS, TRANSITION_EASES, NAV_DIMENSIONS } from './constants';
 import type { BentoRevealController } from '@/components/home/BentoRevealController';
 
@@ -11,6 +12,10 @@ export interface BandToNavOptions {
   appContainer?: HTMLElement | null;
   marqueeCanvas?: HTMLCanvasElement | null;
   bentoController?: BentoRevealController | null;
+  bandSplashBg?: string;
+  bandSplashInk?: string;
+  inkPrimary?: string;
+  navBg?: string;
   onStart?: () => void;
   onGlideStart?: () => void;
   onAscentStart?: () => void;
@@ -78,6 +83,10 @@ export function buildBandToNavTimeline(options: BandToNavOptions): gsap.core.Tim
     appContainer,
     marqueeCanvas,
     bentoController,
+    bandSplashBg = LIGHT_STUDIO_PALETTE.bandSplashBg,
+    bandSplashInk = LIGHT_STUDIO_PALETTE.bandSplashInk,
+    inkPrimary = LIGHT_STUDIO_PALETTE.inkPrimary,
+    navBg = LIGHT_STUDIO_PALETTE.navBg,
     onStart,
     onGlideStart,
     onAscentStart,
@@ -140,9 +149,9 @@ export function buildBandToNavTimeline(options: BandToNavOptions): gsap.core.Tim
     flyingClone.classList.add('flying-wordmark-clone');
     flyingClone.style.transition = 'none';
 
-    // Strip black color classes from all descendants (including inline SVGs) and set color: inherit
+    // Strip ribbon ink color classes from all descendants (including inline SVGs) so color inherits cleanly
     flyingClone.querySelectorAll<HTMLElement | SVGElement>('*').forEach((el) => {
-      el.classList.remove('text-[#0d0d0d]');
+      el.classList.remove('text-[#0d0d0d]', 'text-[var(--ink-on-band)]');
       if ('style' in el) {
         el.style.color = 'inherit';
       }
@@ -157,7 +166,7 @@ export function buildBandToNavTimeline(options: BandToNavOptions): gsap.core.Tim
       margin: 0,
       transformOrigin: 'left center',
       zIndex: 60,
-      color: '#0d0d0d',
+      color: bandSplashInk,
       opacity: 1,
       force3D: true,
     });
@@ -190,7 +199,7 @@ export function buildBandToNavTimeline(options: BandToNavOptions): gsap.core.Tim
       if (flyingClone && flyingClone.parentElement) {
         flyingClone.parentElement.removeChild(flyingClone);
       }
-      gsap.set(brandBar, { clearProps: 'transform,x,y,height,scale' });
+      gsap.set(brandBar, { clearProps: 'transform,x,y,height,scale,backgroundColor' });
       onComplete?.();
     },
   });
@@ -237,7 +246,7 @@ export function buildBandToNavTimeline(options: BandToNavOptions): gsap.core.Tim
     tl.to(
       flyingClone,
       {
-        color: '#ffffff',
+        color: inkPrimary,
         opacity: 1,
         duration: TRANSITION_TIMINGS.logoColorMorph,
         ease: TRANSITION_EASES.colorMorph,
@@ -266,7 +275,7 @@ export function buildBandToNavTimeline(options: BandToNavOptions): gsap.core.Tim
   const currentBandTop = d.top;
 
   brandBar.style.transform = `translateY(${currentBandTop}px)`;
-  gsap.set(brandBar, { y: currentBandTop, height: d.height });
+  gsap.set(brandBar, { y: currentBandTop, height: d.height, backgroundColor: bandSplashBg });
 
   tl.call(() => onAscentStart?.(), [], 'ascent');
 
@@ -280,6 +289,18 @@ export function buildBandToNavTimeline(options: BandToNavOptions): gsap.core.Tim
       ease: TRANSITION_EASES.bandAscent,
     },
     'ascent'
+  );
+
+  // Fade brand bar background in lockstep with the leftward wordmark glide
+  tl.fromTo(
+    brandBar,
+    { backgroundColor: bandSplashBg },
+    {
+      backgroundColor: navBg,
+      duration: TRANSITION_TIMINGS.logoHorizontalGlide,
+      ease: TRANSITION_EASES.logoGlide,
+    },
+    'glide'
   );
 
   // Flying wordmark ascends vertically and scales to match resting position variant

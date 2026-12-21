@@ -34,26 +34,30 @@ describe('ProjectDetailsModal Component', () => {
       expect(shell?.getAttribute('data-project-details-modal')).toBe('true');
     });
 
-    it('renders outer backdrop with bg-black/85 and backdrop-blur-2xl classes', () => {
+    it('renders outer backdrop with --scrim-modal and backdrop-blur-2xl classes', () => {
       modal.mount(container);
       const backdrop = container.querySelector('[data-modal-backdrop]') as HTMLElement;
 
       expect(backdrop).toBeTruthy();
-      expect(backdrop.className).toContain('bg-black/85');
+      expect(backdrop.className).toContain('bg-[var(--scrim-modal)]');
       expect(backdrop.className).toContain('backdrop-blur-2xl');
     });
 
-    it('renders centered floating sheet container with max-w-5xl, rounded-3xl borders and scrollable area', () => {
+    it('renders centered floating sheet container with max-w-5xl, rounded-[28px], bg-surface-1 and p-4 content area', () => {
       modal.mount(container);
       const sheet = container.querySelector('[data-modal-sheet]') as HTMLElement;
       const content = container.querySelector('[data-modal-content]') as HTMLElement;
 
       expect(sheet).toBeTruthy();
       expect(sheet.className).toContain('max-w-5xl');
-      expect(sheet.className).toContain('rounded-3xl');
+      expect(sheet.className).toContain('rounded-t-[28px]');
+      expect(sheet.className).toContain('sm:rounded-[28px]');
+      expect(sheet.className).toContain('bg-surface-1');
+      expect(sheet.className).toContain('shadow-modal');
 
       expect(content).toBeTruthy();
       expect(content.className).toContain('overflow-y-auto');
+      expect(content.className).toContain('p-4');
     });
 
     it('initializes in closed state with isOpen() returning false', () => {
@@ -331,6 +335,81 @@ describe('ProjectDetailsModal Component', () => {
       expect(() => modal.open(sampleProject)).not.toThrow();
       expect(() => modal.close()).not.toThrow();
       expect(modal.isOpen()).toBe(false);
+    });
+  });
+
+  describe('7. Dual-Theme Accent Propagation', () => {
+    it('passes project.accent.light in light mode and hot-updates to project.accent.dark via setTheme while preserving listener parity', () => {
+      const addSpy = vi.spyOn(window, 'addEventListener');
+      const removeSpy = vi.spyOn(window, 'removeEventListener');
+
+      const themedModal = new ProjectDetailsModal({ initialTheme: 'light' });
+      themedModal.mount(container);
+      themedModal.open(sampleProject); // Dusk: light #4247C0, dark #8B9BFE
+
+      const lightBadge = container.querySelector('[data-category-badge]') as HTMLElement;
+      expect(
+        (lightBadge.getAttribute('style') || '').includes('#4247C0') ||
+        lightBadge.style.color === 'rgb(66, 71, 192)'
+      ).toBe(true);
+
+      const lightRepoNode = container.querySelector('[data-node-id]') as SVGGElement;
+      lightRepoNode.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+      expect(lightRepoNode.querySelector('rect[data-node-rect]')?.getAttribute('stroke')).toBe('#4247C0');
+
+      const overviewDot = container.querySelector('[data-project-overview] span.rounded-full') as HTMLElement;
+      expect(
+        (overviewDot.getAttribute('style') || '').includes('#4247C0') ||
+        overviewDot.style.backgroundColor === 'rgb(66, 71, 192)'
+      ).toBe(true);
+
+      expect(container.innerHTML).not.toContain('#ff4421');
+
+      const addsBeforeSwitch = addSpy.mock.calls.length;
+      themedModal.setTheme('dark');
+      expect(themedModal.isOpen()).toBe(true);
+      expect(addSpy.mock.calls.length).toBe(addsBeforeSwitch);
+
+      const darkBadge = container.querySelector('[data-category-badge]') as HTMLElement;
+      expect(
+        (darkBadge.getAttribute('style') || '').includes('#8B9BFE') ||
+        darkBadge.style.color === 'rgb(139, 155, 254)'
+      ).toBe(true);
+
+      const darkNode = container.querySelector('[data-node-id]') as SVGGElement;
+      darkNode.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+      expect(darkNode.querySelector('rect[data-node-rect]')?.getAttribute('stroke')).toBe('#8B9BFE');
+
+      themedModal.destroy();
+      expect(addSpy.mock.calls.length).toBe(removeSpy.mock.calls.length);
+    });
+
+    it('restores focus to the matching re-rendered control on live setTheme()', () => {
+      const themedModal = new ProjectDetailsModal({ initialTheme: 'light' });
+      themedModal.mount(container);
+      themedModal.open(sampleProject);
+
+      const closeBtn = container.querySelector<HTMLButtonElement>('[data-close-button]');
+      expect(closeBtn).toBeTruthy();
+      closeBtn!.focus();
+      expect(document.activeElement).toBe(closeBtn);
+
+      themedModal.setTheme('dark');
+      const newCloseBtn = container.querySelector<HTMLButtonElement>('[data-close-button]');
+      expect(newCloseBtn).not.toBe(closeBtn);
+      expect(document.activeElement).toBe(newCloseBtn);
+
+      const toggleBtn = container.querySelector<HTMLButtonElement>('[data-code-toggle]');
+      expect(toggleBtn).toBeTruthy();
+      toggleBtn!.focus();
+      expect(document.activeElement).toBe(toggleBtn);
+
+      themedModal.setTheme('light');
+      const newToggleBtn = container.querySelector<HTMLButtonElement>('[data-code-toggle]');
+      expect(newToggleBtn).not.toBe(toggleBtn);
+      expect(document.activeElement).toBe(newToggleBtn);
+
+      themedModal.destroy();
     });
   });
 });

@@ -23,9 +23,10 @@ describe('EditorialCardFaceRenderer', () => {
   };
 
   const mockTheme: CardSummonTheme = {
-    primaryColor: '#ff4421',
-    coreColor: '#ffffff',
-    accentColor: '#ff7700',
+    mode: 'light',
+    primaryColor: '#1753CB',
+    coreColor: '#FFFFFF',
+    accentColor: '#94680F',
   };
 
   beforeEach(() => {
@@ -37,18 +38,27 @@ describe('EditorialCardFaceRenderer', () => {
     expect(renderer.id).toBe('minimalist-editorial-luxury');
   });
 
-  it('renders frosted glass luxury container classes on the container', () => {
+  it('renders Atelier Mineral porcelain light card surface and dark obsidian peer classes on the container', () => {
     renderer.render(container, mockData, mockTheme);
 
-    expect(container.classList.contains('bg-[#030305]/95') || container.classList.contains('bg-black/90')).toBe(true);
-    expect(container.classList.contains('backdrop-blur-2xl')).toBe(true);
-    expect(container.classList.contains('border-white/15') || container.classList.contains('border')).toBe(true);
+    expect(container.classList.contains('bg-surface-1')).toBe(true);
+    expect(container.classList.contains('text-ink-primary')).toBe(true);
+    expect(container.classList.contains('border')).toBe(true);
+    expect(container.classList.contains('border-border-subtle')).toBe(true);
     expect(container.classList.contains('relative')).toBe(true);
     expect(container.classList.contains('flex')).toBe(true);
     expect(container.classList.contains('flex-col')).toBe(true);
     expect(container.classList.contains('justify-between')).toBe(true);
     expect(container.classList.contains('p-4')).toBe(true);
     expect(container.classList.contains('sm:p-5')).toBe(true);
+    expect(container.getAttribute('data-card-theme')).toBe('light');
+    expect(container.style.backgroundColor.toUpperCase()).toBe('#FFFFFF');
+    expect(container.style.color.toUpperCase()).toBe('#0F1319');
+
+    renderer.render(container, mockData, { mode: 'dark' });
+    expect(container.getAttribute('data-card-theme')).toBe('dark');
+    expect(container.style.backgroundColor.toUpperCase()).toBe('#12161B');
+    expect(container.style.color.toUpperCase()).toBe('#F1EFEB');
   });
 
   it('renders sleek monoline hairline border frame [data-summon-face-frame] with concentric radius', () => {
@@ -71,7 +81,7 @@ describe('EditorialCardFaceRenderer', () => {
     expect(plusSpans).toHaveLength(0);
   });
 
-  it('renders header with role on left in golden font and stars on right filling position', () => {
+  it('renders header with role on left in Studio Brass and stars on right filling position', () => {
     renderer.render(container, mockData, mockTheme);
 
     const header = container.querySelector<HTMLElement>('[data-summon-face-header]');
@@ -80,22 +90,23 @@ describe('EditorialCardFaceRenderer', () => {
     const role = header?.querySelector<HTMLElement>('[data-summon-face-role]');
     expect(role).not.toBeNull();
     expect(role?.textContent).toContain('Android Application Developer');
-    expect(role?.className).toContain('text-amber-200');
+    expect(role?.style.color.toUpperCase()).toBe('#94680F');
 
     // Portfolio edition text should be replaced
     expect(header?.textContent).not.toContain('PORTFOLIO EDITION');
 
-    // Stars should be on the right side
+    // Stars should be on the right side in Studio Brass
     const stars = header?.querySelector<HTMLElement>('[data-summon-face-stars]');
     expect(stars).not.toBeNull();
     expect(stars?.textContent).toContain('★★★★★');
+    expect(stars?.style.color.toUpperCase()).toBe('#94680F');
 
     // Previous right-side class badge should be removed
     const oldClassBadge = header?.querySelector<HTMLElement>('[data-summon-face-class]');
     expect(oldClassBadge).toBeNull();
   });
 
-  it('renders rectangular duotone portrait window [data-summon-face-portrait-window] with avatar, vertical space aspect-[4/3], and concentric radius, free of active cairo or kotlin/compose overlays', () => {
+  it('renders rectangular portrait window with neutral 1px inset outline on the image, aspect-[4/3], and concentric radius', () => {
     renderer.render(container, mockData, mockTheme);
 
     const windowEl = container.querySelector<HTMLElement>('[data-summon-face-portrait-window]');
@@ -110,6 +121,11 @@ describe('EditorialCardFaceRenderer', () => {
     expect(avatar?.getAttribute('src')).toBe('/profile.jpg');
     expect(avatar?.getAttribute('alt')).toBe('Zeiad Mohammed Profile Portrait');
     expect(avatar?.className).toContain('grayscale');
+    expect(avatar?.className).toContain('outline');
+    expect(avatar?.className).toContain('outline-1');
+    expect(avatar?.className).toContain('-outline-offset-1');
+    expect(avatar?.className).toContain('outline-black/10');
+    expect(avatar?.className).toContain('dark:outline-white/10');
 
     // Check overlays are removed
     expect(windowEl?.textContent).not.toContain('ACTIVE // CAIRO');
@@ -121,10 +137,10 @@ describe('EditorialCardFaceRenderer', () => {
 
     const loreBox = container.querySelector<HTMLElement>('[data-summon-face-lore]');
     expect(loreBox).not.toBeNull();
-    // Boxed styling
+    // Boxed styling with Atelier Mineral surface-2 token
     expect(loreBox?.className).toContain('rounded-[8px]');
     expect(loreBox?.className).toContain('border');
-    expect(loreBox?.className).toContain('bg-white/[0.03]');
+    expect(loreBox?.style.backgroundColor.toUpperCase()).toBe('#F1EFEB');
 
     const name = loreBox?.querySelector<HTMLElement>('[data-summon-face-name]');
     expect(name).not.toBeNull();
@@ -133,6 +149,7 @@ describe('EditorialCardFaceRenderer', () => {
     const rarityBadge = loreBox?.querySelector<HTMLElement>('[data-summon-face-rarity-badge]');
     expect(rarityBadge).not.toBeNull();
     expect(rarityBadge?.textContent?.toUpperCase()).toContain('RARE EDITION');
+    expect(rarityBadge?.style.color.toUpperCase()).toBe('#94680F');
 
     // Clean Reactive Architecture removed from next to name
     expect(loreBox?.querySelector('[data-summon-face-skill-title]')).toBeNull();
@@ -233,5 +250,24 @@ describe('EditorialCardFaceRenderer', () => {
     const stats = container.querySelector<HTMLElement>('[data-summon-face-stats]');
     const statCard = stats?.firstElementChild as HTMLElement;
     expect(statCard?.className).toContain('rounded-[6px]');
+
+    // Signal Cobalt & Studio Brass restrained accents (no rainbow sky/emerald tags)
+    const skillsHtml = container.querySelector('[data-summon-face-skills]')?.innerHTML || '';
+    expect(skillsHtml).not.toContain('text-sky-400');
+    expect(skillsHtml).not.toContain('text-emerald-400');
+  });
+
+  it('switches cleanly to Dark mode Signal Cobalt (#77ABF7) and Studio Brass (#DEAF56) accents', () => {
+    renderer.render(container, mockData, { mode: 'dark' });
+
+    const role = container.querySelector<HTMLElement>('[data-summon-face-role]');
+    const stars = container.querySelector<HTMLElement>('[data-summon-face-stars]');
+    const dot = container.querySelector<HTMLElement>('[data-summon-face-indicator]');
+    const loreBox = container.querySelector<HTMLElement>('[data-summon-face-lore]');
+
+    expect(role?.style.color.toUpperCase()).toBe('#DEAF56');
+    expect(stars?.style.color.toUpperCase()).toBe('#DEAF56');
+    expect(dot?.style.backgroundColor.toUpperCase()).toBe('#77ABF7');
+    expect(loreBox?.style.backgroundColor.toUpperCase()).toBe('#1B1F26');
   });
 });

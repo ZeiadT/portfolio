@@ -32,3 +32,9 @@ Scaffold a lean, clean-architecture portfolio foundation in `./portfolio` using 
 ## 4. Verification Results
 - `npm install`: Added 43 packages, 0 vulnerabilities.
 - `npm run build`: Strict typecheck & production bundle generated cleanly in 1.43s.
+
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+- **Retired Multi-Page Contracts & Engine**: Removed unused `ViewState`, `SkillItem`, `SkillCategory`, `WallItemType`, `WallItem`, and `ContactPayload` from `portfolio/src/domain/types.ts`, deleted `portfolio/src/engines/glare/index.ts`, and removed `#glare-overlay` from `portfolio/index.html` in favor of a 5-zone single-page editorial scroll.
+- **Dual-Theme Studio Contracts**: Added `ThemeMode`, `DualThemeAccent`, `StudioThemePalette`, `CraftDomain`, and `EngineeringPrinciple` to `src/domain/types.ts`, and central palette records/helpers (`LIGHT_STUDIO_PALETTE`, `DARK_STUDIO_PALETTE`, `getStudioPalette`, `resolveProjectAccent`) in `src/data/studioPalettes.ts` so engines never import sibling engines.

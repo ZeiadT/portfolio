@@ -63,3 +63,14 @@ Resolve the visual flaws in the band-to-nav transition and calibrate the animati
 3. Implement `style.css`, `transitionTimeline.ts`, `index.ts`, `index.html`.
 4. Verify all tests pass: `npm --prefix portfolio test`.
 5. Run production build: `npm --prefix portfolio run build`.
+
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+- Removed `Home / About / Contact` tabs (`[data-nav-link]`) from `NavBarController`; right cluster now displays a live Cairo `tabular-nums` availability chip (`[data-nav-status]`) and an accessible Light/Dark Theme Toggle (`[data-theme-toggle]`).
+- Updated docked header height to `48px` desktop / `56px` mobile (`NAV_DIMENSIONS`) with frosted `--bg-nav` surface.
+- `buildBandToNavTimeline` now tweens `brandBar` `backgroundColor` to `navBg` during `'ascent'` in lockstep with `flyingClone` morphing `bandSplashInk -> inkPrimary`, then clears inline `backgroundColor` via `clearProps` on completion so subsequent theme toggles re-theme the bar via CSS variables.
+
+
+## Manual Test Polish Update (2026-12-21)
+- Seeded `brandBar` inline `backgroundColor` to hex `bandSplashBg` (avoiding GSAP 3.12 `oklch(...)` snap) and moved the `brandBar` `backgroundColor` tween (`bandSplashBg` → `navBg`) onto the `'glide'` label using `TRANSITION_TIMINGS.logoHorizontalGlide` and `TRANSITION_EASES.logoGlide` so the band fades in exact lockstep with the leftward wordmark glide.

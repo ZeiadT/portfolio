@@ -59,4 +59,19 @@ describe('Project Deep-Dive Data Suite', () => {
       expect(p.galleryScreenshots!.length).toBeGreaterThanOrEqual(1);
     });
   });
+
+  it('provides WCAG-calibrated dual-theme light and dark hex accents for every project', () => {
+    const expected: Record<string, { light: string; dark: string }> = {
+      dusk: { light: '#4247C0', dark: '#8B9BFE' },
+      cargo: { light: '#046B96', dark: '#4DB7EE' },
+      gusto: { light: '#9C4A16', dark: '#EF9256' },
+      sportx: { light: '#19774F', dark: '#4FC68F' },
+      elevated: { light: '#6B3AB2', dark: '#B392F6' },
+      'wireless-mouse': { light: '#02717A', dark: '#39C3D0' },
+    };
+    for (const project of PROJECTS) {
+      expect(project.accent).toEqual(expected[project.id]);
+      expect(project.accentColor).toBe(expected[project.id].light);
+    }
+  });
 });

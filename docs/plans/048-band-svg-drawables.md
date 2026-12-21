@@ -867,3 +867,9 @@ Expected: All unit tests pass (0 failures), `tsc && vite build` succeeds with 0 
 git add portfolio/src/engines/band/navBar.ts portfolio/src/engines/band/transitionTimeline.ts portfolio/src/engines/band/__tests__/navBar.test.ts portfolio/src/engines/band/__tests__/transitionTimeline.test.ts
 git commit -m "feat(band): share SVG wordmark in NavBarController for zero-jump transition"
 ```
+
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+- Replaced hardcoded `#ff4421` / `#0d0d0d` ribbon and glyph fills in `BandPhysicsEngine`, `wordmark.ts`, and `marqueeTrack.ts` with `StudioThemePalette` (`#0F1319` / `#F9F7F3` Light, `#F1EFEB` / `#0A0C11` Dark) and `text-[var(--ink-on-band)]` via `setTheme(mode)`.
+- `NavBarController` wordmark anchor now uses `text-ink-primary` to adapt seamlessly across Light and Dark docked headers.

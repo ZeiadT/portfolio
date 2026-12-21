@@ -317,5 +317,32 @@ describe('Task 4: Card Texture Generator & Shader Pipeline', () => {
 
       cardTexture.dispose();
     });
+
+    it('clips plate to a rounded rect and supports Light porcelain default vs Dark mineral options object', () => {
+      const clipSpy = mockCtx.clip as unknown as ReturnType<typeof vi.fn>;
+      const lightGradStops: string[] = [];
+      (mockCtx.createLinearGradient as ReturnType<typeof vi.fn>).mockImplementationOnce(() => ({
+        addColorStop: (_pos: number, color: string) => lightGradStops.push(color),
+      }));
+
+      const lightTex = new ProjectCardTexture(sampleProject);
+      expect(lightTex.getTheme()).toBe('light');
+      expect(clipSpy).toHaveBeenCalled();
+      expect(lightGradStops).toContain('#FFFFFF');
+      expect(lightGradStops).toContain('#F3F4F7');
+      lightTex.dispose();
+
+      const darkGradStops: string[] = [];
+      (mockCtx.createLinearGradient as ReturnType<typeof vi.fn>).mockImplementationOnce(() => ({
+        addColorStop: (_pos: number, color: string) => darkGradStops.push(color),
+      }));
+
+      const darkTex = new ProjectCardTexture(sampleProject, { theme: 'dark', width: 960 });
+      expect(darkTex.getTheme()).toBe('dark');
+      expect(darkGradStops).toContain('#141820');
+      expect(darkGradStops).toContain('#0E1117');
+      expect(darkTex.getCanvas().width).toBe(960 * (window.devicePixelRatio || 1));
+      darkTex.dispose();
+    });
   });
 });

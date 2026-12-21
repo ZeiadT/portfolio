@@ -44,7 +44,7 @@ export class ProjectGallery {
     root.setAttribute('data-project-gallery', 'true');
     root.setAttribute('role', 'region');
     root.setAttribute('aria-label', `Project Gallery: ${this.title}`);
-    root.className = 'w-full flex flex-col gap-4 p-6 sm:p-8 select-text';
+    root.className = 'w-full flex flex-col gap-4 select-text';
     this.rootEl = root;
 
     // Gallery Section Header with Title, Count badge, and Scroll Buttons
@@ -54,8 +54,8 @@ export class ProjectGallery {
     const titleContainer = document.createElement('div');
     titleContainer.className = 'flex items-center gap-3';
     titleContainer.innerHTML = `
-      <h3 class="text-sm font-mono uppercase tracking-wider text-neutral-400 font-medium">Interface & Screenshots</h3>
-      <span class="px-2 py-0.5 rounded-full text-[11px] font-mono text-neutral-400 bg-white/[0.04] border border-white/10 select-none">
+      <h3 class="text-sm font-mono uppercase tracking-wider text-ink-secondary font-medium">Interface & Screenshots</h3>
+      <span class="px-2 py-0.5 rounded-full text-[11px] font-mono text-ink-secondary bg-surface-2 border border-border-subtle tabular-nums select-none">
         ${this.screenshots.length} ${this.screenshots.length === 1 ? 'frame' : 'frames'}
       </span>
     `;
@@ -63,14 +63,14 @@ export class ProjectGallery {
 
     // Strip scroll buttons
     const navContainer = document.createElement('div');
-    navContainer.className = 'flex items-center gap-1.5';
+    navContainer.className = 'flex items-center gap-2';
 
     const prevScrollBtn = document.createElement('button');
     prevScrollBtn.type = 'button';
     prevScrollBtn.setAttribute('data-gallery-scroll-prev', 'true');
     prevScrollBtn.setAttribute('aria-label', 'Scroll gallery left');
     prevScrollBtn.className =
-      'w-8 h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.1] active:scale-95 text-neutral-400 hover:text-white border border-white/10 transition-all duration-150 flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4421] disabled:opacity-30 disabled:cursor-not-allowed';
+      'w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-surface-2 hover:bg-surface-3 active:scale-[0.96] text-ink-secondary hover:text-ink-primary shadow-control hover:shadow-control-hover transition-[background-color,color,box-shadow,transform] duration-150 ease-out flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-30 disabled:cursor-not-allowed';
     prevScrollBtn.innerHTML = `
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="m15 18-6-6 6-6"/>
@@ -82,7 +82,7 @@ export class ProjectGallery {
     nextScrollBtn.setAttribute('data-gallery-scroll-next', 'true');
     nextScrollBtn.setAttribute('aria-label', 'Scroll gallery right');
     nextScrollBtn.className =
-      'w-8 h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.1] active:scale-95 text-neutral-400 hover:text-white border border-white/10 transition-all duration-150 flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4421] disabled:opacity-30 disabled:cursor-not-allowed';
+      'w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-surface-2 hover:bg-surface-3 active:scale-[0.96] text-ink-secondary hover:text-ink-primary shadow-control hover:shadow-control-hover transition-[background-color,color,box-shadow,transform] duration-150 ease-out flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-30 disabled:cursor-not-allowed';
     nextScrollBtn.innerHTML = `
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="m9 18 6-6-6-6"/>
@@ -99,7 +99,7 @@ export class ProjectGallery {
       const emptyNotice = document.createElement('div');
       emptyNotice.setAttribute('data-gallery-empty', 'true');
       emptyNotice.className =
-        'w-full py-8 text-center text-xs font-mono text-neutral-500 bg-white/[0.02] rounded-xl border border-dashed border-white/10 select-none';
+        'w-full py-8 text-center text-xs font-mono text-ink-muted bg-surface-2 rounded-[12px] border border-dashed border-border-strong select-none';
       emptyNotice.textContent = 'No screenshots available for this project.';
       root.appendChild(emptyNotice);
       return root;
@@ -142,7 +142,7 @@ export class ProjectGallery {
       thumbItem.setAttribute('tabindex', '0');
       thumbItem.setAttribute('aria-label', `View screenshot ${idx + 1} of ${this.screenshots.length}: ${this.title}`);
       thumbItem.className =
-        'group relative flex-none w-64 sm:w-80 aspect-[16/10] rounded-xl overflow-hidden bg-neutral-900 border border-white/10 hover:border-white/30 cursor-pointer snap-start transition-all duration-200 hover:scale-[1.01] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4421]';
+        'group relative flex-none w-64 sm:w-80 aspect-[16/10] rounded-[12px] overflow-hidden bg-surface-2 shadow-control cursor-pointer snap-start transition-[transform,box-shadow] duration-200 ease-out hover:shadow-card-hover active:scale-[0.96] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]';
 
       thumbItem.innerHTML = `
         <img
@@ -150,10 +150,10 @@ export class ProjectGallery {
           src="${escapeHtml(src)}"
           alt="${escapeHtml(this.title)} screenshot ${idx + 1}"
           loading="lazy"
-          class="w-full h-full object-cover select-none pointer-events-none transition-transform duration-300 group-hover:scale-105"
+          class="w-full h-full object-cover rounded-[12px] outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 select-none pointer-events-none transition-transform duration-300 ease-out group-hover:scale-105"
         />
-        <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"></div>
-        <div class="absolute bottom-2.5 right-2.5 px-2 py-1 rounded-md bg-black/70 backdrop-blur-sm border border-white/15 text-[11px] font-mono text-neutral-300 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"></div>
+        <div class="absolute bottom-2.5 right-2.5 px-2 py-1 rounded-[6px] bg-surface-1/90 backdrop-blur-sm shadow-control text-[11px] font-mono text-ink-primary flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M15 3h6v6"/>
             <path d="M9 21H3v-6"/>
@@ -232,7 +232,7 @@ export class ProjectGallery {
     lightbox.setAttribute('aria-modal', 'true');
     lightbox.setAttribute('aria-label', `${this.title} Screenshot Lightbox`);
     lightbox.className =
-      'fixed inset-0 z-[9999] flex flex-col items-center justify-between bg-black/92 backdrop-blur-md p-4 sm:p-6 select-none animate-fadeIn';
+      'fixed inset-0 z-[9999] flex flex-col items-center justify-between bg-[var(--scrim-modal)] backdrop-blur-md p-4 sm:p-6 select-none animate-fadeIn';
 
     // Backdrop click catcher
     const backdrop = document.createElement('div');
@@ -250,7 +250,7 @@ export class ProjectGallery {
     const counterBadge = document.createElement('span');
     counterBadge.setAttribute('data-lightbox-counter', 'true');
     counterBadge.className =
-      'px-3 py-1 rounded-full bg-white/10 text-xs font-mono text-neutral-300 border border-white/10 select-none';
+      'px-3 py-1 rounded-full bg-surface-1/90 text-xs font-mono text-ink-primary shadow-control tabular-nums select-none';
     counterBadge.textContent = `${this.activeIndex + 1} / ${this.screenshots.length}`;
 
     // Close button
@@ -259,7 +259,7 @@ export class ProjectGallery {
     closeBtn.setAttribute('data-lightbox-close', 'true');
     closeBtn.setAttribute('aria-label', 'Close lightbox');
     closeBtn.className =
-      'w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-neutral-300 hover:text-white border border-white/15 transition-all duration-150 flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4421]';
+      'w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-surface-1/90 hover:bg-surface-1 active:scale-[0.96] text-ink-primary shadow-floating transition-[background-color,transform] duration-150 ease-out flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]';
     closeBtn.innerHTML = `
       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -283,7 +283,7 @@ export class ProjectGallery {
     prevBtn.setAttribute('data-lightbox-prev', 'true');
     prevBtn.setAttribute('aria-label', 'Previous screenshot');
     prevBtn.className =
-      'w-11 h-11 rounded-full bg-black/60 hover:bg-white/15 active:scale-95 text-neutral-300 hover:text-white border border-white/15 transition-all duration-150 flex items-center justify-center cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4421] backdrop-blur-sm';
+      'w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-surface-1/90 hover:bg-surface-1 active:scale-[0.96] text-ink-primary shadow-floating transition-[background-color,transform] duration-150 ease-out flex items-center justify-center cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] backdrop-blur-sm';
     prevBtn.innerHTML = `
       <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="m15 18-6-6 6-6"/>
@@ -297,14 +297,14 @@ export class ProjectGallery {
     // Image View Container
     const imgWrapper = document.createElement('div');
     imgWrapper.className =
-      'flex items-center justify-center max-w-[85vw] max-h-[78vh] overflow-hidden rounded-xl shadow-2xl';
+      'flex items-center justify-center max-w-[85vw] max-h-[78vh] overflow-hidden rounded-[12px] shadow-modal';
 
     const img = document.createElement('img');
     img.setAttribute('data-lightbox-img', 'true');
     img.src = this.screenshots[this.activeIndex] || '';
     img.alt = `${this.title} screenshot ${this.activeIndex + 1}`;
     img.className =
-      'max-h-[78vh] max-w-full object-contain rounded-xl border border-white/10 pointer-events-auto transition-transform duration-200 select-none';
+      'max-h-[78vh] max-w-full object-contain rounded-[12px] outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 pointer-events-auto transition-transform duration-200 select-none';
     img.addEventListener('click', (e) => {
       // Prevent click from propagating to backdrop
       e.stopPropagation();
@@ -318,7 +318,7 @@ export class ProjectGallery {
     nextBtn.setAttribute('data-lightbox-next', 'true');
     nextBtn.setAttribute('aria-label', 'Next screenshot');
     nextBtn.className =
-      'w-11 h-11 rounded-full bg-black/60 hover:bg-white/15 active:scale-95 text-neutral-300 hover:text-white border border-white/15 transition-all duration-150 flex items-center justify-center cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4421] backdrop-blur-sm';
+      'w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-surface-1/90 hover:bg-surface-1 active:scale-[0.96] text-ink-primary shadow-floating transition-[background-color,transform] duration-150 ease-out flex items-center justify-center cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] backdrop-blur-sm';
     nextBtn.innerHTML = `
       <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="m9 18 6-6-6-6"/>
@@ -336,8 +336,8 @@ export class ProjectGallery {
 
     // Bottom subtle helper / caption bar
     const bottomBar = document.createElement('div');
-    bottomBar.className = 'relative z-10 w-full flex items-center justify-center py-2 text-xs font-mono text-neutral-500';
-    bottomBar.innerHTML = `<span>Use <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-neutral-300">←</kbd> <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-neutral-300">→</kbd> or swipe to navigate · <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-neutral-300">Esc</kbd> to exit</span>`;
+    bottomBar.className = 'relative z-10 w-full flex items-center justify-center py-2 text-xs font-mono text-white/85';
+    bottomBar.innerHTML = `<span>Use <kbd class="px-1.5 py-0.5 rounded-[6px] bg-surface-1/90 text-ink-primary shadow-control">←</kbd> <kbd class="px-1.5 py-0.5 rounded-[6px] bg-surface-1/90 text-ink-primary shadow-control">→</kbd> or swipe to navigate · <kbd class="px-1.5 py-0.5 rounded-[6px] bg-surface-1/90 text-ink-primary shadow-control">Esc</kbd> to exit</span>`;
     lightbox.appendChild(bottomBar);
 
     document.body.appendChild(lightbox);

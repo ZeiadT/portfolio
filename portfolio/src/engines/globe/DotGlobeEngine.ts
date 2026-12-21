@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import type { Engine } from '@/domain/types';
+import type { Engine, ThemeMode } from '@/domain/types';
+import { getStudioPalette } from '@/data/studioPalettes';
 import {
   DEFAULT_BASE_COLOR,
   DEFAULT_GLOW_COLOR,
@@ -8,7 +9,7 @@ import {
 } from './geoMath';
 import { createGlobeBackdropMaterial, createGlobeDotsMaterial } from './globeShaders';
 import type { DotGlobeEngineOptions, GlobeColorRule, GlobeDot, GlobeRgb } from './types';
-import { EGYPT_FOCUS_PHI, sampleLandDots } from './worldLandData';
+import { EGYPT_FOCUS_PHI, createEgyptColorRule, sampleLandDots } from './worldLandData';
 
 const BASE_SPHERE_RADIUS = 0.8;
 const DEFAULT_MAP_SAMPLES = 16000;
@@ -28,9 +29,12 @@ const DRAG_SENSITIVITY = 200;
 export class DotGlobeEngine implements Engine {
   public readonly id = 'dot-globe';
 
+  private themeMode: ThemeMode;
+  private sphereBaseColor: GlobeRgb;
   private baseColor: GlobeRgb;
   private glowColor: GlobeRgb;
   private colorRules: ReadonlyArray<GlobeColorRule>;
+  private readonly usesCustomColorRules: boolean;
   private readonly mapSamples: number;
   private readonly dotSize: number;
   private readonly scale: number;
@@ -40,6 +44,7 @@ export class DotGlobeEngine implements Engine {
   private readonly mapBrightness: number;
   private readonly opacity: number;
   private readonly interactive: boolean;
+  private prefersReducedMotion = false;
 
   private phi: number;
   private theta: number;
@@ -65,8 +70,21 @@ export class DotGlobeEngine implements Engine {
   private resizeObserver: ResizeObserver | null = null;
 
   constructor(options: DotGlobeEngineOptions = {}) {
-    this.baseColor = parseGlobeColor(options.baseColor, DEFAULT_BASE_COLOR);
-    this.glowColor = parseGlobeColor(options.glowColor, DEFAULT_GLOW_COLOR);
+    this.themeMode = options.theme ?? 'light';
+    const palette = getStudioPalette(this.themeMode);
+    this.sphereBaseColor = parseGlobeColor(
+      options.sphereBaseColor,
+      parseGlobeColor(palette.globe.sphereBase, DEFAULT_BASE_COLOR)
+    );
+    this.baseColor = parseGlobeColor(
+      options.baseColor,
+      parseGlobeColor(palette.globe.landDot, DEFAULT_BASE_COLOR)
+    );
+    this.glowColor = parseGlobeColor(
+      options.glowColor,
+      parseGlobeColor(palette.globe.rimGlow, DEFAULT_GLOW_COLOR)
+    );
+    this.usesCustomColorRules = options.colorRules !== undefined;
     this.colorRules = options.colorRules ?? [];
     this.mapSamples = options.mapSamples ?? DEFAULT_MAP_SAMPLES;
     this.dotSize = options.dotSize ?? DEFAULT_DOT_SIZE;
@@ -121,6 +139,10 @@ export class DotGlobeEngine implements Engine {
     }
 
     this.dots = sampleLandDots(this.mapSamples);
+    this.prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.initWebGL();
     this.resize();
     this.renderFrame();
@@ -162,14 +184,16 @@ export class DotGlobeEngine implements Engine {
     this.scene = new THREE.Scene();
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10);
 
-    // 1. Dark sphere + Fresnel rim + atmospheric halo backdrop
+    // 1. Studio sphere + Fresnel rim + atmospheric halo backdrop
+    const lightMode = this.themeMode === 'light' ? 1.0 : 0.0;
     const quadSpan = radius * 2.8;
     this.backdropGeo = new THREE.PlaneGeometry(quadSpan, quadSpan);
     this.backdropMat = createGlobeBackdropMaterial({
       radius,
-      baseColor: this.baseColor,
+      baseColor: this.sphereBaseColor,
       glowColor: this.glowColor,
       opacity: this.opacity,
+      lightMode,
     });
     const backdropMesh = new THREE.Mesh(this.backdropGeo, this.backdropMat);
     backdropMesh.renderOrder = 0;
@@ -203,10 +227,37 @@ export class DotGlobeEngine implements Engine {
       mapBrightness: this.mapBrightness,
       diffuse: this.diffuse,
       opacity: this.opacity,
+      lightMode,
     });
     const pointsMesh = new THREE.Points(this.pointsGeo, this.pointsMat);
     pointsMesh.renderOrder = 1;
     this.scene.add(pointsMesh);
+  }
+
+  public setStudioTheme(mode: ThemeMode): void {
+    this.themeMode = mode;
+    const palette = getStudioPalette(mode);
+    this.sphereBaseColor = parseGlobeColor(palette.globe.sphereBase, DEFAULT_BASE_COLOR);
+    this.baseColor = parseGlobeColor(palette.globe.landDot, DEFAULT_BASE_COLOR);
+    this.glowColor = parseGlobeColor(palette.globe.rimGlow, DEFAULT_GLOW_COLOR);
+    const lightMode = palette.globe.lightModeFactor;
+
+    if (this.backdropMat) {
+      this.backdropMat.uniforms.uBaseColor.value.set(...this.sphereBaseColor);
+      this.backdropMat.uniforms.uGlowColor.value.set(...this.glowColor);
+      this.backdropMat.uniforms.uLightMode.value = lightMode;
+    }
+    if (this.pointsMat) {
+      this.pointsMat.uniforms.uLightMode.value = lightMode;
+    }
+
+    const nextRules = this.usesCustomColorRules
+      ? this.colorRules.map((rule) =>
+          rule.id === 'egypt' ? createEgyptColorRule(palette.globe.egyptDot) : rule
+        )
+      : [createEgyptColorRule(palette.globe.egyptDot)];
+
+    this.setColorRules(nextRules);
   }
 
   public setColorRules(rules: ReadonlyArray<GlobeColorRule>): void {
@@ -281,6 +332,7 @@ export class DotGlobeEngine implements Engine {
     if (this.pointsMat) {
       this.pointsMat.uniforms.uPixelRatio.value = dpr;
     }
+    this.renderFrame();
   }
 
   private getDevicePixelRatio(): number {
@@ -293,7 +345,7 @@ export class DotGlobeEngine implements Engine {
 
   private startLoop(): void {
     const tick = () => {
-      if (this.pointerStartX === null) {
+      if (this.pointerStartX === null && !this.prefersReducedMotion) {
         this.phi += this.autoRotateSpeed;
       }
       this.renderFrame();

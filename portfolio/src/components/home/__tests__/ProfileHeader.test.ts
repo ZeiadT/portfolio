@@ -137,6 +137,24 @@ describe('ProfileHeader Component', () => {
     const bottomRow = container.querySelector<HTMLElement>('[data-bento-bottom-row]')?.parentElement;
     expect(bottomRow?.classList.contains('mt-[22px]')).toBe(true);
     expect(bottomRow?.classList.contains('lg:flex-1')).toBe(true);
+
+    const heroLeft = container.querySelector<HTMLElement>('[data-bento-hero-left]');
+    const heroRight = container.querySelector<HTMLElement>('[data-bento-hero-right]');
+    expect(heroLeft?.className).toContain('rounded-[24px]');
+    expect(heroLeft?.className).toContain('bg-surface-1');
+    expect(heroLeft?.className).toContain('shadow-card');
+    expect(heroRight?.className).toContain('rounded-[24px]');
+    expect(container.innerHTML).not.toContain('#ff4421');
+    expect(container.innerHTML).not.toContain('transition-all');
+    expect(container.innerHTML).not.toContain('active:scale-95');
+
+    const setThemeSpy = vi.fn();
+    (header as any).bioComponent.setTheme = setThemeSpy;
+    const cardSetThemeSpy = vi.spyOn(CardSummonEngine.prototype, 'setTheme');
+    header.setTheme('dark');
+    expect(setThemeSpy).toHaveBeenCalledWith('dark');
+    expect(cardSetThemeSpy).toHaveBeenCalledWith('dark');
+    cardSetThemeSpy.mockRestore();
   });
 
   it('cleans up all subcomponents and DOM on destroy', () => {

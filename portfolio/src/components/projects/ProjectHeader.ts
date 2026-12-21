@@ -22,24 +22,22 @@ export class ProjectHeader {
   private closeBtn: HTMLButtonElement | null = null;
   private closeHandler: (() => void) | null = null;
 
-  public render(project: ProjectDetails, onClose: () => void): HTMLElement {
+  public render(project: ProjectDetails, onClose: () => void, accentColorOverride?: string): HTMLElement {
     // Teardown any prior rendered instance before re-rendering
     this.destroy();
 
     const root = document.createElement('header');
     root.setAttribute('data-project-header', 'true');
-    root.className = 'w-full flex flex-col gap-4 p-6 sm:p-8 pb-5 border-b border-white/[0.08] select-text';
+    root.className = 'w-full flex flex-col gap-4 p-4 sm:p-5 border-b border-border-subtle bg-surface-1 select-text';
 
-    const accentColor = project.accentColor || '#6366f1';
+    const accentColor = accentColorOverride || project.accentColor || '#1753CB';
     const isArchived = project.liveStatus?.toLowerCase() === 'archived';
     const statusText = project.liveStatus || 'Live';
 
-    // Status beacon color scheme
-    const beaconDotColor = isArchived ? 'bg-amber-400' : 'bg-emerald-400';
-    const beaconPulseColor = isArchived ? 'bg-amber-400' : 'bg-emerald-400';
-    const beaconBgColor = isArchived ? 'bg-amber-500/[0.08]' : 'bg-emerald-500/[0.08]';
-    const beaconBorderColor = isArchived ? 'border-amber-500/20' : 'border-emerald-500/20';
-    const beaconTextColor = isArchived ? 'text-amber-400' : 'text-emerald-400';
+    // Status beacon color scheme (Atelier Mineral dual-mode tokens)
+    const beaconDotColor = isArchived ? 'bg-foil-brass' : 'bg-signal-live';
+    const beaconPulseColor = isArchived ? 'bg-foil-brass' : 'bg-signal-live';
+    const beaconTextColor = isArchived ? 'text-foil-brass' : 'text-signal-live';
 
     root.innerHTML = `
       <!-- Top Meta Bar: Badges + Close Button -->
@@ -58,7 +56,7 @@ export class ProjectHeader {
           <!-- Year Badge -->
           <span
             data-year-badge
-            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono text-neutral-400 bg-white/[0.04] border border-white/10 select-none"
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono text-ink-secondary bg-surface-2 border border-border-subtle tabular-nums select-none"
           >
             ${escapeHtml(project.year)}
           </span>
@@ -66,7 +64,7 @@ export class ProjectHeader {
           <!-- Live Status Beacon -->
           <span
             data-status-beacon
-            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono ${beaconBgColor} border ${beaconBorderColor} ${beaconTextColor} select-none"
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono bg-surface-2 border border-border-subtle ${beaconTextColor} select-none"
           >
             <span class="relative flex h-2 w-2" data-status-dot aria-hidden="true">
               <span class="animate-ping absolute inline-flex h-full w-full rounded-full ${beaconPulseColor} opacity-75"></span>
@@ -80,7 +78,7 @@ export class ProjectHeader {
         <button
           type="button"
           data-close-button
-          class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/[0.04] hover:bg-white/[0.1] active:scale-95 text-neutral-400 hover:text-white border border-white/10 transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4421] shrink-0"
+          class="inline-flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-surface-2 hover:bg-surface-3 active:scale-[0.96] text-ink-secondary hover:text-ink-primary shadow-control hover:shadow-control-hover transition-[background-color,color,box-shadow,transform] duration-150 ease-out cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] shrink-0"
           aria-label="Close project details"
         >
           <svg
@@ -105,13 +103,13 @@ export class ProjectHeader {
       <div class="flex flex-col gap-1.5">
         <h2
           data-project-title
-          class="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white leading-tight"
+          class="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-ink-primary leading-tight text-balance"
         >
           ${escapeHtml(project.title)}
         </h2>
         <p
           data-project-subtitle
-          class="text-sm sm:text-base text-neutral-400 font-normal leading-relaxed"
+          class="text-sm sm:text-base text-ink-secondary font-normal leading-relaxed text-pretty"
         >
           ${escapeHtml(project.subtitle)}
         </p>

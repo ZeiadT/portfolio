@@ -25,7 +25,10 @@ const DEFAULT_CARD_DATA: CardSummonData = {
   },
 };
 
-const VEIL_COLOR = new THREE.Color(0x020204);
+const DARK_VEIL_COLOR = new THREE.Color(0x0a0c11);
+const LIGHT_VEIL_COLOR = new THREE.Color(0xf1efeb);
+const LIGHT_BRASS_HEX = 0x94680f;
+const DARK_BRASS_HEX = 0xdeaf56;
 
 /**
  * Creates a centered 2D rounded rectangle shape.
@@ -82,8 +85,11 @@ export class ThreeCardModel {
 
   private frontTexture: THREE.CanvasTexture | null = null;
   private backTexture: THREE.CanvasTexture | null = null;
+  private slabMaterial: THREE.MeshStandardMaterial | null = null;
   private frontMaterial: THREE.MeshStandardMaterial | null = null;
+  private rimLight: THREE.DirectionalLight | null = null;
   private frontCanvas: HTMLCanvasElement | null = null;
+  private backCanvas: HTMLCanvasElement | null = null;
   private loadedImage: HTMLImageElement | null = null;
 
   private starsProgress: number = 0;
@@ -96,6 +102,7 @@ export class ThreeCardModel {
   private customUniforms = {
     uVeilOpacity: { value: 1.0 },
     uFoilWipeProgress: { value: 0.0 },
+    uVeilColor: { value: new THREE.Color(0xf1efeb) },
   };
 
   constructor(options: ThreeCardModelOptions = {}) {
@@ -141,17 +148,25 @@ export class ThreeCardModel {
     });
     slabGeometry.center();
 
-    const slabMaterial = new THREE.MeshStandardMaterial({
-      color: 0xe5b85c,
+    const isDark = this.theme.mode === 'dark';
+    const brassHex = isDark ? DARK_BRASS_HEX : LIGHT_BRASS_HEX;
+    this.customUniforms.uVeilColor.value.copy(isDark ? DARK_VEIL_COLOR : LIGHT_VEIL_COLOR);
+
+    this.slabMaterial = new THREE.MeshStandardMaterial({
+      color: brassHex,
       metalness: 0.85,
       roughness: 0.22,
-      name: 'gilded-gold',
+      name: 'studio-brass',
     });
 
-    // 2. Faces drawn straight onto the slab caps: materials [gold edge, front, back]
+    // 2. Faces drawn straight onto the slab caps: materials [brass edge, front, back]
     this.frontCanvas = document.createElement('canvas');
     this.frontCanvas.width = CardTextureGenerator.TEXTURE_WIDTH;
     this.frontCanvas.height = CardTextureGenerator.TEXTURE_HEIGHT;
+
+    this.backCanvas = document.createElement('canvas');
+    this.backCanvas.width = CardTextureGenerator.TEXTURE_WIDTH;
+    this.backCanvas.height = CardTextureGenerator.TEXTURE_HEIGHT;
 
     this.frontTexture = CardTextureGenerator.generateFrontCardTexture(
       this.cardData,
@@ -165,7 +180,7 @@ export class ThreeCardModel {
       },
       this.frontCanvas
     );
-    this.backTexture = CardTextureGenerator.generateGoldenCardBackTexture(this.theme);
+    this.backTexture = CardTextureGenerator.generateGoldenCardBackTexture(this.theme, this.backCanvas);
     this.frontMaterial = new THREE.MeshStandardMaterial({
       map: this.frontTexture,
       roughness: 0.35,
@@ -175,10 +190,12 @@ export class ThreeCardModel {
     this.frontMaterial.onBeforeCompile = (shader: THREE.WebGLProgramParametersWithUniforms) => {
       shader.uniforms.uVeilOpacity = this.customUniforms.uVeilOpacity;
       shader.uniforms.uFoilWipeProgress = this.customUniforms.uFoilWipeProgress;
+      shader.uniforms.uVeilColor = this.customUniforms.uVeilColor;
 
       shader.fragmentShader = `
         uniform float uVeilOpacity;
         uniform float uFoilWipeProgress;
+        uniform vec3 uVeilColor;
       ` + shader.fragmentShader;
 
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -201,16 +218,16 @@ export class ThreeCardModel {
           float currentP = mix(startP, endP, uFoilWipeProgress);
           float dist = p - currentP;
 
-          // Ahead of wipe line: dark frosted obsidian veil
+          // Ahead of wipe line: theme-synced frosted veil
           if (dist > 0.0) {
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.008, 0.008, 0.015), uVeilOpacity * 0.98);
+            diffuseColor.rgb = mix(diffuseColor.rgb, uVeilColor, uVeilOpacity * 0.98);
           }
-          // Diagonal foil specular gleam band: only active while the wipe is in motion (uFoilWipeProgress > 0.001 && uFoilWipeProgress < 0.999)
+          // Diagonal foil specular gleam band: only active while the wipe is in motion
           if (uFoilWipeProgress > 0.001 && uFoilWipeProgress < 0.999 && abs(dist) < band) {
             float factor = 1.0 - abs(dist) / band;
             float gleam = factor * factor;
-            vec3 goldGleam = mix(vec3(1.0, 0.84, 0.0), vec3(1.0, 1.0, 1.0), gleam);
-            diffuseColor.rgb += goldGleam * gleam * uVeilOpacity * 1.4;
+            vec3 brassGleam = mix(vec3(0.87, 0.69, 0.34), vec3(1.0, 1.0, 1.0), gleam);
+            diffuseColor.rgb += brassGleam * gleam * uVeilOpacity * 1.25;
           }
         }
         #endif
@@ -252,7 +269,7 @@ export class ThreeCardModel {
     }
     uv.needsUpdate = true;
 
-    const slabMesh = new THREE.Mesh(slabGeometry, [slabMaterial, this.frontMaterial, backMaterial]);
+    const slabMesh = new THREE.Mesh(slabGeometry, [this.slabMaterial, this.frontMaterial, backMaterial]);
     slabMesh.name = 'card-slab';
     this.cardGroup.add(slabMesh);
 
@@ -288,10 +305,10 @@ export class ThreeCardModel {
     bounceLight.position.set(-4, -3, 3);
     this.scene.add(bounceLight);
 
-    // Metallic rim specular light for gilded gold edges
-    const rimLight = new THREE.DirectionalLight(0xffd700, 1.6);
-    rimLight.position.set(-5, 4, -5);
-    this.scene.add(rimLight);
+    // Metallic rim specular light for Studio Brass edges
+    this.rimLight = new THREE.DirectionalLight(this.theme.mode === 'dark' ? DARK_BRASS_HEX : LIGHT_BRASS_HEX, 1.4);
+    this.rimLight.position.set(-5, 4, -5);
+    this.scene.add(this.rimLight);
 
     // Add card hierarchy to scene
     this.scene.add(this.cardGroup);
@@ -404,13 +421,29 @@ export class ThreeCardModel {
   }
 
   /**
-   * Sets the opacity of the frosted obsidian front veil overlay [0, 1].
+   * Updates card theme in place (brass edge color, veil tint, and front/back canvas textures).
+   */
+  public setTheme(theme: CardSummonTheme): void {
+    if (this.isDestroyed) return;
+    this.theme = theme;
+    const isDark = theme.mode === 'dark';
+    const brassHex = isDark ? DARK_BRASS_HEX : LIGHT_BRASS_HEX;
+    this.slabMaterial?.color.setHex(brassHex);
+    this.rimLight?.color.setHex(brassHex);
+    this.customUniforms.uVeilColor.value.copy(isDark ? DARK_VEIL_COLOR : LIGHT_VEIL_COLOR);
+    this.setVeilOpacity(this.veilOpacity);
+    this.redrawFrontTexture();
+    this.redrawBackTexture();
+  }
+
+  /**
+   * Sets the opacity of the frosted front veil overlay [0, 1].
    */
   public setVeilOpacity(o: number): void {
     this.veilOpacity = Math.max(0, Math.min(1, o));
     this.customUniforms.uVeilOpacity.value = this.veilOpacity;
-    // Veil is a tint on the front face itself, not a separate layer.
-    this.frontMaterial?.color.setHex(0xffffff).lerp(VEIL_COLOR, this.veilOpacity * 0.75);
+    const target = this.theme.mode === 'dark' ? DARK_VEIL_COLOR : LIGHT_VEIL_COLOR;
+    this.frontMaterial?.color.setHex(0xffffff).lerp(target, this.veilOpacity * 0.75);
   }
 
   public getVeilOpacity(): number {
@@ -475,6 +508,12 @@ export class ThreeCardModel {
     this.frontTexture.needsUpdate = true;
   }
 
+  private redrawBackTexture(): void {
+    if (!this.backCanvas || !this.backTexture) return;
+    CardTextureGenerator.drawGoldenCardBackContent(this.backCanvas, this.theme);
+    this.backTexture.needsUpdate = true;
+  }
+
   /**
    * Cleans up all DOM nodes, geometries, materials, textures, and renderer resources.
    * Completely idempotent.
@@ -487,6 +526,7 @@ export class ThreeCardModel {
 
     this.loadedImage = null;
     this.frontCanvas = null;
+    this.backCanvas = null;
 
     if (
       this.animationFrameId !== null &&
@@ -539,5 +579,7 @@ export class ThreeCardModel {
     this.camera = null;
     this.container = null;
     this.frontMaterial = null;
+    this.slabMaterial = null;
+    this.rimLight = null;
   }
 }

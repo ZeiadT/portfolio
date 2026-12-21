@@ -29,10 +29,10 @@ export class ProfileLightbox {
       'fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 md:p-10 select-none animate-fadeIn';
 
     modal.innerHTML = `
-      <!-- Backdrop with heavy blur and click-to-dismiss -->
+      <!-- Backdrop with frosted scrim and click-to-dismiss -->
       <div
         data-lightbox-backdrop
-        class="absolute inset-0 bg-black/85 backdrop-blur-xl transition-opacity duration-300"
+        class="absolute inset-0 bg-[var(--scrim-modal)] backdrop-blur-md transition-opacity duration-300"
         aria-hidden="true"
       ></div>
 
@@ -43,24 +43,24 @@ export class ProfileLightbox {
           type="button"
           data-lightbox-close
           aria-label="Close dialog"
-          class="absolute -top-12 right-0 sm:-right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-[#ff4421] text-white flex items-center justify-center border border-white/20 transition-all duration-200 cursor-pointer shadow-lg active:scale-95 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4421]"
+          class="absolute -top-14 right-0 w-11 h-11 rounded-full bg-surface-1 hover:bg-surface-3 text-ink-primary flex items-center justify-center shadow-floating transition-[background-color,transform] duration-150 ease-out cursor-pointer active:scale-[0.96] group focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
         >
-          <svg class="w-4 h-4 group-hover:rotate-90 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <svg class="w-4 h-4 group-hover:rotate-90 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
 
         <!-- Framed High-Res Image -->
-        <div class="relative w-full aspect-[4/5] rounded-3xl overflow-hidden border border-white/20 shadow-[0_20px_60px_rgba(0,0,0,0.8)] bg-neutral-950">
+        <div class="relative w-full aspect-[4/5] rounded-[28px] overflow-hidden shadow-modal bg-surface-1">
           <img
             src="${src}"
             alt="${alt}"
-            class="w-full h-full object-cover object-top select-none"
+            class="w-full h-full object-cover object-top select-none outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
           />
         </div>
 
-        <p class="text-xs uppercase tracking-widest text-neutral-400 mt-4 font-mono select-none">
-          Press <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-white font-sans">ESC</kbd> or click outside to dismiss
+        <p class="text-xs uppercase tracking-[0.12em] text-white/85 mt-4 font-mono select-none">
+          Press <kbd class="px-1.5 py-0.5 rounded-[6px] bg-white/15 text-white font-sans">ESC</kbd> or click outside to dismiss
         </p>
       </div>
     `;

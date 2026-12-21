@@ -30,6 +30,13 @@ describe('ProfileLightbox Component', () => {
     expect(imgEl).toBeTruthy();
     expect(imgEl?.src).toContain('download.jpg');
     expect(imgEl?.alt).toBe('Portrait Test');
+    expect(imgEl?.className).toContain('outline-black/10');
+    expect(imgEl?.className).toContain('dark:outline-white/10');
+    expect(dialogEl?.innerHTML).toContain('rounded-[28px]');
+    expect(dialogEl?.innerHTML).toContain('bg-[var(--scrim-modal)]');
+    expect(dialogEl?.innerHTML).not.toContain('#ff4421');
+    expect(dialogEl?.innerHTML).not.toContain('transition-all');
+    expect(dialogEl?.innerHTML).not.toContain('active:scale-95');
   });
 
   it('closes on close button click', () => {

@@ -459,4 +459,44 @@ describe('ProjectGallery Component', () => {
       expect(document.querySelector('[data-gallery-lightbox]')).toBeNull();
     });
   });
+
+  describe('Atelier Mineral Tokens & Concentric Geometry', () => {
+    it('omits double-indented outer padding and applies neutral 1px inset image outlines', () => {
+      const gallery = new ProjectGallery();
+      const el = gallery.render(sampleScreenshots, projectTitle);
+      container.appendChild(el);
+
+      expect(el.className).not.toContain('p-6');
+      expect(el.className).not.toContain('sm:p-8');
+      expect(el.innerHTML).not.toContain('#ff4421');
+      expect(el.innerHTML).not.toContain('transition-all');
+      expect(el.innerHTML).not.toContain('active:scale-95');
+
+      const thumb = el.querySelector('[data-gallery-thumb-item]') as HTMLElement;
+      expect(thumb.className).toContain('rounded-[12px]');
+      expect(thumb.className).toContain('bg-surface-2');
+
+      const thumbImg = thumb.querySelector('img') as HTMLImageElement;
+      expect(thumbImg.className).toContain('outline-black/10');
+      expect(thumbImg.className).toContain('dark:outline-white/10');
+
+      const prevBtn = el.querySelector('[data-gallery-scroll-prev]') as HTMLButtonElement;
+      expect(prevBtn.className).toContain('w-11');
+      expect(prevBtn.className).toContain('h-11');
+      expect(prevBtn.className).toContain('sm:w-10');
+      expect(prevBtn.className).toContain('sm:h-10');
+      expect(prevBtn.className).toContain('active:scale-[0.96]');
+
+      thumb.click();
+      const lightbox = document.querySelector('[data-gallery-lightbox]') as HTMLElement;
+      expect(lightbox.className).toContain('bg-[var(--scrim-modal)]');
+      const lbImg = lightbox.querySelector('[data-lightbox-img]') as HTMLImageElement;
+      expect(lbImg.className).toContain('outline-black/10');
+      expect(lbImg.className).toContain('dark:outline-white/10');
+      expect(lightbox.innerHTML).not.toContain('#ff4421');
+      expect(lightbox.innerHTML).not.toContain('transition-all');
+      expect(lightbox.innerHTML).not.toContain('active:scale-95');
+      gallery.destroy();
+    });
+  });
 });

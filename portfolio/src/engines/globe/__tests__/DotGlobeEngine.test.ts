@@ -101,14 +101,14 @@ describe('DotGlobeEngine', () => {
 
   it('initializes oriented toward Egypt (EGYPT_FOCUS_PHI) and auto-rotates slowly', () => {
     mockWebGLEnvironment();
-    let rafCallback: FrameRequestCallback | null = null;
+    const rafRef: { cb: FrameRequestCallback | null } = { cb: null };
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
-      rafCallback = cb;
+      rafRef.cb = cb;
       return 1;
     });
 
     const engine = new DotGlobeEngine({
-      colorRules: [createEgyptColorRule('#ff4421')],
+      colorRules: [createEgyptColorRule('#1753CB')],
     });
     engine.mount(container);
 
@@ -116,8 +116,8 @@ describe('DotGlobeEngine', () => {
     expect(initialPhi).toBeCloseTo(EGYPT_FOCUS_PHI, 4);
 
     // Advance one animation frame
-    expect(rafCallback).not.toBeNull();
-    rafCallback!(16);
+    expect(rafRef.cb).not.toBeNull();
+    rafRef.cb!(16);
     const delta = engine.getPhi() - initialPhi;
     expect(delta).toBeGreaterThan(0);
     expect(delta).toBeLessThanOrEqual(0.002);
@@ -169,9 +169,11 @@ describe('DotGlobeEngine', () => {
 
     Object.defineProperty(container, 'clientWidth', { configurable: true, value: 400 });
     Object.defineProperty(container, 'clientHeight', { configurable: true, value: 400 });
+    const renderCallsBefore = mock.render.mock.calls.length;
     engine.resize();
 
     expect(mock.setSize).toHaveBeenCalledWith(400, 400, false);
+    expect(mock.render.mock.calls.length).toBeGreaterThan(renderCallsBefore);
     engine.destroy();
   });
 
@@ -217,5 +219,60 @@ describe('DotGlobeEngine', () => {
       engine.destroy();
       engine.destroy();
     }).not.toThrow();
+  });
+
+  it('decouples sphereBaseColor from land dot baseColor, updates uLightMode via setStudioTheme(), and pauses spin under reduced motion', () => {
+    const mock = mockWebGLEnvironment();
+    const rafRef: { cb: FrameRequestCallback | null } = { cb: null };
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafRef.cb = cb;
+      return 1;
+    });
+
+    const engine = new DotGlobeEngine({
+      theme: 'light',
+      mapSamples: 4000,
+    });
+    engine.mount(container);
+
+    const renderedScene = mock.render.mock.calls[0][0] as THREE.Scene;
+    const backdropMesh = renderedScene.children.find(
+      (child): child is THREE.Mesh => child instanceof THREE.Mesh
+    )!;
+    const pointsMesh = renderedScene.children.find(
+      (child): child is THREE.Points => child instanceof THREE.Points
+    )!;
+    const backdropMat = backdropMesh.material as THREE.ShaderMaterial;
+    const pointsMat = pointsMesh.material as THREE.ShaderMaterial;
+
+    expect(backdropMat.uniforms.uLightMode.value).toBe(1);
+    expect(pointsMat.uniforms.uLightMode.value).toBe(1);
+    expect(backdropMat.uniforms.uBaseColor.value.x).toBeCloseTo(0xee / 255, 2);
+    expect(backdropMat.fragmentShader).toContain('r > 1.015');
+
+    engine.setStudioTheme('dark');
+    expect(backdropMat.uniforms.uLightMode.value).toBe(0);
+    expect(pointsMat.uniforms.uLightMode.value).toBe(0);
+    expect(backdropMat.uniforms.uBaseColor.value.x).toBeCloseTo(0x14 / 255, 2);
+    expect(rafRef.cb).not.toBeNull();
+    engine.destroy();
+
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    } as unknown as MediaQueryList));
+
+    const reducedEngine = new DotGlobeEngine();
+    reducedEngine.mount(container);
+    const phi0 = reducedEngine.getPhi();
+    rafRef.cb?.(32);
+    expect(reducedEngine.getPhi()).toBeCloseTo(phi0, 6);
+    reducedEngine.destroy();
   });
 });

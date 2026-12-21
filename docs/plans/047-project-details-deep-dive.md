@@ -501,3 +501,21 @@ Expected: Clean production build with zero bundling errors.
 ```bash
 git commit --allow-empty -m "chore(release): complete Feature 4 project details deep-dive modal"
 ```
+
+
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+
+- **Dual-mode syntax tokens (`codeTokenizer.ts`)**: Replaced dark-only Tailwind palette spans (`text-neutral-500`, `text-emerald-400`, `text-amber-400`, `text-sky-400`, `text-purple-400`) with CSS variable utilities (`text-[var(--syntax-comment)]`, `text-[var(--syntax-string)]`, `text-[var(--syntax-annotation)]`, `text-[var(--syntax-keyword)]`, `text-[var(--syntax-type)]`) so Light and Dark code drawers meet WCAG contrast (`>= 4.82:1`).
+- **Concentric modal geometry (`28px -> 16px pad -> 12px panel -> 6px pad -> 6px control`)**:
+  - `ProjectDetailsModal` sheet uses `rounded-t-[28px] sm:rounded-[28px] bg-surface-1 shadow-modal` over `bg-[var(--scrim-modal)]` with `p-4` content padding.
+  - `ProjectMetrics`, `ProjectArchitecture`, `ProjectCodeScratchpad`, and `ProjectGallery` thumbnails sit flush on `rounded-[12px] bg-surface-2`.
+  - `ProjectCodeScratchpad` removes `bg-black/40`, uses `bg-surface-2` body, neutral mineral language badge, `pl-3.5 pr-1.5 py-1.5` header toolbar, `gap-4` controls, and `rounded-[6px]` buttons with non-overlapping `after:size-11 sm:after:size-10` hit areas.
+  - `ProjectGallery` removes double-indented `p-6 sm:p-8` padding, adds neutral `1px` inset outlines (`outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10`) to thumbnails and lightbox images, and migrates controls to `w-11 h-11 sm:w-10 sm:h-10 rounded-full active:scale-[0.96]`.
+- **Light-primary theming & Signal Cobalt CTAs**:
+  - `ProjectDetailsModal` accepts `constructor(options?: { initialTheme?: ThemeMode })` (default `'light'`) and exposes `setTheme(mode: ThemeMode)` to re-render active project accents (`resolveProjectAccent`) in-place without re-binding `window` listeners or replaying the open FLIP tween.
+  - `ProjectArchitecture` accepts a 3rd `accentColor: string = '#1753CB'` parameter, renames `#vermilion-glow` to `#accent-glow`, and uses CSS variables (`var(--bg-surface-1)`, `var(--border-strong)`, `var(--ink-primary)`, `var(--ink-muted)`).
+  - `ProjectHeader` accepts an optional 3rd `accentColor?: string` parameter and uses `signal-live` / `foil-brass` status tokens.
+  - `ProjectFooter` uses `bg-nav` sticky glass and `bg-accent-solid hover:bg-accent-hover text-white rounded-[12px] min-h-[44px] active:scale-[0.96]` for the primary CTA (no inline background override).
+  - Zero `#ff4421`, `bg-black/40`, `text-emerald-400`, `text-amber-400`, `transition-all`, or `active:scale-95` across all `Project*.ts` files.

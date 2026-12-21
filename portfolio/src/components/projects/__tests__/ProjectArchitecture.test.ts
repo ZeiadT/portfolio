@@ -62,7 +62,7 @@ describe('ProjectArchitecture Component', () => {
       expect(svg?.getAttribute('role')).toBe('region');
     });
 
-    it('defines arrow markers and vermilion glow filter inside <defs>', () => {
+    it('defines arrow markers and accent glow filter inside <defs>', () => {
       const arch = new ProjectArchitecture();
       const el = arch.render(mockGraph);
       container.appendChild(el);
@@ -73,7 +73,7 @@ describe('ProjectArchitecture Component', () => {
       const marker = defs?.querySelector('marker#arrow');
       expect(marker).toBeTruthy();
 
-      const filter = defs?.querySelector('filter#vermilion-glow');
+      const filter = defs?.querySelector('filter#accent-glow');
       expect(filter).toBeTruthy();
     });
 
@@ -181,7 +181,7 @@ describe('ProjectArchitecture Component', () => {
   });
 
   describe('4. Interactive Node Inspector Easter Egg', () => {
-    it('lights up hovered node in vermilion and dims unrelated nodes to 0.25 opacity', () => {
+    it('lights up hovered node in default Signal Cobalt accent and dims unrelated nodes to 0.25 opacity', () => {
       const toSpy = vi.spyOn(gsap, 'to');
       const arch = new ProjectArchitecture();
       const el = arch.render(mockGraph);
@@ -193,21 +193,42 @@ describe('ProjectArchitecture Component', () => {
       // Trigger hover
       repoNode.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
 
-      // Repo node rect should have vermilion stroke and glow filter
+      // Repo node rect should have Signal Cobalt stroke and accent-glow filter
       const rect = repoNode.querySelector('rect[data-node-rect]');
-      expect(rect?.getAttribute('stroke')).toBe('#ff4421');
-      expect(rect?.getAttribute('filter')).toBe('url(#vermilion-glow)');
+      expect(rect?.getAttribute('stroke')).toBe('#1753CB');
+      expect(rect?.getAttribute('filter')).toBe('url(#accent-glow)');
 
-      // Check GSAP call for dimming unrelated node (e.g. node-ui is unrelated to node-db/api from repo perspective, or node-ui if not connected)
-      // Actually node-ui is connected to vm, which connects to repo. Unrelated nodes would be dimmed.
-      // In this test, let's verify that gsap.to was called with opacity: 0.25
       const dimCalls = toSpy.mock.calls.filter((call) => call[1]?.opacity === 0.25);
       expect(dimCalls.length).toBeGreaterThan(0);
 
-      // Connected flows should have vermilion stroke
+      // Connected flows should have Signal Cobalt stroke
       const connectedFlow = el.querySelector('path[data-flow-from="node-repo"][data-flow-to="node-db"]');
-      expect(connectedFlow?.getAttribute('stroke')).toBe('#ff4421');
-      expect(connectedFlow?.getAttribute('filter')).toBe('url(#vermilion-glow)');
+      expect(connectedFlow?.getAttribute('stroke')).toBe('#1753CB');
+      expect(connectedFlow?.getAttribute('filter')).toBe('url(#accent-glow)');
+    });
+
+    it('uses custom accentColor and dual-mode Atelier Mineral CSS variables on nodes and wrapper', () => {
+      const arch = new ProjectArchitecture();
+      const el = arch.render(mockGraph, mockHighlights, '#4247C0');
+      container.appendChild(el);
+
+      const canvasWrapper = el.querySelector('svg[data-architecture-canvas]')?.parentElement as HTMLElement;
+      expect(canvasWrapper.className).toContain('rounded-[12px]');
+      expect(canvasWrapper.className).toContain('bg-surface-2');
+      expect(el.innerHTML).not.toContain('#ff4421');
+      expect(el.innerHTML).not.toContain('transition-all');
+
+      const uiRect = el.querySelector('[data-node-id="node-ui"] rect[data-node-rect]');
+      expect(uiRect?.getAttribute('fill')).toBe('var(--bg-surface-1)');
+      expect(uiRect?.getAttribute('stroke')).toBe('var(--border-strong)');
+      const uiLabel = el.querySelector('[data-node-id="node-ui"] [data-node-label]');
+      expect(uiLabel?.getAttribute('fill')).toBe('var(--ink-primary)');
+
+      const repoNode = el.querySelector('[data-node-id="node-repo"]') as SVGGElement;
+      repoNode.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+      const repoRect = repoNode.querySelector('rect[data-node-rect]');
+      expect(repoRect?.getAttribute('stroke')).toBe('#4247C0');
+      expect(repoRect?.getAttribute('filter')).toBe('url(#accent-glow)');
     });
 
     it('lights up node and flows identically on keyboard focus', () => {
@@ -223,8 +244,8 @@ describe('ProjectArchitecture Component', () => {
       vmNode.dispatchEvent(new FocusEvent('focus', { bubbles: true }));
 
       const rect = vmNode.querySelector('rect[data-node-rect]');
-      expect(rect?.getAttribute('stroke')).toBe('#ff4421');
-      expect(rect?.getAttribute('filter')).toBe('url(#vermilion-glow)');
+      expect(rect?.getAttribute('stroke')).toBe('#1753CB');
+      expect(rect?.getAttribute('filter')).toBe('url(#accent-glow)');
 
       const highlightCalls = toSpy.mock.calls.filter((call) => call[1]?.opacity === 1);
       expect(highlightCalls.length).toBeGreaterThan(0);
@@ -246,7 +267,7 @@ describe('ProjectArchitecture Component', () => {
       repoNode.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
 
       const rect = repoNode.querySelector('rect[data-node-rect]');
-      expect(rect?.getAttribute('stroke')).toBe('#333333');
+      expect(rect?.getAttribute('stroke')).toBe('var(--border-strong)');
       expect(rect?.getAttribute('filter')).toBeFalsy();
 
       // GSAP called to reset all nodes and flows back to opacity 1
@@ -268,7 +289,7 @@ describe('ProjectArchitecture Component', () => {
       vmNode.dispatchEvent(new FocusEvent('blur', { bubbles: true }));
 
       const rect = vmNode.querySelector('rect[data-node-rect]');
-      expect(rect?.getAttribute('stroke')).toBe('#333333');
+      expect(rect?.getAttribute('stroke')).toBe('var(--border-strong)');
 
       const resetCalls = toSpy.mock.calls.filter((call) => call[1]?.opacity === 1);
       expect(resetCalls.length).toBeGreaterThanOrEqual(mockGraph.nodes.length);

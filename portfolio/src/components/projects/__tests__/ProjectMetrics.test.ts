@@ -71,7 +71,7 @@ describe('ProjectMetrics Component', () => {
     expect(cards).toHaveLength(0);
   });
 
-  it('applies dark glass styling classes to cards', () => {
+  it('applies concentric Atelier Mineral surface tokens and tabular-nums without transition-all', () => {
     const component = new ProjectMetrics();
     const el = component.render(mockMetrics);
     container.appendChild(el);
@@ -79,10 +79,16 @@ describe('ProjectMetrics Component', () => {
     const cards = el.querySelectorAll('[data-metric-card]');
     expect(cards.length).toBeGreaterThan(0);
     const firstCard = cards[0] as HTMLElement;
-    expect(
-      firstCard.className.includes('rounded') &&
-      firstCard.className.includes('border')
-    ).toBe(true);
+    expect(firstCard.className).toContain('rounded-[12px]');
+    expect(firstCard.className).toContain('bg-surface-2');
+    expect(firstCard.className).toContain('shadow-control');
+    expect(firstCard.className).not.toContain('border-border-subtle');
+
+    const valueEl = firstCard.querySelector('[data-metric-value]') as HTMLElement;
+    expect(valueEl.className).toContain('tabular-nums');
+    expect(el.innerHTML).not.toContain('transition-all');
+    expect(el.innerHTML).not.toContain('#ff4421');
+    expect(el.innerHTML).not.toContain('active:scale-95');
   });
 
   it('cleans up elements and references on destroy()', () => {

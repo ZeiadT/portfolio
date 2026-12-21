@@ -276,8 +276,31 @@ Enhance the portfolio header and about bento grid by:
 ## 16. Phase 11: Update Google Drive Resume URL
 
 1. **Requirements & Intent**:
-   - Update `PROFILE_DATA.resumeUrl` in `portfolio/src/data/profile.ts` to the updated Google Drive resume link:
+   - Update `PROFILE_DATA.resumeUrl` in `portfolio/src/data/profile.ts` to the updated Google Drive resume link (previous link `1nxESDH7D4pVdaa_3cl7Y7QlMjlBNnRQl` returned HTTP 404):
      `https://drive.google.com/file/d/1DwpbwAISr1VtZ7DaOOsSYgNN1O3rBYNc/view?usp=sharing`
 2. **Test Specifications**:
    - In `portfolio/src/data/__tests__/profile.test.ts`:
      - Assert `PROFILE_DATA.resumeUrl` equals `https://drive.google.com/file/d/1DwpbwAISr1VtZ7DaOOsSYgNN1O3rBYNc/view?usp=sharing`.
+
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+- `ProfileEducation` outer card uses `p-4 rounded-[24px] bg-surface-1 shadow-card` around concentric `rounded-[8px] bg-surface-2` items (`8 + 16 = 24px`), with quiet `text-ink-muted` `EDUCATION` kicker and `text-accent-text` field labels.
+- `ProfileContact` promotes `View Resume` (`[data-contact-resume]`) as the Hero's sole 10%-budget primary CTA (`bg-accent-solid hover:bg-accent-hover text-white rounded-[12px] min-h-[44px] sm:min-h-[40px] pl-4 pr-3.5 active:scale-[0.96]`).
+- `ProfileBio` (`[data-bento-summary]`) uses quiet `text-ink-muted` `SUMMARY` kicker, `max-w-[65ch] text-pretty text-ink-secondary`, and renders `data.pillars` at the bottom divider if present.
+
+
+## Manual Test Polish Update (2026-12-21)
+- Reduced `#home-profile-section` horizontal padding (`w-full px-3 sm:px-4 lg:px-6`) and removed summary pillars + divider from `ProfileBio`.
+- Changed globe subtitle copy from `"available globally"` to `"available everywhere"`, expanded `[data-globe-stage]` full-width (`flex-1 w-full min-h-[240px]`, no `max-w` box) inside `ProfileGlobe`, and prioritized container size + immediate re-render in `DotGlobeEngine.resize()`.
+- Removed the outer atmospheric halo (`r > 1.015` discard) in `GLOBE_BACKDROP_FRAG` so no clipped box edge appears around the draggable globe.
+
+- Compacted 2nd bento row to Education's natural height (`py-2` items, `flex flex-col gap-2` without `justify-between` stretching, `[data-globe-stage]` `min-h-[160px]`).
+- Cropped ~30% off the bottom of the globe via `overflow-hidden` on `[data-globe-stage]` and `absolute inset-x-0 top-0 w-full h-[143%]` on `<canvas data-globe-canvas>` (reading `canvas` dimensions before `container` in `DotGlobeEngine.resize()`).
+
+- Added optional `logo?: string` to `ProfileEducationEntry` and local official assets (`/logos/iti.png`, `/logos/benha.png`, `/logos/depi.png`) rendered on the left of each education item; shifted bottom bento row to `lg:col-span-4` (Education) / `lg:col-span-3` (Globe) / `lg:col-span-5` (Summary) to compensate.
+
+## Education Logo Replacement & White Squircle Containers (2026-12-21)
+- Replaced `/logos/iti.png` with user-supplied `/logos/iti.jpg` (200×200) and replaced `/logos/depi.png` with user-supplied DEPI emblem (744×684); retained `/logos/benha.png` (358×278).
+- Wrapped every education item's logo `<img>` in a uniform white-background rounded squircle container (`[data-education-logo-container]`, `w-10 h-10 sm:w-11 sm:h-11 rounded-[10px] bg-white p-1.5 flex items-center justify-center shrink-0 overflow-hidden outline outline-1 -outline-offset-1 outline-black/10`, `style="corner-shape: squircle;"`) with `w-full h-full object-contain` on the inner image.
+- **Test Plan**: Verify in `ProfileEducation.test.ts` that each logo renders inside `[data-education-logo-container]` with `bg-white`, `rounded-[10px]`, `corner-shape: squircle`, and `object-contain`, and omitted when `entry.logo` is absent. Verify in `profile.test.ts` that ITI, Benha, and DEPI point to `/logos/iti.jpg`, `/logos/benha.png`, and `/logos/depi.png`.

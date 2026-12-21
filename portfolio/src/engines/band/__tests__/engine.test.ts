@@ -85,4 +85,36 @@ describe('ElasticBandEngine Lifecycle', () => {
     expect(() => trackEngine.destroy()).not.toThrow();
     trackContainer.remove();
   });
+
+  it('forwards initialTheme, onThemeToggle, and setTheme() to NavBarController and BandPhysicsEngine', () => {
+    const trackContainer = document.createElement('div');
+    trackContainer.innerHTML = `
+      <div id="intro-curtain"></div>
+      <div id="brand-bar">
+        <canvas id="marquee-canvas"></canvas>
+        <div id="brand-track"></div>
+      </div>
+    `;
+    document.body.appendChild(trackContainer);
+
+    let toggled = 0;
+    const themedEngine = new ElasticBandEngine({
+      initialTheme: 'light',
+      onThemeToggle: () => {
+        toggled += 1;
+      },
+    });
+    themedEngine.mount(trackContainer);
+
+    const toggleBtn = trackContainer.querySelector<HTMLButtonElement>('button[data-theme-toggle]');
+    expect(toggleBtn?.getAttribute('aria-label')).toBe('Switch to dark mode');
+    toggleBtn?.click();
+    expect(toggled).toBe(1);
+
+    themedEngine.setTheme('dark');
+    expect(toggleBtn?.getAttribute('aria-label')).toBe('Switch to light mode');
+
+    themedEngine.destroy();
+    trackContainer.remove();
+  });
 });

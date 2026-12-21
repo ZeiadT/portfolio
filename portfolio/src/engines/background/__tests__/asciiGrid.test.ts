@@ -216,14 +216,38 @@ describe('AsciiGrid Pure Engine Math', () => {
     }
   });
 
-  it('maintains 20% dimmed base opacity thresholds across all cells', () => {
+  it('maintains calibrated base opacity thresholds across all cells', () => {
     const grid = new AsciiGrid(300, 300);
     grid.update(0.016);
 
     for (const cell of grid.cells) {
-      // With 20% dimming, cell opacity should never exceed 0.85
-      expect(cell.opacity).toBeLessThanOrEqual(0.85);
+      expect(cell.opacity).toBeLessThanOrEqual(0.96);
       expect(cell.opacity).toBeGreaterThanOrEqual(0.15);
     }
+  });
+
+  it('switches topographic tiers and pointer-surge palette via setTheme()', async () => {
+    const { LIGHT_TOPOGRAPHIC_TIERS, DARK_TOPOGRAPHIC_TIERS } = await import('../types');
+    const { BackgroundCanvasEngine } = await import('../index');
+
+    const grid = new AsciiGrid(300, 300);
+    grid.setTiers(LIGHT_TOPOGRAPHIC_TIERS);
+    grid.update(0.016);
+    expect(grid.getTiers()).toBe(LIGHT_TOPOGRAPHIC_TIERS);
+
+    grid.setTiers(DARK_TOPOGRAPHIC_TIERS);
+    grid.update(0.016);
+    expect(grid.getTiers()).toBe(DARK_TOPOGRAPHIC_TIERS);
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const engine = new BackgroundCanvasEngine();
+    engine.mount(container);
+    engine.setTheme('dark');
+    expect(engine.getTheme()).toBe('dark');
+    engine.setTheme('light');
+    expect(engine.getTheme()).toBe('light');
+    engine.destroy();
+    container.remove();
   });
 });

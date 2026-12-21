@@ -59,8 +59,8 @@ export const TRANSITION_EASES = {
 } as const;
 
 export const NAV_DIMENSIONS = {
-  desktopHeight: 38,
-  mobileHeight: 60,
+  desktopHeight: 48,
+  mobileHeight: 56,
   breakpointDesktop: 1024,
 } as const;
 

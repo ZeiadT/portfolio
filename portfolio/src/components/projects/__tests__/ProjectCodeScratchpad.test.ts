@@ -103,12 +103,50 @@ describe('ProjectCodeScratchpad Component', () => {
       const codeContainer = el.querySelector('[data-code-content]');
       expect(codeContainer).toBeTruthy();
 
-      // Check for syntax tokenized classes from codeTokenizer
-      const keywords = codeContainer?.querySelectorAll('.text-sky-400');
+      // Check for dual-mode syntax tokenized classes from codeTokenizer
+      const keywords = codeContainer?.querySelectorAll('span[class*="var(--syntax-keyword)"]');
       expect(keywords && keywords.length > 0).toBe(true);
 
-      const annotations = codeContainer?.querySelectorAll('.text-amber-400');
+      const annotations = codeContainer?.querySelectorAll('span[class*="var(--syntax-annotation)"]');
       expect(annotations && annotations.length > 0).toBe(true);
+    });
+
+    it('uses concentric Atelier Mineral surfaces, non-overlapping hit areas, and no dark-only bg-black/40', () => {
+      const scratchpad = new ProjectCodeScratchpad();
+      const el = scratchpad.render(sampleSnippet);
+      container.appendChild(el);
+
+      expect(el.className).toContain('rounded-[12px]');
+      expect(el.className).toContain('bg-surface-2');
+      expect(el.className).toContain('shadow-control');
+      expect(el.className).not.toContain('border-border-subtle');
+
+      const headerToolbar = el.firstElementChild as HTMLElement;
+      expect(headerToolbar.className).toContain('pl-3.5');
+      expect(headerToolbar.className).toContain('pr-1.5');
+      expect(headerToolbar.className).toContain('py-1.5');
+
+      const copyBtn = el.querySelector('[data-code-copy]') as HTMLButtonElement;
+      const toggleBtn = el.querySelector('[data-code-toggle]') as HTMLButtonElement;
+      const controlsWrap = copyBtn.parentElement as HTMLElement;
+      expect(controlsWrap.className).toContain('gap-4');
+      expect(copyBtn.className).toContain('rounded-[6px]');
+      expect(copyBtn.className).toContain('shadow-control');
+      expect(copyBtn.className).not.toContain('border-border-subtle');
+      expect(copyBtn.className).toContain('after:size-11');
+      expect(copyBtn.className).toContain('sm:after:size-10');
+      expect(toggleBtn.className).toContain('rounded-[6px]');
+      expect(toggleBtn.className).toContain('shadow-control');
+      expect(toggleBtn.className).not.toContain('border-border-subtle');
+      expect(toggleBtn.className).toContain('after:size-11');
+      expect(toggleBtn.className).toContain('sm:after:size-10');
+
+      const codeBody = el.querySelector('[data-code-body]') as HTMLElement;
+      expect(codeBody.innerHTML).toContain('bg-surface-2');
+      expect(el.innerHTML).not.toContain('bg-black/40');
+      expect(el.innerHTML).not.toContain('#ff4421');
+      expect(el.innerHTML).not.toContain('text-emerald-400');
+      expect(el.innerHTML).not.toContain('transition-all');
     });
 
     it('escapes raw HTML in filename and description to prevent XSS', () => {
@@ -258,7 +296,7 @@ describe('ProjectCodeScratchpad Component', () => {
       await flushPromises();
 
       expect(copyLabel.textContent?.trim()).toBe('Copied! ✓');
-      expect(copyBtn.classList.contains('text-emerald-400')).toBe(true);
+      expect(copyBtn.classList.contains('text-accent-text')).toBe(true);
     });
 
     it('auto-reverts to "Copy" state after 2000ms', async () => {
@@ -287,7 +325,7 @@ describe('ProjectCodeScratchpad Component', () => {
       // Fast-forward past 2000ms: reverted
       vi.advanceTimersByTime(2);
       expect(copyLabel.textContent?.trim()).toBe('Copy');
-      expect(copyBtn.classList.contains('text-emerald-400')).toBe(false);
+      expect(copyBtn.classList.contains('text-accent-text')).toBe(false);
     });
 
     it('resets auto-revert timer on rapid consecutive clicks', async () => {

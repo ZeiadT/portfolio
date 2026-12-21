@@ -25,13 +25,21 @@ describe('VermilionParticleBurst', () => {
       expect(positionAttr.count).toBe(64);
     });
 
-    it('configures vermilion color #ff4421 on points material', () => {
+    it('configures Signal Cobalt #1753CB and switches Normal/Additive blending via setThemeStyle()', () => {
       const burst = new VermilionParticleBurst(scene);
       const hex = burst.material.color.getHexString().toLowerCase();
-      expect(hex).toBe('ff4421');
+      expect(hex).toBe('1753cb');
       expect(burst.material.transparent).toBe(true);
       expect(burst.material.depthWrite).toBe(false);
+      expect(burst.material.blending).toBe(THREE.NormalBlending);
+
+      burst.setThemeStyle(0x77abf7, 'dark');
+      expect(burst.material.color.getHexString().toLowerCase()).toBe('77abf7');
       expect(burst.material.blending).toBe(THREE.AdditiveBlending);
+
+      burst.setThemeStyle(0x1753cb, 'light');
+      expect(burst.material.color.getHexString().toLowerCase()).toBe('1753cb');
+      expect(burst.material.blending).toBe(THREE.NormalBlending);
     });
   });
 

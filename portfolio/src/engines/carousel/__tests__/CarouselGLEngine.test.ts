@@ -1146,5 +1146,45 @@ describe('Task 6: Complete 3D WebGL Carousel Engine (CarouselGLEngine)', () => {
         new PointerEvent('pointerup', { clientX: 1160, clientY: 400, pointerType: 'mouse' })
       );
     });
+
+    it('shares 6 ProjectCardTextures across 18 tiles, hot-swaps uTexture & disposes old 6 on setTheme(), preserves scrollX/index, and suppresses shockwave under reduced motion', () => {
+      engine = new CarouselGLEngine(PROJECTS, { autoScroll: false, theme: 'light' });
+      engine.mount(container);
+
+      const tiles = engine.getTiles();
+      expect(tiles).toHaveLength(18);
+      const uniqueInitial = new Set(tiles.map((t) => t.cardTexture));
+      expect(uniqueInitial.size).toBe(6);
+
+      const disposeSpies = Array.from(uniqueInitial).map((ct) => vi.spyOn(ct, 'dispose'));
+
+      engine.setSelectedIndex(2, true);
+      const scrollBefore = engine.getScrollX();
+      expect(engine.getSelectedIndex()).toBe(2);
+
+      engine.setTheme('dark');
+      expect(engine.getTheme()).toBe('dark');
+      expect(engine.getSelectedIndex()).toBe(2);
+      expect(engine.getScrollX()).toBeCloseTo(scrollBefore, 6);
+
+      const uniqueAfter = new Set(tiles.map((t) => t.cardTexture));
+      expect(uniqueAfter.size).toBe(6);
+      for (const tile of tiles) {
+        expect(tile.material.uniforms.uTexture.value).toBe(tile.texture);
+        expect(tile.cardTexture.getTheme()).toBe('dark');
+        expect(uniqueInitial.has(tile.cardTexture)).toBe(false);
+      }
+      for (const spy of disposeSpies) {
+        expect(spy).toHaveBeenCalledTimes(1);
+      }
+      expect(engine.getParticleBurst()?.material.blending).toBe(THREE.AdditiveBlending);
+
+      // Guard triggerShockwave under prefers-reduced-motion
+      (engine as any).prefersReducedMotion = true;
+      const burst = engine.getParticleBurst()!;
+      const triggerSpy = vi.spyOn(burst, 'trigger');
+      engine.triggerShockwave();
+      expect(triggerSpy).not.toHaveBeenCalled();
+    });
   });
 });

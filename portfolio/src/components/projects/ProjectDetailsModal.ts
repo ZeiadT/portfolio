@@ -1,5 +1,6 @@
 import gsap from 'gsap';
-import type { ProjectDetails } from '@/domain/types';
+import type { ProjectDetails, ThemeMode } from '@/domain/types';
+import { resolveProjectAccent } from '@/data/studioPalettes';
 import { ProjectHeader } from './ProjectHeader';
 import { ProjectMetrics } from './ProjectMetrics';
 import { ProjectArchitecture } from './ProjectArchitecture';
@@ -44,6 +45,8 @@ export class ProjectDetailsModal {
 
   // State
   private isOpenState: boolean = false;
+  private themeMode: ThemeMode = 'light';
+  private activeProject: ProjectDetails | null = null;
   private onCloseCallback: (() => void) | null = null;
   private previousActiveElement: HTMLElement | null = null;
   private previousOverflow: string = '';
@@ -59,6 +62,65 @@ export class ProjectDetailsModal {
   private boundTouchEnd: ((e: TouchEvent) => void) | null = null;
   private boundBackdropClick: ((e: MouseEvent) => void) | null = null;
   private boundRootClick: ((e: MouseEvent) => void) | null = null;
+
+  constructor(options?: { initialTheme?: ThemeMode }) {
+    this.themeMode = options?.initialTheme ?? 'light';
+  }
+
+  public setTheme(mode: ThemeMode): void {
+    this.themeMode = mode;
+    if (this.isOpenState && this.activeProject && this.contentEl) {
+      const prevScrollTop = this.contentEl.scrollTop;
+      const activeEl = document.activeElement;
+      const hadFocusInsideSheet = Boolean(this.sheetEl && activeEl && this.sheetEl.contains(activeEl));
+      const focusSelector = hadFocusInsideSheet && activeEl ? this.captureFocusSelector(activeEl) : null;
+
+      this.renderProjectContent(this.activeProject);
+      this.contentEl.scrollTop = prevScrollTop;
+
+      if (hadFocusInsideSheet && this.sheetEl) {
+        const nextFocus = focusSelector
+          ? this.sheetEl.querySelector<HTMLElement>(focusSelector)
+          : null;
+        if (nextFocus && typeof nextFocus.focus === 'function') {
+          nextFocus.focus();
+        } else {
+          this.sheetEl.focus();
+        }
+      }
+    }
+  }
+
+  private captureFocusSelector(el: Element): string | null {
+    const simpleAttrs = [
+      'data-close-button',
+      'data-code-copy',
+      'data-code-toggle',
+      'data-gallery-scroll-prev',
+      'data-gallery-scroll-next',
+      'data-primary-cta',
+    ];
+    for (const attr of simpleAttrs) {
+      if (el.hasAttribute(attr)) {
+        return `[${attr}]`;
+      }
+    }
+    const secondary = el.getAttribute('data-secondary-cta');
+    if (secondary) {
+      return `[data-secondary-cta="${CSS.escape ? CSS.escape(secondary) : secondary}"]`;
+    }
+    const nodeId = el.getAttribute('data-node-id');
+    if (nodeId) {
+      return `[data-node-id="${CSS.escape ? CSS.escape(nodeId) : nodeId}"]`;
+    }
+    if (el.hasAttribute('data-gallery-thumb-item')) {
+      const idx = el.getAttribute('data-index');
+      if (idx !== null) {
+        return `[data-gallery-thumb-item][data-index="${idx}"]`;
+      }
+    }
+    return null;
+  }
 
   /**
    * Mounts the modal shell dialog into the designated container element.
@@ -88,7 +150,7 @@ export class ProjectDetailsModal {
     const backdrop = document.createElement('div');
     backdrop.setAttribute('data-modal-backdrop', 'true');
     backdrop.className =
-      'fixed inset-0 bg-black/85 backdrop-blur-2xl transition-opacity pointer-events-auto';
+      'fixed inset-0 bg-[var(--scrim-modal)] backdrop-blur-2xl transition-opacity pointer-events-auto';
     backdrop.style.opacity = '0';
 
     // Sheet container
@@ -96,13 +158,13 @@ export class ProjectDetailsModal {
     sheet.setAttribute('data-modal-sheet', 'true');
     sheet.setAttribute('tabindex', '-1');
     sheet.className =
-      'relative w-full max-w-5xl max-h-[92vh] sm:max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-neutral-950/95 border border-white/10 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.8)] backdrop-blur-3xl overflow-hidden z-10 pointer-events-auto outline-none';
+      'relative w-full max-w-5xl max-h-[92vh] sm:max-h-[90vh] flex flex-col rounded-t-[28px] sm:rounded-[28px] bg-surface-1 shadow-modal overflow-hidden z-10 pointer-events-auto outline-none';
 
     // Internal scrollable content container
     const content = document.createElement('div');
     content.setAttribute('data-modal-content', 'true');
     content.className =
-      'flex-1 overflow-y-auto overscroll-contain p-6 sm:p-8 flex flex-col gap-8 custom-scrollbar';
+      'flex-1 overflow-y-auto overscroll-contain p-4 flex flex-col gap-6 custom-scrollbar';
 
     sheet.appendChild(content);
     root.appendChild(backdrop);
@@ -163,9 +225,6 @@ export class ProjectDetailsModal {
       return;
     }
 
-    // Tear down any previous sub-components before populating new project data
-    this.clearSubComponents();
-
     // Kill any active GSAP animations on sheet/backdrop
     gsap.killTweensOf([this.backdropEl, this.sheetEl]);
 
@@ -184,67 +243,12 @@ export class ProjectDetailsModal {
 
     // Set dialog attributes
     this.isOpenState = true;
+    this.activeProject = project;
     this.rootEl.style.display = 'flex';
     this.rootEl.removeAttribute('aria-hidden');
     this.rootEl.setAttribute('aria-label', `Project details for ${project.title}`);
 
-    // 1. Render ProjectHeader
-    this.headerComponent = new ProjectHeader();
-    const headerEl = this.headerComponent.render(project, () => this.close());
-    this.sheetEl.insertBefore(headerEl, this.contentEl);
-
-    // 2. Render ProjectMetrics
-    if (project.metrics && project.metrics.length > 0) {
-      this.metricsComponent = new ProjectMetrics();
-      const metricsEl = this.metricsComponent.render(project.metrics);
-      this.contentEl.appendChild(metricsEl);
-    }
-
-    // 3. Render Overview / Deep-dive Description
-    const descriptionText = project.longDescription || project.description;
-    if (descriptionText) {
-      const overviewSection = document.createElement('section');
-      overviewSection.setAttribute('data-project-overview', 'true');
-      overviewSection.className = 'w-full flex flex-col gap-3 select-text';
-      overviewSection.innerHTML = `
-        <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full" style="background-color: ${escapeHtml(project.accentColor || '#ff4421')}"></span>
-          <h3 class="text-xs font-mono uppercase tracking-wider text-neutral-400 font-semibold">Overview & Architecture</h3>
-        </div>
-        <p class="text-sm sm:text-base text-neutral-300 leading-relaxed font-normal">${escapeHtml(descriptionText)}</p>
-      `;
-      this.contentEl.appendChild(overviewSection);
-    }
-
-    // 4. Render ProjectArchitecture
-    if (project.architectureGraph) {
-      this.architectureComponent = new ProjectArchitecture();
-      const archEl = this.architectureComponent.render(
-        project.architectureGraph,
-        project.architectureHighlights
-      );
-      this.contentEl.appendChild(archEl);
-    }
-
-    // 5. Render ProjectCodeScratchpad
-    if (project.codeSnippet) {
-      this.codeScratchpadComponent = new ProjectCodeScratchpad();
-      const codeEl = this.codeScratchpadComponent.render(project.codeSnippet);
-      this.contentEl.appendChild(codeEl);
-    }
-
-    // 6. Render ProjectGallery
-    const screenshots = project.galleryScreenshots || project.media?.images || [];
-    if (screenshots.length > 0) {
-      this.galleryComponent = new ProjectGallery();
-      const galleryEl = this.galleryComponent.render(screenshots, project.title);
-      this.contentEl.appendChild(galleryEl);
-    }
-
-    // 7. Render ProjectFooter
-    this.footerComponent = new ProjectFooter();
-    const footerEl = this.footerComponent.render(project.links, project.accentColor);
-    this.sheetEl.appendChild(footerEl);
+    this.renderProjectContent(project);
 
     // FLIP Kinematics Animation
     gsap.fromTo(
@@ -293,6 +297,7 @@ export class ProjectDetailsModal {
     if (!this.isOpenState) return;
 
     this.isOpenState = false;
+    this.activeProject = null;
 
     // Detach window keydown listener immediately
     this.detachWindowKeyDown();
@@ -419,6 +424,74 @@ export class ProjectDetailsModal {
     this.contentEl = null;
     this.onCloseCallback = null;
     this.previousActiveElement = null;
+    this.activeProject = null;
+  }
+
+  private renderProjectContent(project: ProjectDetails): void {
+    if (!this.sheetEl || !this.contentEl) return;
+
+    this.clearSubComponents();
+
+    const resolvedAccent = resolveProjectAccent(project, this.themeMode);
+
+    // 1. Render ProjectHeader
+    this.headerComponent = new ProjectHeader();
+    const headerEl = this.headerComponent.render(project, () => this.close(), resolvedAccent);
+    this.sheetEl.insertBefore(headerEl, this.contentEl);
+
+    // 2. Render ProjectMetrics
+    if (project.metrics && project.metrics.length > 0) {
+      this.metricsComponent = new ProjectMetrics();
+      const metricsEl = this.metricsComponent.render(project.metrics);
+      this.contentEl.appendChild(metricsEl);
+    }
+
+    // 3. Render Overview / Deep-dive Description
+    const descriptionText = project.longDescription || project.description;
+    if (descriptionText) {
+      const overviewSection = document.createElement('section');
+      overviewSection.setAttribute('data-project-overview', 'true');
+      overviewSection.className = 'w-full flex flex-col gap-3 select-text';
+      overviewSection.innerHTML = `
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full" style="background-color: ${escapeHtml(resolvedAccent)}"></span>
+          <h3 class="text-xs font-mono uppercase tracking-wider text-ink-muted font-semibold">Overview & Architecture</h3>
+        </div>
+        <p class="text-sm sm:text-base text-ink-secondary leading-relaxed font-normal text-pretty">${escapeHtml(descriptionText)}</p>
+      `;
+      this.contentEl.appendChild(overviewSection);
+    }
+
+    // 4. Render ProjectArchitecture
+    if (project.architectureGraph) {
+      this.architectureComponent = new ProjectArchitecture();
+      const archEl = this.architectureComponent.render(
+        project.architectureGraph,
+        project.architectureHighlights,
+        resolvedAccent
+      );
+      this.contentEl.appendChild(archEl);
+    }
+
+    // 5. Render ProjectCodeScratchpad
+    if (project.codeSnippet) {
+      this.codeScratchpadComponent = new ProjectCodeScratchpad();
+      const codeEl = this.codeScratchpadComponent.render(project.codeSnippet);
+      this.contentEl.appendChild(codeEl);
+    }
+
+    // 6. Render ProjectGallery
+    const screenshots = project.galleryScreenshots || project.media?.images || [];
+    if (screenshots.length > 0) {
+      this.galleryComponent = new ProjectGallery();
+      const galleryEl = this.galleryComponent.render(screenshots, project.title);
+      this.contentEl.appendChild(galleryEl);
+    }
+
+    // 7. Render ProjectFooter
+    this.footerComponent = new ProjectFooter();
+    const footerEl = this.footerComponent.render(project.links, resolvedAccent);
+    this.sheetEl.appendChild(footerEl);
   }
 
   /**

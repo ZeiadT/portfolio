@@ -47,7 +47,7 @@ function sanitizeUrl(url?: string): string | null {
 export class ProjectFooter {
   private rootEl: HTMLElement | null = null;
 
-  public render(links: ProjectLinks = {}, accentColor: string = '#ff4421'): HTMLElement {
+  public render(links: ProjectLinks = {}, _accentColor?: string): HTMLElement {
     // Teardown any prior rendered instance before re-rendering
     this.destroy();
 
@@ -56,7 +56,7 @@ export class ProjectFooter {
     root.setAttribute('role', 'contentinfo');
     root.setAttribute('aria-label', 'Project external links and actions');
     root.className =
-      'sticky bottom-0 bg-neutral-950/85 backdrop-blur-xl border-t border-white/10 z-20 w-full px-6 py-4 sm:px-8 sm:py-4 flex flex-wrap items-center justify-between gap-4 select-text';
+      'sticky bottom-0 bg-nav backdrop-blur-xl border-t border-border-subtle z-20 w-full px-4 py-3.5 sm:px-5 sm:py-4 flex flex-wrap items-center justify-between gap-4 select-text';
 
     const safeGithub = sanitizeUrl(links.github);
     const safeApk = sanitizeUrl(links.apk);
@@ -67,6 +67,9 @@ export class ProjectFooter {
     // Build secondary buttons
     const secondaryButtons: string[] = [];
 
+    const secondaryCtaClass =
+      'inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-[12px] font-mono text-xs sm:text-sm font-medium text-ink-primary bg-surface-2 hover:bg-surface-3 shadow-control hover:shadow-control-hover active:scale-[0.96] transition-[background-color,box-shadow,transform] duration-150 ease-out select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]';
+
     if (safeApk) {
       secondaryButtons.push(`
         <a
@@ -75,7 +78,7 @@ export class ProjectFooter {
           href="${escapeHtml(safeApk)}"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-mono text-xs sm:text-sm font-medium text-neutral-200 bg-white/[0.06] hover:bg-white/[0.12] hover:text-white border border-white/10 hover:border-white/20 active:scale-95 transition-all duration-150 select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+          class="${secondaryCtaClass}"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -106,7 +109,7 @@ export class ProjectFooter {
           href="${escapeHtml(safeDemo)}"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-mono text-xs sm:text-sm font-medium text-neutral-200 bg-white/[0.06] hover:bg-white/[0.12] hover:text-white border border-white/10 hover:border-white/20 active:scale-95 transition-all duration-150 select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+          class="${secondaryCtaClass}"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -137,7 +140,7 @@ export class ProjectFooter {
           href="${escapeHtml(safeLive)}"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-mono text-xs sm:text-sm font-medium text-neutral-200 bg-white/[0.06] hover:bg-white/[0.12] hover:text-white border border-white/10 hover:border-white/20 active:scale-95 transition-all duration-150 select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+          class="${secondaryCtaClass}"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -170,7 +173,7 @@ export class ProjectFooter {
           href="${escapeHtml(safeDoc)}"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-mono text-xs sm:text-sm font-medium text-neutral-200 bg-white/[0.06] hover:bg-white/[0.12] hover:text-white border border-white/10 hover:border-white/20 active:scale-95 transition-all duration-150 select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+          class="${secondaryCtaClass}"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -194,7 +197,7 @@ export class ProjectFooter {
       `);
     }
 
-    // Build primary CTA button
+    // Build primary CTA button (always Signal Cobalt solid for >= 5.43:1 white text contrast in both modes)
     const primaryButtonHtml = safeGithub
       ? `
       <a
@@ -203,8 +206,7 @@ export class ProjectFooter {
         href="${escapeHtml(safeGithub)}"
         target="_blank"
         rel="noopener noreferrer"
-        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-mono text-xs sm:text-sm font-semibold text-white shadow-lg transition-all duration-200 active:scale-95 focus:outline-none focus-visible:ring-2 hover:brightness-110 select-none cursor-pointer"
-        style="background-color: ${escapeHtml(accentColor)}; box-shadow: 0 4px 16px ${escapeHtml(accentColor)}40;"
+        class="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-[12px] font-mono text-xs sm:text-sm font-semibold bg-accent-solid hover:bg-accent-hover text-white shadow-control transition-[background-color,transform] duration-150 ease-out active:scale-[0.96] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] select-none cursor-pointer"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -230,10 +232,10 @@ export class ProjectFooter {
 
     root.innerHTML = `
       <!-- Left Meta Indicator -->
-      <div class="flex items-center gap-2.5 text-xs font-mono text-neutral-400 select-none">
+      <div class="flex items-center gap-2.5 text-xs font-mono text-ink-secondary select-none">
         <span class="relative flex h-2 w-2" aria-hidden="true">
-          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-          <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-signal-live opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-signal-live"></span>
         </span>
         <span class="tracking-wide">Verified Engineering Artifact</span>
       </div>

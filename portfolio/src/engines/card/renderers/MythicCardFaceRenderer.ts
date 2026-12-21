@@ -27,7 +27,7 @@ export class MythicCardFaceRenderer implements CardFaceRenderer {
   public readonly id = 'mythic-rare-tcg';
 
   public render(container: HTMLElement, data: CardSummonData, theme: CardSummonTheme = {}): void {
-    const primaryColor = theme.primaryColor || '#ff4421';
+    const primaryColor = theme.primaryColor || '#1753CB';
     const coreColor = theme.coreColor || '#ffffff';
 
     const starCount = Math.max(0, Math.floor(data.stars || 0));
@@ -159,7 +159,7 @@ export class MythicCardFaceRenderer implements CardFaceRenderer {
             </span>
           </div>
           <div class="w-full h-1 bg-white/10 rounded-full overflow-hidden">
-            <div class="h-full rounded-full transition-all duration-300" style="width: ${Math.min(100, Math.max(0, perf))}%; background: linear-gradient(90deg, ${primaryColor}, ${coreColor});"></div>
+            <div class="h-full rounded-full transition-[width] duration-300" style="width: ${Math.min(100, Math.max(0, perf))}%; background: linear-gradient(90deg, ${primaryColor}, ${coreColor});"></div>
           </div>
         </div>
 
@@ -172,7 +172,7 @@ export class MythicCardFaceRenderer implements CardFaceRenderer {
             </span>
           </div>
           <div class="w-full h-1 bg-white/10 rounded-full overflow-hidden">
-            <div class="h-full rounded-full transition-all duration-300" style="width: ${Math.min(100, Math.max(0, arch))}%; background: linear-gradient(90deg, ${primaryColor}, ${coreColor});"></div>
+            <div class="h-full rounded-full transition-[width] duration-300" style="width: ${Math.min(100, Math.max(0, arch))}%; background: linear-gradient(90deg, ${primaryColor}, ${coreColor});"></div>
           </div>
         </div>
 
@@ -185,7 +185,7 @@ export class MythicCardFaceRenderer implements CardFaceRenderer {
             </span>
           </div>
           <div class="w-full h-1 bg-white/10 rounded-full overflow-hidden">
-            <div class="h-full rounded-full transition-all duration-300" style="width: ${Math.min(100, Math.max(0, code))}%; background: linear-gradient(90deg, ${primaryColor}, ${coreColor});"></div>
+            <div class="h-full rounded-full transition-[width] duration-300" style="width: ${Math.min(100, Math.max(0, code))}%; background: linear-gradient(90deg, ${primaryColor}, ${coreColor});"></div>
           </div>
         </div>
       </div>

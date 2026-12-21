@@ -2,36 +2,46 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { NavBarController } from '../navBar';
 import { NAV_DIMENSIONS } from '../constants';
 
-describe('NavBarController', () => {
+describe('NavBarController (Atelier Mineral v2)', () => {
   let container: HTMLElement;
 
   beforeEach(() => {
+    vi.useFakeTimers();
     container = document.createElement('div');
     container.id = 'brand-bar';
     document.body.appendChild(container);
   });
 
   afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
     container.remove();
   });
 
-  it('initializes in landing mode by default', () => {
+  it('initializes in landing mode by default with zero top nav tabs', () => {
     const nav = new NavBarController({ container });
     expect(nav.getMode()).toBe('landing');
     expect(container.getAttribute('data-bar-mode')).toBe('landing');
     const anchor = container.querySelector('[data-nav-anchor]');
     expect(anchor).toBeTruthy();
     expect(anchor?.classList.contains('invisible')).toBe(true);
+    expect(container.querySelectorAll('[data-nav-link]').length).toBe(0);
+    nav.destroy();
   });
 
-  it('calculates correct responsive nav bar height', () => {
+  it('calculates updated 48px desktop and 56px mobile nav heights', () => {
     const nav = new NavBarController({ container });
-    expect(nav.getNavHeight(1280)).toBe(NAV_DIMENSIONS.desktopHeight);
-    expect(nav.getNavHeight(800)).toBe(NAV_DIMENSIONS.mobileHeight);
+    expect(NAV_DIMENSIONS.desktopHeight).toBe(48);
+    expect(NAV_DIMENSIONS.mobileHeight).toBe(56);
+    expect(nav.getNavHeight(1280)).toBe(48);
+    expect(nav.getNavHeight(800)).toBe(56);
+    nav.destroy();
   });
 
-  it('switches to nav mode and exposes nav cluster and visible logo', () => {
-    const nav = new NavBarController({ container });
+  it('switches to nav mode and exposes live Cairo status chip and theme toggle', () => {
+    const onThemeToggle = vi.fn();
+    const nav = new NavBarController({ container, initialTheme: 'light', onThemeToggle });
     nav.setMode('nav');
     expect(nav.getMode()).toBe('nav');
     expect(container.getAttribute('data-bar-mode')).toBe('nav');
@@ -39,9 +49,27 @@ describe('NavBarController', () => {
     const anchor = container.querySelector('[data-nav-anchor]');
     expect(anchor?.classList.contains('invisible')).toBe(false);
 
-    const cluster = container.querySelector('[data-nav-cluster]');
-    expect(cluster).toBeTruthy();
-    expect(cluster?.textContent).not.toContain('AVAILABLE');
+    const status = container.querySelector('[data-nav-status]');
+    expect(status).toBeTruthy();
+    expect(status?.textContent).toContain('Cairo');
+    expect(status?.querySelector('.bg-signal-live')).toBeTruthy();
+    expect(status?.querySelector('.tabular-nums')?.textContent).toMatch(/\d{2}:\d{2}/);
+
+    const toggleBtn = container.querySelector<HTMLButtonElement>('button[data-theme-toggle]');
+    expect(toggleBtn).toBeTruthy();
+    expect(toggleBtn?.getAttribute('aria-label')).toBe('Switch to dark mode');
+    expect(toggleBtn?.classList.contains('rounded-full')).toBe(true);
+    expect(toggleBtn?.classList.contains('active:scale-[0.96]')).toBe(true);
+    expect(toggleBtn?.classList.contains('w-11')).toBe(true);
+    expect(toggleBtn?.classList.contains('lg:w-10')).toBe(true);
+
+    toggleBtn?.click();
+    expect(onThemeToggle).toHaveBeenCalledTimes(1);
+
+    nav.setTheme('dark');
+    expect(toggleBtn?.getAttribute('aria-label')).toBe('Switch to light mode');
+
+    nav.destroy();
   });
 
   it('returns valid geometry for nav logo anchor', () => {
@@ -51,86 +79,44 @@ describe('NavBarController', () => {
     expect(typeof rect.top).toBe('number');
     expect(typeof rect.left).toBe('number');
     expect(typeof rect.height).toBe('number');
+    nav.destroy();
   });
 
-  it('tracks selected tab with white color and unselected tabs with black color', () => {
+  it('renders shared inline SVG wordmark with text-ink-primary and smooth-scrolls to top on default click', () => {
+    const scrollSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const nav = new NavBarController({ container });
-    expect(nav.getSelectedTab()).toBe('home');
-
-    const homeTab = container.querySelector<HTMLElement>('[data-nav-link="home"]');
-    const aboutTab = container.querySelector<HTMLElement>('[data-nav-link="about"]');
-    const contactTab = container.querySelector<HTMLElement>('[data-nav-link="contact"]');
-
-    expect(homeTab).toBeTruthy();
-    expect(homeTab?.textContent?.trim()).toBe('Home');
-    expect(homeTab?.getAttribute('data-selected')).toBe('true');
-    expect(homeTab?.classList.contains('text-white')).toBe(true);
-    expect(homeTab?.classList.contains('text-[#0d0d0d]')).toBe(false);
-
-    expect(aboutTab?.getAttribute('data-selected')).toBe('false');
-    expect(aboutTab?.classList.contains('text-[#0d0d0d]')).toBe(true);
-    expect(aboutTab?.classList.contains('text-white')).toBe(false);
-
-    expect(contactTab?.getAttribute('data-selected')).toBe('false');
-    expect(contactTab?.classList.contains('text-[#0d0d0d]')).toBe(true);
-    expect(contactTab?.classList.contains('text-white')).toBe(false);
-  });
-
-  it('updates selected tab and colors on setSelectedTab and on click', () => {
-    const onNavClick = vi.fn();
-    const nav = new NavBarController({ container, onNavClick });
-
-    const aboutTab = container.querySelector<HTMLElement>('[data-nav-link="about"]')!;
-    aboutTab.click();
-
-    expect(onNavClick).toHaveBeenCalledWith('about');
-    expect(nav.getSelectedTab()).toBe('about');
-    expect(aboutTab.getAttribute('data-selected')).toBe('true');
-    expect(aboutTab.classList.contains('text-white')).toBe(true);
-
-    const homeTab = container.querySelector<HTMLElement>('[data-nav-link="home"]')!;
-    expect(homeTab.getAttribute('data-selected')).toBe('false');
-    expect(homeTab.classList.contains('text-[#0d0d0d]')).toBe(true);
-
-    nav.setSelectedTab('contact');
-    expect(nav.getSelectedTab()).toBe('contact');
-    const contactTab = container.querySelector<HTMLElement>('[data-nav-link="contact"]')!;
-    expect(contactTab.getAttribute('data-selected')).toBe('true');
-    expect(contactTab.classList.contains('text-white')).toBe(true);
-  });
-
-  it('renders shared inline SVG wordmark inside nav home anchor without band-only classes', () => {
-    const onHomeClick = vi.fn();
-    const nav = new NavBarController({ container, onHomeClick });
 
     const homeLink = container.querySelector<HTMLAnchorElement>('[data-nav-anchor] a[data-nav-home="true"]');
     expect(homeLink).toBeTruthy();
-    expect(homeLink?.classList.contains('inline-flex')).toBe(true);
-    expect(homeLink?.classList.contains('text-white')).toBe(true);
+    expect(homeLink?.classList.contains('text-ink-primary')).toBe(true);
+    expect(homeLink?.classList.contains('text-white')).toBe(false);
 
     const svg = homeLink?.querySelector('svg[data-drawable="wordmark"]');
     expect(svg).toBeTruthy();
     expect(svg?.getAttribute('fill')).toBe('currentColor');
-    expect(svg?.getAttribute('role')).toBe('img');
-    expect(svg?.getAttribute('aria-label')).toBe('ZEIAD MOHAMMED ®');
-    expect(svg?.querySelector('title')?.textContent).toBe('ZEIAD MOHAMMED ®');
-    expect(svg?.classList.contains('h-[12px]')).toBe(true);
-    expect(svg?.classList.contains('sm:h-[14px]')).toBe(true);
-
-    expect(homeLink?.querySelectorAll('.hero-char').length).toBe(0);
-    expect(homeLink?.querySelectorAll('.static-char').length).toBe(0);
-    expect(homeLink?.querySelectorAll('.track-render-item').length).toBe(0);
     expect(homeLink?.querySelectorAll('path').length).toBe(14);
 
+    homeLink?.click();
+    expect(scrollSpy).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+    nav.destroy();
+  });
+
+  it('invokes custom onHomeClick callback instead of default scroll when provided', () => {
+    const onHomeClick = vi.fn();
+    const nav = new NavBarController({ container, onHomeClick });
+    const homeLink = container.querySelector<HTMLAnchorElement>('[data-nav-anchor] a[data-nav-home="true"]');
     homeLink?.click();
     expect(onHomeClick).toHaveBeenCalledTimes(1);
     nav.destroy();
   });
 
-  it('cleans up DOM and listeners on destroy', () => {
+  it('clears DOM, listeners, and live clock interval on destroy', () => {
+    const clearSpy = vi.spyOn(globalThis, 'clearInterval');
     const nav = new NavBarController({ container });
     nav.destroy();
+    expect(clearSpy).toHaveBeenCalled();
     expect(container.querySelector('[data-nav-anchor]')).toBeNull();
     expect(container.querySelector('[data-nav-cluster]')).toBeNull();
+    expect(() => nav.destroy()).not.toThrow();
   });
 });

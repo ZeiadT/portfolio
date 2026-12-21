@@ -136,3 +136,31 @@
 - [x] **Step 4: Final commit**
   `git commit -m "chore(card): verify full test suite and clean production build"`
 
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+- Replaced default `primaryColor` `'#ff4421'` with Signal Cobalt `'#1753CB'` and `accentColor` with Studio Brass `'#DEAF56'` across `CardSummonEngine`, `CardTextureGenerator`, `EditorialCardFaceRenderer`, and `MythicCardFaceRenderer`.
+- Updated modal backdrop to `bg-[var(--scrim-modal)]` and replaced `transition-all` with property-specific transitions.
+
+## Atelier Mineral Dual-Theme & Z-Crest Redesign Update (2026-12-21)
+- **Dual-Theme Porcelain Light + Obsidian Dark Faces**: Added `mode?: ThemeMode` (default `'light'`) to `CardSummonTheme` and `setTheme(mode)` across `CardSummonEngine`, `ThreeCardModel`, and `ProfileHeader`, sourcing colors directly from `getStudioPalette(mode)`.
+  - Light (primary): Porcelain `#FFFFFF` → `#F3F4F7` plate, `#F1EFEB` recessed wells, `#0F1319` / `#4A525C` / `#626871` inks, Signal Cobalt `#1753CB`, Studio Brass `#94680F`, neutral `rgba(0,0,0,0.10)` portrait inset outline.
+  - Dark (peer): Obsidian `#141820` → `#0E1117` plate, `#1B1F26` recessed wells, `#F1EFEB` / `#ABB2BB` / `#8E949D` inks, Signal Cobalt `#77ABF7`, Studio Brass `#DEAF56`, neutral `rgba(255,255,255,0.10)` portrait inset outline.
+- **Disciplined 60/30/10 Engraving**: Surfaces and typography carry full grayscale hierarchy; Signal Cobalt and Studio Brass appear strictly on engraving frames, indicator dot, rarity badge, stars, stat fills, and the central crest.
+- **Concentric Corners & Portrait Outline**: Preserved `R_outer = R_inner + padding` across canvas (`72 → 48 → 36 → 30`, `16 → 8`) and DOM (`24px → 18px / 8px → 4px / 6px`), and applied `outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10` on the portrait image.
+- **Z-in-a-Box Brand Crest**: Removed legacy `CAT_MASK_PATH` and replaced card-back star crest usage with `portfolio/public/logo.svg` geometry (`<rect x="3" y="3" width="18" height="18" rx="5" />`, `<path d="M8 9h8l-8 6h8" />`, `stroke-width="1.8"`, round caps/joins).
+- **Test Plan**: Write failing tests first (RED) covering Light/Dark palette resolution, Z-in-a-box crest in SVG/Canvas/DOM, neutral portrait inset outline, concentric corners, live `setTheme(mode)` texture/material updates without leaks, and `ProfileHeader.setTheme` forwarding; verify all kinematics and empirical stress invariants remain GREEN.
+
+
+- Updated card-back etched pattern stops (`patternMid` / `patternDeep`) in `CardTextureGenerator.resolveCardPalette()` to faded blue (`rgba(23, 83, 203, 0.22 -> 0.14)` light, `rgba(119, 171, 247, 0.30) -> rgba(41, 102, 204, 0.18)` dark) while keeping all card gradients unchanged.
+
+- Fixed `drawGoldenCardBackContent` `destination-out` bug by isolating the etched pattern + radial fade mask on an offscreen canvas so the 3-stop radial background gradient toward the center stays 100% intact.
+- Switched the card-back pattern to a tonal etched/debossed engraving (warm-slate recess + white lip on Light porcelain; deep obsidian recess + subtle metallic catchlight on Dark slate) clipped strictly inside the yellow/Studio Brass outer border (`x=24, rx=48` on 1050×1470; `x=8, rx=16` on 350×490) and removed the blue middle border stroke.
+- Upgraded the centered Z-in-a-box crest to a 3D raised brass emblem with stacked side-wall extrusion layers, ground contact shadow, specular top face, and top-left bevel catchlight.
+
+## Card-Back Reversed Pattern Gradient, Static Grey Base & Crest Rollback (2026-12-21)
+- **Reversed radial gradient (dark inside → blue outside) masked onto pattern**: Moved the 3-stop radial gradient off the background and onto the etched pattern layer (`source-in` offscreen mask on Canvas; `gradientUnits="userSpaceOnUse"` radial gradient fill on SVG), reversing the stops so dark sits inside and blue sits outside (`#07090D → #11161F → #202735` dark; `#0F1319 → #1F3A68 → #1753CB` light). Preserved the outer Studio Brass clip (`inner-brass-border-clip`) and inward radial fade mask (`card-pattern-radial-mask`).
+- **Static grey card-back background**: Filled the base card surface with the solid static grey previously assigned to the pattern (`#141820` dark, `#E9E6E1` light) with no background gradient.
+- **Rolled back Z-crest logo change**: Removed the 7-layer 3D extrusion walls and top-left bevel catchlight, restoring the flat embossed Studio Brass Z-in-a-box crest and its prior `brassStops` / `embossOpacity` from `92f73ca`.
+- **Test Plan**: Assert in `CardTextureGenerator.test.ts` that (1) base `<rect>` uses solid static grey `#E9E6E1` / `#141820` (no `gold-back-bg` gradient), (2) pattern uses the reversed dark-inside → blue-outside radial gradient (`pattern-radial-color-grad`) clipped to `inner-brass-border-clip`, and (3) `data-summon-card-crest-extrusion` and `data-summon-card-crest-bevel` are absent.
+- **Blue threshold adjustment (+10%)**: Shifted `pattern-radial-color-grad` / `patternGrad` stops inward by 10% (`0%` dark → `48%` mid → `90%` blue, previously `0% → 58% → 100%`) across both `CardTextureGenerator.ts` and `CardSummonEngine.ts`.

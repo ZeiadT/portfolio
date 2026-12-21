@@ -1,4 +1,5 @@
-import type { Engine } from '@/domain/types';
+import type { Engine, ThemeMode } from '@/domain/types';
+import { getStudioPalette } from '@/data/studioPalettes';
 import { gsap } from 'gsap';
 import { calculateHeroScale, createWordmarkHtml } from './wordmark';
 import { generateMarqueeTrackHtml, calculateTrackCenterOffset } from './marqueeTrack';
@@ -14,6 +15,8 @@ export interface ElasticBandEngineOptions {
   curtainEl?: HTMLElement | null;
   backgroundEl?: HTMLElement | null;
   bentoController?: BentoRevealController | (() => BentoRevealController | null) | null;
+  initialTheme?: ThemeMode;
+  onThemeToggle?: () => void;
   onCollapseStart?: () => void;
   onMarqueeReady?: () => void;
   onTransitionComplete?: () => void;
@@ -37,16 +40,26 @@ export class ElasticBandEngine implements Engine {
   private enterPill: EnterPillController | null = null;
   private navBar: NavBarController | null = null;
   private resizeListener: (() => void) | null = null;
-
+  private themeMode: ThemeMode = 'light';
 
   constructor(options: ElasticBandEngineOptions = {}) {
     this.options = options;
+    this.themeMode = options.initialTheme ?? 'light';
+  }
+
+  public setTheme(mode: ThemeMode): void {
+    this.themeMode = mode;
+    this.navBar?.setTheme(mode);
+    this.physicsEngine?.setTheme(mode);
   }
 
   public mount(container: HTMLElement, options?: ElasticBandEngineOptions): void {
     this.container = container;
     if (options) {
       this.options = { ...this.options, ...options };
+      if (options.initialTheme) {
+        this.themeMode = options.initialTheme;
+      }
     }
 
     this.curtainEl = this.options.curtainEl || document.getElementById('intro-curtain') || container;
@@ -65,10 +78,14 @@ export class ElasticBandEngine implements Engine {
     const canvas = container.querySelector<HTMLCanvasElement>('#marquee-canvas');
     const brandBar = container.querySelector<HTMLElement>('#brand-bar');
     if (brandBar) {
-      this.navBar = new NavBarController({ container: brandBar });
+      this.navBar = new NavBarController({
+        container: brandBar,
+        initialTheme: this.themeMode,
+        onThemeToggle: this.options.onThemeToggle,
+      });
     }
     if (canvas && brandBar) {
-      this.physicsEngine = new BandPhysicsEngine(canvas, brandBar);
+      this.physicsEngine = new BandPhysicsEngine(canvas, brandBar, undefined, this.themeMode);
     }
 
     // 3. Setup and run intro timeline
@@ -217,6 +234,8 @@ export class ElasticBandEngine implements Engine {
         ? this.options.bentoController()
         : this.options.bentoController;
 
+    const palette = getStudioPalette(this.themeMode);
+
     this.transitionTimeline = buildBandToNavTimeline({
       brandBar,
       brandTrack,
@@ -226,6 +245,10 @@ export class ElasticBandEngine implements Engine {
       appContainer,
       marqueeCanvas,
       bentoController,
+      bandSplashBg: palette.bandSplashBg,
+      bandSplashInk: palette.bandSplashInk,
+      inkPrimary: palette.inkPrimary,
+      navBg: palette.navBg,
       onComplete: () => {
         this.navBar?.setMode('nav');
         this.navBar?.revealNavCluster();

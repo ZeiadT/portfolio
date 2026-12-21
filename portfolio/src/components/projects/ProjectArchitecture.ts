@@ -14,11 +14,10 @@ const NODE_WIDTH = 130;
 const NODE_HEIGHT = 46;
 const HALF_W = NODE_WIDTH / 2; // 65
 const HALF_H = NODE_HEIGHT / 2; // 23
-const DEFAULT_NODE_STROKE = '#333333';
-const DEFAULT_NODE_FILL = '#171717';
-const DEFAULT_FLOW_STROKE = '#404040';
-const ACTIVE_COLOR = '#ff4421';
-const ACTIVE_NODE_FILL = 'rgba(255, 68, 33, 0.12)';
+const DEFAULT_NODE_STROKE = 'var(--border-strong)';
+const DEFAULT_NODE_FILL = 'var(--bg-surface-1)';
+const DEFAULT_FLOW_STROKE = 'var(--border-strong)';
+const DEFAULT_ACCENT_COLOR = '#1753CB';
 const DIMMED_OPACITY = 0.25;
 const NORMAL_OPACITY = 1;
 
@@ -97,9 +96,15 @@ export class ProjectArchitecture {
   private cleanups: Array<() => void> = [];
   private animatedElements: Set<Element> = new Set();
   private calloutEl: HTMLElement | null = null;
+  private activeColor: string = DEFAULT_ACCENT_COLOR;
 
-  public render(graph?: ArchitectureGraph | null, highlights?: string[]): HTMLElement {
+  public render(
+    graph?: ArchitectureGraph | null,
+    highlights?: string[],
+    accentColor: string = DEFAULT_ACCENT_COLOR
+  ): HTMLElement {
     this.destroy();
+    this.activeColor = accentColor || DEFAULT_ACCENT_COLOR;
 
     const root = document.createElement('section');
     root.setAttribute('data-project-architecture', 'true');
@@ -121,12 +126,12 @@ export class ProjectArchitecture {
     const headerHtml = `
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <span class="w-2 h-2 rounded-full bg-[#ff4421] animate-pulse" aria-hidden="true"></span>
-          <h3 class="text-sm font-mono uppercase tracking-wider text-neutral-300 font-semibold">
+          <span class="w-2 h-2 rounded-full animate-pulse" style="background-color: ${escapeHtml(this.activeColor)};" aria-hidden="true"></span>
+          <h3 class="text-sm font-mono uppercase tracking-wider text-ink-primary font-semibold">
             System Architecture
           </h3>
         </div>
-        <span class="text-xs font-mono text-neutral-500 hidden sm:inline-block">Interactive Inspector</span>
+        <span class="text-xs font-mono text-ink-muted hidden sm:inline-block">Interactive Inspector</span>
       </div>
     `;
 
@@ -171,7 +176,7 @@ export class ProjectArchitecture {
               font-family="monospace"
               font-weight="600"
               letter-spacing="0.05em"
-              fill="#a3a3a3"
+              fill="var(--ink-muted)"
               class="select-none pointer-events-none uppercase"
             >${escapeHtml(node.layer.toUpperCase())}</text>`
           : '';
@@ -207,7 +212,7 @@ export class ProjectArchitecture {
               font-size="11.5"
               font-family="system-ui, -apple-system, BlinkMacSystemFont, sans-serif"
               font-weight="500"
-              fill="#f5f5f5"
+              fill="var(--ink-primary)"
               class="select-none pointer-events-none"
             >${escapeHtml(node.label)}</text>
           </g>
@@ -225,10 +230,10 @@ export class ProjectArchitecture {
               (h) => `
             <div
               data-highlight-card
-              class="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.08] flex items-start gap-3 backdrop-blur-sm"
+              class="p-3.5 rounded-[12px] bg-surface-2 border border-border-subtle flex items-start gap-3"
             >
-              <span class="w-1.5 h-1.5 rounded-full bg-[#ff4421] mt-1.5 shrink-0" aria-hidden="true"></span>
-              <p class="text-xs text-neutral-300 font-sans leading-relaxed select-text">${escapeHtml(h)}</p>
+              <span class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style="background-color: ${escapeHtml(this.activeColor)};" aria-hidden="true"></span>
+              <p class="text-xs text-ink-secondary font-sans leading-relaxed select-text text-pretty">${escapeHtml(h)}</p>
             </div>
           `
             )
@@ -241,7 +246,7 @@ export class ProjectArchitecture {
     root.innerHTML = `
       ${headerHtml}
 
-      <div class="relative w-full rounded-2xl bg-neutral-950/80 border border-white/10 p-4 sm:p-6 overflow-hidden backdrop-blur-md shadow-[0_8px_32px_rgba(0,0,0,0.3)] flex flex-col gap-4">
+      <div class="relative w-full rounded-[12px] bg-surface-2 p-4 sm:p-5 overflow-hidden shadow-control flex flex-col gap-4">
         <!-- SVG Canvas -->
         <svg
           data-architecture-canvas
@@ -251,9 +256,9 @@ export class ProjectArchitecture {
           aria-label="System architecture interactive graph"
         >
           <defs>
-            <!-- Vermilion luminescence glow filter -->
-            <filter id="vermilion-glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="3" result="blur" />
+            <!-- Accent luminescence glow filter -->
+            <filter id="accent-glow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="2.5" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
@@ -270,10 +275,10 @@ export class ProjectArchitecture {
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#737373" />
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--ink-muted)" />
             </marker>
 
-            <!-- Arrowhead marker: active vermilion -->
+            <!-- Arrowhead marker: active accent -->
             <marker
               id="arrow-active"
               viewBox="0 0 10 10"
@@ -283,7 +288,7 @@ export class ProjectArchitecture {
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="${ACTIVE_COLOR}" />
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="${escapeHtml(this.activeColor)}" />
             </marker>
           </defs>
 
@@ -301,13 +306,13 @@ export class ProjectArchitecture {
         <!-- Interactive Node Inspector Telemetry Bar -->
         <div
           data-node-inspector-callout
-          class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-white/[0.02] border border-white/[0.06] text-xs font-mono text-neutral-400 select-none transition-all duration-200"
+          class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-[8px] bg-surface-1 border border-border-subtle text-xs font-mono text-ink-secondary select-none transition-colors duration-200 ease-out"
         >
           <span data-callout-text class="flex items-center gap-2">
-            <span class="w-1.5 h-1.5 rounded-full bg-neutral-600" aria-hidden="true"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-ink-muted" aria-hidden="true"></span>
             Hover or focus nodes to trace data flows
           </span>
-          <span class="text-[10px] uppercase tracking-wider text-neutral-600 hidden sm:inline-block">Node Inspector</span>
+          <span class="text-[10px] uppercase tracking-wider text-ink-muted hidden sm:inline-block">Node Inspector</span>
         </div>
       </div>
 
@@ -375,13 +380,13 @@ export class ProjectArchitecture {
       const rect = nodeEl.querySelector('rect[data-node-rect]');
 
       if (node.id === nodeId) {
-        rect?.setAttribute('stroke', ACTIVE_COLOR);
+        rect?.setAttribute('stroke', this.activeColor);
         rect?.setAttribute('stroke-width', '2');
-        rect?.setAttribute('filter', 'url(#vermilion-glow)');
-        rect?.setAttribute('fill', ACTIVE_NODE_FILL);
+        rect?.setAttribute('filter', 'url(#accent-glow)');
+        rect?.setAttribute('fill', `${this.activeColor}1F`);
         gsap.to(nodeEl, { opacity: NORMAL_OPACITY, duration: 0.25, overwrite: 'auto' });
       } else if (connectedNodeIds.has(node.id)) {
-        rect?.setAttribute('stroke', '#525252');
+        rect?.setAttribute('stroke', 'var(--ink-secondary)');
         rect?.setAttribute('stroke-width', '1.5');
         rect?.removeAttribute('filter');
         rect?.setAttribute('fill', DEFAULT_NODE_FILL);
@@ -406,9 +411,9 @@ export class ProjectArchitecture {
       const isConnected = connectedFlowKeys.has(`${flow.from}->${flow.to}`);
 
       if (isConnected) {
-        flowPath.setAttribute('stroke', ACTIVE_COLOR);
+        flowPath.setAttribute('stroke', this.activeColor);
         flowPath.setAttribute('stroke-width', '2');
-        flowPath.setAttribute('filter', 'url(#vermilion-glow)');
+        flowPath.setAttribute('filter', 'url(#accent-glow)');
         flowPath.setAttribute('marker-end', 'url(#arrow-active)');
         gsap.to(flowPath, { opacity: NORMAL_OPACITY, duration: 0.25, overwrite: 'auto' });
       } else {
@@ -427,9 +432,9 @@ export class ProjectArchitecture {
         const layerBadge = targetNode.layer ? `[${targetNode.layer}] ` : '';
         const descText = targetNode.description ? `: ${targetNode.description}` : '';
         calloutText.innerHTML = `
-          <span class="w-1.5 h-1.5 rounded-full bg-[#ff4421] animate-pulse" aria-hidden="true"></span>
-          <span class="text-neutral-200 font-semibold">${escapeHtml(layerBadge)}${escapeHtml(targetNode.label)}</span>
-          <span class="text-neutral-400 font-normal">${escapeHtml(descText)}</span>
+          <span class="w-1.5 h-1.5 rounded-full animate-pulse" style="background-color: ${escapeHtml(this.activeColor)};" aria-hidden="true"></span>
+          <span class="text-ink-primary font-semibold">${escapeHtml(layerBadge)}${escapeHtml(targetNode.label)}</span>
+          <span class="text-ink-secondary font-normal">${escapeHtml(descText)}</span>
         `;
       }
     }
@@ -475,7 +480,7 @@ export class ProjectArchitecture {
       const calloutText = this.calloutEl.querySelector('[data-callout-text]');
       if (calloutText) {
         calloutText.innerHTML = `
-          <span class="w-1.5 h-1.5 rounded-full bg-neutral-600" aria-hidden="true"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-ink-muted" aria-hidden="true"></span>
           Hover or focus nodes to trace data flows
         `;
       }

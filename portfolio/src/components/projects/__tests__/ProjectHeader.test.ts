@@ -187,4 +187,45 @@ describe('ProjectHeader Component', () => {
     expect(el.textContent).toContain('SafeTitle');
     expect(el.textContent).toContain('SafeSubtitle');
   });
+
+  it('uses Atelier Mineral tokens, signal-live/foil-brass status beacons, and accessible close button sizing', () => {
+    const header = new ProjectHeader();
+    const liveEl = header.render(mockProject, onClose);
+    container.appendChild(liveEl);
+
+    const liveBeacon = liveEl.querySelector('[data-status-beacon]') as HTMLElement;
+    expect(liveBeacon.className).toContain('text-signal-live');
+    expect(liveEl.innerHTML).toContain('bg-signal-live');
+
+    const closeBtn = liveEl.querySelector('[data-close-button]') as HTMLButtonElement;
+    expect(closeBtn.className).toContain('w-11');
+    expect(closeBtn.className).toContain('h-11');
+    expect(closeBtn.className).toContain('sm:w-10');
+    expect(closeBtn.className).toContain('sm:h-10');
+    expect(closeBtn.className).toContain('active:scale-[0.96]');
+
+    expect(liveEl.innerHTML).not.toContain('#ff4421');
+    expect(liveEl.innerHTML).not.toContain('text-emerald-400');
+    expect(liveEl.innerHTML).not.toContain('text-amber-400');
+    expect(liveEl.innerHTML).not.toContain('transition-all');
+    expect(liveEl.innerHTML).not.toContain('active:scale-95');
+
+    const archivedEl = header.render({ ...mockProject, liveStatus: 'Archived' }, onClose);
+    const archivedBeacon = archivedEl.querySelector('[data-status-beacon]') as HTMLElement;
+    expect(archivedBeacon.className).toContain('text-foil-brass');
+    expect(archivedEl.innerHTML).toContain('bg-foil-brass');
+  });
+
+  it('supports overriding category badge accent via optional 3rd accentColor argument', () => {
+    const header = new ProjectHeader();
+    const el = header.render(mockProject, onClose, '#8B9BFE');
+    container.appendChild(el);
+
+    const categoryBadge = el.querySelector('[data-category-badge]') as HTMLElement;
+    const styleAttr = categoryBadge.getAttribute('style') || '';
+    expect(
+      styleAttr.includes('#8B9BFE') ||
+      categoryBadge.style.color === 'rgb(139, 155, 254)'
+    ).toBe(true);
+  });
 });

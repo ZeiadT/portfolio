@@ -9,6 +9,11 @@ describe('ProfileContactComponent', () => {
     phoneFormatted: '+20 100 000 0000',
     email: 'contact@zeiad.dev',
   };
+  const flushPromises = async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  };
 
   beforeEach(() => {
     container = document.createElement('div');
@@ -46,17 +51,24 @@ describe('ProfileContactComponent', () => {
     expect(checkIcon).toBeTruthy();
     expect(copyIcon?.classList.contains('opacity-100')).toBe(true);
     expect(checkIcon?.classList.contains('opacity-0')).toBe(true);
-    // Base transition is slower and calmer (duration-500)
-    expect(copyIcon?.classList.contains('duration-500')).toBe(true);
+    expect(copyIcon?.classList.contains('duration-700')).toBe(true);
+    expect(copyIcon?.classList.contains('ease-in-out')).toBe(true);
+    expect(checkIcon?.classList.contains('scale-[0.25]')).toBe(true);
+    expect(checkIcon?.classList.contains('blur-[4px]')).toBe(true);
 
     phoneBtn?.click();
+    await flushPromises();
     expect(writeTextMock).toHaveBeenCalledWith(mockContact.phone);
 
-    // Check animated state uses fast forward transition (duration-200)
-    expect(copyIcon?.classList.contains('opacity-0')).toBe(true);
     expect(copyIcon?.classList.contains('duration-200')).toBe(true);
-    expect(checkIcon?.classList.contains('opacity-100')).toBe(true);
+    expect(copyIcon?.classList.contains('ease-out')).toBe(true);
     expect(checkIcon?.classList.contains('duration-200')).toBe(true);
+    expect(checkIcon?.classList.contains('ease-out')).toBe(true);
+    expect(copyIcon?.classList.contains('opacity-0')).toBe(true);
+    expect(copyIcon?.classList.contains('scale-[0.25]')).toBe(true);
+    expect(checkIcon?.classList.contains('opacity-100')).toBe(true);
+    expect(checkIcon?.classList.contains('scale-100')).toBe(true);
+    expect(checkIcon?.classList.contains('blur-0')).toBe(true);
   });
 
   it('renders email button and animates to check icon on click', async () => {
@@ -80,15 +92,15 @@ describe('ProfileContactComponent', () => {
     expect(checkIcon).toBeTruthy();
 
     emailBtn?.click();
+    await flushPromises();
     expect(writeTextMock).toHaveBeenCalledWith(mockContact.email);
 
     expect(copyIcon?.classList.contains('opacity-0')).toBe(true);
-    expect(copyIcon?.classList.contains('duration-200')).toBe(true);
     expect(checkIcon?.classList.contains('opacity-100')).toBe(true);
-    expect(checkIcon?.classList.contains('duration-200')).toBe(true);
+    expect(checkIcon?.classList.contains('scale-100')).toBe(true);
   });
 
-  it('reverts copy icon state back with a slower, calmer transition after timeout', () => {
+  it('reverts copy icon state back after 1500ms timeout', async () => {
     vi.useFakeTimers();
     const writeTextMock = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
@@ -105,18 +117,21 @@ describe('ProfileContactComponent', () => {
     const checkIcon = phoneBtn?.querySelector<SVGElement>('[data-icon-check]');
 
     phoneBtn?.click();
+    await flushPromises();
     expect(copyIcon?.classList.contains('opacity-0')).toBe(true);
-    expect(copyIcon?.classList.contains('duration-200')).toBe(true);
 
-    // Fast-forward past timeout
     vi.advanceTimersByTime(1500);
 
-    // Returns to copy icon with slower, calmer transition (duration-500 ease-in-out)
+    expect(copyIcon?.classList.contains('duration-700')).toBe(true);
+    expect(copyIcon?.classList.contains('ease-in-out')).toBe(true);
+    expect(checkIcon?.classList.contains('duration-700')).toBe(true);
+    expect(checkIcon?.classList.contains('ease-in-out')).toBe(true);
     expect(copyIcon?.classList.contains('opacity-100')).toBe(true);
-    expect(copyIcon?.classList.contains('duration-500')).toBe(true);
+    expect(copyIcon?.classList.contains('scale-100')).toBe(true);
     expect(checkIcon?.classList.contains('opacity-0')).toBe(true);
-    expect(checkIcon?.classList.contains('duration-500')).toBe(true);
+    expect(checkIcon?.classList.contains('scale-[0.25]')).toBe(true);
 
+    component.destroy();
     vi.useRealTimers();
   });
 
@@ -165,39 +180,80 @@ describe('ProfileContactComponent', () => {
     expect(isSpacerBeforeResume).toBe(true);
   });
 
-  it('renders phone and email buttons with solid fill icons styled in white', () => {
+  it('renders phone/email keycaps in surface-2 and Resume as primary Cobalt CTA with zero legacy tokens', () => {
     const component = new ProfileContactComponent(mockContact);
     component.mount(container);
 
     const phoneBtn = container.querySelector<HTMLButtonElement>('button[data-contact-phone]');
     const emailBtn = container.querySelector<HTMLButtonElement>('button[data-contact-email]');
+    const resumeLink = container.querySelector<HTMLAnchorElement>('a[data-contact-resume]');
 
-    // Leading SVG in phoneBtn
-    const phoneIcon = phoneBtn?.querySelector('svg');
-    expect(phoneIcon).toBeTruthy();
-    expect(phoneIcon?.getAttribute('fill')).toBe('currentColor');
-    const phoneClass = phoneIcon?.className.baseVal || phoneIcon?.getAttribute('class') || '';
-    expect(phoneClass).toContain('text-white');
-    expect(phoneClass).not.toContain('text-[#ff4421]');
+    expect(phoneBtn?.className).toContain('bg-surface-2');
+    expect(phoneBtn?.className).toContain('rounded-[12px]');
+    expect(phoneBtn?.className).not.toContain('active:scale-');
+    expect(emailBtn?.className).toContain('bg-surface-2');
+    expect(emailBtn?.className).not.toContain('active:scale-');
+    expect(resumeLink?.className).toContain('bg-accent-solid');
+    expect(resumeLink?.className).toContain('text-white');
+    expect(resumeLink?.className).toContain('active:scale-[0.96]');
+    expect(resumeLink?.className).toContain('pl-4');
+    expect(resumeLink?.className).toContain('pr-3.5');
 
-    // Leading SVG in emailBtn
-    const emailIcon = emailBtn?.querySelector('svg');
-    expect(emailIcon).toBeTruthy();
-    expect(emailIcon?.getAttribute('fill')).toBe('currentColor');
-    const emailClass = emailIcon?.className.baseVal || emailIcon?.getAttribute('class') || '';
-    expect(emailClass).toContain('text-white');
-    expect(emailClass).not.toContain('text-[#ff4421]');
+    expect(container.innerHTML).not.toContain('#ff4421');
+    expect(container.innerHTML).not.toContain('transition-all');
+    expect(container.innerHTML).not.toContain('active:scale-95');
+
+    component.destroy();
   });
 
-  it('renders phone and email text in secondary dimmed color (text-neutral-400)', () => {
+  it('handles missing or rejecting clipboard gracefully and clears pending timers on destroy', async () => {
+    vi.useFakeTimers();
+    const clearSpy = vi.spyOn(globalThis, 'clearTimeout');
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockRejectedValue(new Error('Denied')) },
+      configurable: true,
+      writable: true,
+    });
+
     const component = new ProfileContactComponent(mockContact);
     component.mount(container);
+    const phoneBtn = container.querySelector<HTMLButtonElement>('button[data-contact-phone]');
+    const phoneCopyIcon = phoneBtn?.querySelector<SVGElement>('[data-icon-copy]');
+    const phoneCheckIcon = phoneBtn?.querySelector<SVGElement>('[data-icon-check]');
+    expect(() => phoneBtn?.click()).not.toThrow();
+    await flushPromises();
+    expect(phoneCopyIcon?.classList.contains('opacity-100')).toBe(true);
+    expect(phoneCheckIcon?.classList.contains('opacity-0')).toBe(true);
+    component.destroy();
 
-    const phoneText = container.querySelector('[data-contact-phone] > span:not([data-copy-indicator])');
-    const emailText = container.querySelector('[data-contact-email] > span:not([data-copy-indicator])');
+    Object.defineProperty(navigator, 'clipboard', {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+    const component2 = new ProfileContactComponent(mockContact);
+    component2.mount(container);
+    const emailBtn = container.querySelector<HTMLButtonElement>('button[data-contact-email]');
+    const emailCopyIcon = emailBtn?.querySelector<SVGElement>('[data-icon-copy]');
+    const emailCheckIcon = emailBtn?.querySelector<SVGElement>('[data-icon-check]');
+    expect(() => emailBtn?.click()).not.toThrow();
+    await flushPromises();
+    expect(emailCopyIcon?.classList.contains('opacity-100')).toBe(true);
+    expect(emailCheckIcon?.classList.contains('opacity-0')).toBe(true);
+    component2.destroy();
 
-    expect(phoneText?.className).toContain('text-neutral-400');
-    expect(emailText?.className).toContain('text-neutral-400');
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
+      configurable: true,
+      writable: true,
+    });
+    const component3 = new ProfileContactComponent(mockContact);
+    component3.mount(container);
+    container.querySelector<HTMLButtonElement>('button[data-contact-phone]')?.click();
+    await flushPromises();
+    component3.destroy();
+    expect(clearSpy).toHaveBeenCalled();
+    vi.useRealTimers();
   });
 
   it('cleans up elements and timeout listeners on destroy', () => {

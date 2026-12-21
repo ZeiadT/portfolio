@@ -56,7 +56,7 @@ export class ProfileAvatarComponent {
         <div class="mt-4 w-full flex items-center justify-center">
           <h3
             data-avatar-title
-            class="w-full text-center uppercase tracking-[0.25em] text-xs sm:text-sm font-bold text-white select-none pl-[0.25em]"
+            class="w-full text-center uppercase tracking-[0.25em] text-xs sm:text-sm font-semibold text-ink-primary select-none pl-[0.25em]"
           >
             ${(this.options.title || '').toUpperCase()}
           </h3>
@@ -68,29 +68,29 @@ export class ProfileAvatarComponent {
       <!-- Clean Portrait Card Container -->
       <div class="relative w-full flex items-center justify-center">
         <div class="relative w-full aspect-[4/5] transition-transform duration-200 hover:scale-[1.01] active:scale-[0.99]">
-          <!-- Outer ambient bloom -->
+          <!-- Outer ambient bloom (12px inner + 2px inset = 14px concentric) -->
           <div
             data-avatar-border-glow
             aria-hidden="true"
-            class="pointer-events-none absolute -inset-[2px] rounded-2xl sm:rounded-3xl overflow-hidden blur-md opacity-25"
+            class="pointer-events-none absolute -inset-[2px] rounded-[14px] overflow-hidden blur-md opacity-25"
           >
             <div
               data-avatar-border-glow-beam
               class="w-[250%] h-[250%] absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
-              style="background: conic-gradient(from 0deg, transparent 0deg, transparent 270deg, #ff4421 335deg, rgba(255, 255, 255, 0.95) 360deg);"
+              style="background: conic-gradient(from 0deg, transparent 0deg, transparent 270deg, #1753CB 332deg, #DEAF56 360deg);"
             ></div>
           </div>
 
-          <!-- 1.5px Hairline track -->
+          <!-- 1.5px Hairline track (12px inner + 1.5px inset = 13.5px concentric) -->
           <div
             data-avatar-border-track
             aria-hidden="true"
-            class="pointer-events-none absolute -inset-[1.5px] rounded-2xl sm:rounded-3xl overflow-hidden"
+            class="pointer-events-none absolute -inset-[1.5px] rounded-[13.5px] overflow-hidden"
           >
             <div
               data-avatar-border-beam
               class="w-[250%] h-[250%] absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
-              style="background: conic-gradient(from 0deg, transparent 0deg, transparent 270deg, #ff4421 335deg, rgba(255, 255, 255, 0.95) 360deg);"
+              style="background: conic-gradient(from 0deg, transparent 0deg, transparent 270deg, #1753CB 332deg, #DEAF56 360deg);"
             ></div>
           </div>
 
@@ -100,25 +100,25 @@ export class ProfileAvatarComponent {
             role="button"
             tabindex="0"
             aria-label="Portrait photo"
-            class="relative z-10 w-full h-full rounded-2xl sm:rounded-3xl border border-white/10 bg-neutral-900/90 backdrop-blur-md overflow-hidden shadow-[0_16px_50px_rgba(0,0,0,0.7)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4421]"
+            class="relative z-10 w-full h-full rounded-[12px] bg-surface-2 overflow-hidden shadow-card-hover cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
-          <!-- The Portrait Image (Pure & Un-obscured) -->
+          <!-- The Portrait Image (Neutral 1px inset perimeter outline) -->
           <img
             src="${this.config.src}"
             alt="${this.config.alt}"
-            class="w-full h-full object-cover object-top select-none pointer-events-none"
+            class="w-full h-full object-cover object-top select-none pointer-events-none outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
             loading="eager"
           />
 
-          <!-- Fallback Monogram SVG (Hidden unless image fails) -->
+          <!-- Fallback Monogram (Hidden unless image fails) -->
           <div
             data-avatar-fallback
-            class="hidden absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-neutral-800 to-neutral-950 text-neutral-100"
+            class="hidden absolute inset-0 flex flex-col items-center justify-center bg-surface-2 text-ink-primary"
           >
-            <div class="w-16 h-16 rounded-2xl border border-white/20 flex items-center justify-center bg-white/[0.05] shadow-inner mb-2">
-              <span class="text-2xl font-bold tracking-widest text-[#ff4421]">${this.config.fallbackInitials}</span>
+            <div class="w-16 h-16 rounded-[12px] bg-surface-1 shadow-control flex items-center justify-center mb-2">
+              <span class="text-2xl font-bold tracking-widest text-accent-text">${this.config.fallbackInitials}</span>
             </div>
-            <span class="text-xs uppercase tracking-widest text-neutral-400 font-mono">Portrait</span>
+            <span class="text-xs uppercase tracking-widest text-ink-muted font-mono">Portrait</span>
           </div>
 
           <!-- Shimmer Overlay -->

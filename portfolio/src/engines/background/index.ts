@@ -1,6 +1,6 @@
-import type { Engine } from '@/domain/types';
+import type { Engine, ThemeMode } from '@/domain/types';
 import { AsciiGrid, createAsciiGridConfig } from './asciiGrid';
-import { TOPOGRAPHIC_TIERS } from './types';
+import { DARK_TOPOGRAPHIC_TIERS, LIGHT_TOPOGRAPHIC_TIERS } from './types';
 
 export class BackgroundCanvasEngine implements Engine {
   public readonly id = 'shader-background';
@@ -13,6 +13,16 @@ export class BackgroundCanvasEngine implements Engine {
   private resizeObserver: ResizeObserver | null = null;
   private boundPointerMove: ((e: PointerEvent) => void) | null = null;
   private boundPointerDown: ((e: PointerEvent) => void) | null = null;
+  private themeMode: ThemeMode = 'light';
+
+  public getTheme(): ThemeMode {
+    return this.themeMode;
+  }
+
+  public setTheme(mode: ThemeMode): void {
+    this.themeMode = mode;
+    this.grid?.setTiers(mode === 'dark' ? DARK_TOPOGRAPHIC_TIERS : LIGHT_TOPOGRAPHIC_TIERS);
+  }
 
   public mount(container: HTMLElement): void {
     this.container = container;
@@ -30,7 +40,8 @@ export class BackgroundCanvasEngine implements Engine {
     const width = container.clientWidth || window.innerWidth || 1024;
     const height = container.clientHeight || window.innerHeight || 768;
 
-    this.grid = new AsciiGrid(width, height, createAsciiGridConfig());
+    const initialTiers = this.themeMode === 'dark' ? DARK_TOPOGRAPHIC_TIERS : LIGHT_TOPOGRAPHIC_TIERS;
+    this.grid = new AsciiGrid(width, height, createAsciiGridConfig(), initialTiers);
     this.resize();
 
     // 1. Mouse move: subtle focused ripple with additional 40% reduced radius
@@ -102,32 +113,37 @@ export class BackgroundCanvasEngine implements Engine {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
+    const tiers = this.themeMode === 'dark' ? DARK_TOPOGRAPHIC_TIERS : LIGHT_TOPOGRAPHIC_TIERS;
+    const ridgeTarget: [number, number, number] =
+      this.themeMode === 'dark' ? [241, 239, 235] : [15, 19, 25];
+    const surgeTarget: [number, number, number] =
+      this.themeMode === 'dark' ? [119, 171, 247] : [23, 83, 203];
+
     for (const cell of grid.cells) {
       const renderX = cell.baseX + cell.dispX;
       const renderY = cell.baseY + cell.dispY;
 
       // 1. Base color and opacity from active topographic tier
-      const tier = TOPOGRAPHIC_TIERS[cell.tierIndex] || TOPOGRAPHIC_TIERS[0];
+      const tier = tiers[cell.tierIndex] || tiers[0];
       let [r, g, b] = tier.colorRgb;
       let alpha = cell.opacity;
 
-      // 2. Isoline Ridge Highlight: trace vector contour boundaries in crisp radiant white/cyan
+      // 2. Isoline Ridge Highlight: trace vector contour boundaries
       if (cell.isRidge) {
-        r = Math.round(r * 0.35 + 248 * 0.65);
-        g = Math.round(g * 0.35 + 250 * 0.65);
-        b = Math.round(b * 0.35 + 255 * 0.65);
-        alpha = Math.min(0.96, alpha + 0.18);
+        r = Math.round(r * 0.35 + ridgeTarget[0] * 0.65);
+        g = Math.round(g * 0.35 + ridgeTarget[1] * 0.65);
+        b = Math.round(b * 0.35 + ridgeTarget[2] * 0.65);
+        alpha = Math.min(0.96, alpha + 0.16);
       }
 
       // 3. Pointer displacement & shockwave surge
       const dispMag = Math.hypot(cell.dispX, cell.dispY);
       if (dispMag > 0.5) {
         const surge = Math.min(1.0, dispMag / 12);
-        // Shift toward brilliant electric cyan/white shockwave glow
-        r = Math.round(r * (1 - surge) + 56 * surge);
-        g = Math.round(g * (1 - surge) + 189 * surge);
-        b = Math.round(b * (1 - surge) + 248 * surge);
-        alpha = Math.min(0.98, alpha + surge * 0.35);
+        r = Math.round(r * (1 - surge) + surgeTarget[0] * surge);
+        g = Math.round(g * (1 - surge) + surgeTarget[1] * surge);
+        b = Math.round(b * (1 - surge) + surgeTarget[2] * surge);
+        alpha = Math.min(0.98, alpha + surge * 0.32);
       }
 
       ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;

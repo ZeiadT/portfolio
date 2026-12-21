@@ -185,3 +185,13 @@ Extend `CarouselGestureControllerOptions` with optional callbacks:
 - [ ] Step 3 (GREEN): Update `portfolio/index.html` (line 91 only) and `portfolio/src/components/home/ProjectsSection.ts`.
 - [ ] Step 4 (GREEN Verify): Run `npm test src/components/home/__tests__/ProjectsSection.test.ts src/__tests__/main-navigation.test.ts`, then run full `npm test` and `npm run build` in `portfolio/`.
 - [ ] Step 5: Commit `feat(projects): expand carousel viewport edge-to-edge and increase vertical scale`.
+
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+- Aligned `ProjectsSection` header wrapper (`[data-testid="projects-header-wrapper"]`) to `w-full max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8` while keeping `[data-testid="carousel-viewport"]` edge-to-edge (`100vw`).
+- Migrated `ProjectsSection` badge, `CASE STUDY` chip, and Prev/Next controls to Atelier Mineral tokens (`bg-surface-1 shadow-control active:scale-[0.96]`, zero `#ff4421` / `transition-all`).
+
+
+## Manual Test Polish Update (2026-12-21)
+- Aligned `ProjectsSection` header wrapper width & padding (`w-full px-3 sm:px-4 lg:px-6`) with the Bento grid (`#home-profile-section`), dropping `max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8`.

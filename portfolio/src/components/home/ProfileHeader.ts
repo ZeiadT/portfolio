@@ -1,4 +1,4 @@
-import type { ProfileData } from '@/domain/types';
+import type { ProfileData, ThemeMode } from '@/domain/types';
 import { ProfileQuote } from './ProfileQuote';
 import { ProfileBio } from './ProfileBio';
 import { ProfileLinksComponent } from './ProfileLinks';
@@ -30,9 +30,17 @@ export class ProfileHeader {
   private bioComponent: ProfileBio | null = null;
   private cardSummonEngine: CardSummonEngine | null = null;
   private revealController: BentoRevealController | null = null;
+  private themeMode: ThemeMode = 'light';
 
-  constructor(data: ProfileData) {
+  constructor(data: ProfileData, initialTheme: ThemeMode = 'light') {
     this.data = data;
+    this.themeMode = initialTheme;
+  }
+
+  public setTheme(mode: ThemeMode): void {
+    this.themeMode = mode;
+    this.bioComponent?.setTheme(mode);
+    this.cardSummonEngine?.setTheme(mode);
   }
 
   public mount(container: HTMLElement): void {
@@ -49,7 +57,7 @@ export class ProfileHeader {
     const leftHeroCard = document.createElement('div');
     leftHeroCard.setAttribute('data-bento-hero-left', 'true');
     leftHeroCard.className =
-      'lg:col-span-7 p-5 sm:p-6 lg:p-7 rounded-2xl bg-white/[0.02] border border-white/10 backdrop-blur-sm shadow-[0_8px_32px_rgba(0,0,0,0.37)] flex flex-col justify-between gap-4 sm:gap-5 min-h-[330px] lg:min-h-[340px]';
+      'lg:col-span-7 p-5 sm:p-6 lg:p-7 rounded-[24px] bg-surface-1 shadow-card flex flex-col justify-between gap-4 sm:gap-5 min-h-[330px] lg:min-h-[340px]';
 
     // Top Bar inside Card 1: Social Links
     const card1TopBar = document.createElement('div');
@@ -66,7 +74,7 @@ export class ProfileHeader {
 
     // Bottom Contact Bar inside Card 1
     const contactWrapper = document.createElement('div');
-    contactWrapper.className = 'w-full pt-2 border-t border-white/[0.06] flex items-center';
+    contactWrapper.className = 'w-full pt-3 border-t border-border-subtle flex items-center';
     this.contactComponent = new ProfileContactComponent(this.data.contact, this.data.resumeUrl);
     this.contactComponent.mount(contactWrapper);
     leftHeroCard.appendChild(contactWrapper);
@@ -75,10 +83,11 @@ export class ProfileHeader {
     const rightHeroCard = document.createElement('div');
     rightHeroCard.setAttribute('data-bento-hero-right', 'true');
     rightHeroCard.className =
-      'lg:col-span-5 p-5 sm:p-6 lg:p-7 rounded-2xl bg-white/[0.02] border border-white/10 backdrop-blur-sm shadow-[0_8px_32px_rgba(0,0,0,0.37)] flex flex-col items-center justify-center';
+      'lg:col-span-5 p-5 sm:p-6 lg:p-7 rounded-[24px] bg-surface-1 shadow-card flex flex-col items-center justify-center';
 
     this.cardSummonEngine = new CardSummonEngine({
       faceRenderer: new EditorialCardFaceRenderer(),
+      theme: { mode: this.themeMode },
       autoFlipToFront: true,
       cardData: {
         name: 'Zeiad Mohammed',
@@ -115,7 +124,7 @@ export class ProfileHeader {
     const bottomRow = document.createElement('div');
     bottomRow.className = 'w-full mt-[22px] lg:flex-1 flex flex-col';
 
-    this.bioComponent = new ProfileBio(this.data);
+    this.bioComponent = new ProfileBio(this.data, this.themeMode);
     this.bioComponent.mount(bottomRow);
     root.appendChild(bottomRow);
 

@@ -19,7 +19,7 @@ export class ProfileQuote {
     root.innerHTML = `
       <blockquote
         data-profile-quote
-        class="text-center font-sans font-light italic text-base sm:text-lg md:text-xl lg:text-[1.55rem] text-neutral-100 tracking-tight leading-snug sm:leading-[1.38] max-w-2xl text-balance"
+        class="text-center font-sans font-normal italic text-base sm:text-lg md:text-xl lg:text-[1.5rem] text-ink-primary tracking-[-0.015em] leading-snug sm:leading-[1.42] max-w-2xl text-balance"
       >
         ${this.quote}
       </blockquote>

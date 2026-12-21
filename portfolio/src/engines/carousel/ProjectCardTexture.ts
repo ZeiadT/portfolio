@@ -1,5 +1,12 @@
 import * as THREE from 'three';
-import type { Project } from '@/domain/types';
+import type { Project, ThemeMode } from '@/domain/types';
+import { getStudioPalette, resolveProjectAccent } from '@/data/studioPalettes';
+
+export interface ProjectCardTextureOptions {
+  width?: number;
+  height?: number;
+  theme?: ThemeMode;
+}
 
 /**
  * Draws a rounded rectangle path compatible with all 2D canvas implementations
@@ -29,25 +36,38 @@ function drawRoundedRect(
 /**
  * ProjectCardTexture
  *
- * Canvas-based 16:9 texture generator for project cards on the 3D carousel track.
- * Produces crisp, high-DPI Three.js CanvasTextures containing Swiss typography,
- * category badges, metadata pills, project title, subtitle, tags, and accent color.
+ * Dual-mode Canvas 16:9 texture generator for project cards on the 3D carousel track.
+ * Clips strictly to a rounded rectangle plate so corners remain crisp in Light Mode.
  */
 export class ProjectCardTexture {
   private project: Project;
   private width: number;
   private height: number;
+  private theme: ThemeMode;
   private dpr: number;
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D | null;
   private texture: THREE.CanvasTexture;
   private disposed = false;
 
-  constructor(project: Project, width = 1280, height?: number) {
+  constructor(
+    project: Project,
+    widthOrOptions: number | ProjectCardTextureOptions = 1280,
+    height?: number
+  ) {
     this.project = project;
-    this.width = width;
-    // Strictly preserve 16:9 aspect ratio if height is not explicitly provided
-    this.height = height !== undefined ? height : Math.round((width * 9) / 16);
+    if (typeof widthOrOptions === 'object' && widthOrOptions !== null) {
+      this.width = widthOrOptions.width ?? 1280;
+      this.height =
+        widthOrOptions.height !== undefined
+          ? widthOrOptions.height
+          : Math.round((this.width * 9) / 16);
+      this.theme = widthOrOptions.theme ?? 'light';
+    } else {
+      this.width = widthOrOptions;
+      this.height = height !== undefined ? height : Math.round((this.width * 9) / 16);
+      this.theme = 'light';
+    }
 
     this.dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
 
@@ -57,10 +77,8 @@ export class ProjectCardTexture {
 
     this.ctx = this.canvas.getContext('2d');
 
-    // Initial render
     this.render();
 
-    // Create CanvasTexture
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.texture.generateMipmaps = true;
     this.texture.minFilter = THREE.LinearMipmapLinearFilter;
@@ -69,88 +87,91 @@ export class ProjectCardTexture {
     this.texture.needsUpdate = true;
   }
 
-  /**
-   * Returns the underlying Three.js CanvasTexture
-   */
+  public getTheme(): ThemeMode {
+    return this.theme;
+  }
+
   public getTexture(): THREE.CanvasTexture {
     return this.texture;
   }
 
-  /**
-   * Returns the underlying HTML5 Canvas element
-   */
   public getCanvas(): HTMLCanvasElement {
     return this.canvas;
   }
 
-  /**
-   * Re-renders the card surface and marks the texture for GPU upload
-   */
   public update(): void {
     if (this.disposed) return;
     this.render();
     this.texture.needsUpdate = true;
   }
 
-  /**
-   * Renders the complete project card surface
-   */
   private render(): void {
     const ctx = this.ctx;
     if (!ctx) return;
 
     const w = this.width;
     const h = this.height;
-    const accent = this.project.accentColor || '#ff4421';
+    const palette = getStudioPalette(this.theme);
+    const accent = resolveProjectAccent(this.project, this.theme);
+    const plate = palette.cardPlate;
+    const outerRadius = 28;
 
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
+    ctx.clearRect(0, 0, w, h);
 
-    // 1. Base Background - Deep obsidian with subtle vertical gradient
+    // Clip entire plate to rounded silhouette so zero sharp corners bleed in Light Mode
+    drawRoundedRect(ctx, 0, 0, w, h, outerRadius);
+    ctx.clip();
+
+    // 1. Base Gradient Background (Porcelain in Light Mode / Mineral Slate in Dark Mode)
     const bgGradient = ctx.createLinearGradient(0, 0, 0, h);
-    bgGradient.addColorStop(0, '#0c0d12');
-    bgGradient.addColorStop(1, '#07080a');
+    bgGradient.addColorStop(0, plate.gradStart);
+    bgGradient.addColorStop(1, plate.gradEnd);
     ctx.fillStyle = bgGradient;
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Ambient Accent Glow
+    // 2. Subtle Dual-Mode Accent Wash
     ctx.save();
     const glowX = w * 0.85;
     const glowY = h * 0.2;
     const ambientGlow = ctx.createRadialGradient(glowX, glowY, 10, glowX, glowY, h * 0.65);
-    ambientGlow.addColorStop(0, `${accent}28`);
+    ambientGlow.addColorStop(0, this.theme === 'light' ? `${accent}1a` : `${accent}2b`);
     ambientGlow.addColorStop(0.5, `${accent}0a`);
     ambientGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = ambientGlow;
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
 
-    // 3. Card Frame Inset Border
+    // 3. Outer Perimeter Ring + Top Specular Highlight
+    ctx.save();
+    ctx.strokeStyle = plate.outerBorder;
+    ctx.lineWidth = 2;
+    drawRoundedRect(ctx, 1, 1, w - 2, h - 2, outerRadius - 1);
+    ctx.stroke();
+
     const pad = 24;
     const innerW = w - pad * 2;
     const innerH = h - pad * 2;
-    const cardRadius = 24;
+    const innerRadius = 20;
 
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-    ctx.lineWidth = 1.5;
-    drawRoundedRect(ctx, pad, pad, innerW, innerH, cardRadius);
+    ctx.strokeStyle = plate.outerBorder;
+    ctx.lineWidth = 1;
+    drawRoundedRect(ctx, pad, pad, innerW, innerH, innerRadius);
     ctx.stroke();
 
-    // Top edge specular sheen highlight
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
-    ctx.lineWidth = 1.0;
+    ctx.strokeStyle = plate.innerHighlight;
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(pad + cardRadius, pad);
-    ctx.lineTo(pad + innerW - cardRadius, pad);
+    ctx.moveTo(pad + innerRadius, pad + 0.5);
+    ctx.lineTo(pad + innerW - innerRadius, pad + 0.5);
     ctx.stroke();
     ctx.restore();
 
-    // 4. Header Bar: Category Badge, Accent Pill, and Year
+    // 4. Header Bar: Category Badge, Accent Bar, and Year
     const headerY = pad + 44;
     const headerX = pad + 36;
 
-    // Category Badge
     const categoryText = this.project.category.toUpperCase();
     ctx.font = '600 14px "JetBrains Mono", monospace, sans-serif';
     const catMetrics = ctx.measureText(categoryText);
@@ -159,21 +180,19 @@ export class ProjectCardTexture {
     const catBadgeH = 28;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.fillStyle = plate.chipFill;
+    ctx.strokeStyle = plate.chipBorder;
     ctx.lineWidth = 1;
     drawRoundedRect(ctx, headerX, headerY, catBadgeW, catBadgeH, 14);
     ctx.fill();
     ctx.stroke();
 
-    // Accent dot inside badge
     ctx.fillStyle = accent;
     ctx.beginPath();
     ctx.arc(headerX + 13, headerY + catBadgeH / 2, 4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Category text
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = palette.inkPrimary;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(categoryText, headerX + 24, headerY + catBadgeH / 2 + 0.5);
@@ -188,53 +207,47 @@ export class ProjectCardTexture {
     ctx.restore();
 
     // Year Badge (Right aligned)
-    const yearText = this.project.year;
     ctx.save();
     ctx.font = '600 16px "JetBrains Mono", monospace, sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-    ctx.fillText(yearText, w - pad - 36, headerY + catBadgeH / 2);
+    ctx.fillStyle = palette.inkMuted;
+    ctx.fillText(this.project.year, w - pad - 36, headerY + catBadgeH / 2);
     ctx.restore();
 
     // 5. Main Content: Title, Accent Line, Subtitle, Description
     const contentX = headerX;
     const titleY = headerY + 130;
 
-    // Project Title
     ctx.save();
     ctx.font = '700 68px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = palette.inkPrimary;
     ctx.fillText(this.project.title, contentX, titleY);
 
-    // Accent underline indicator
     ctx.fillStyle = accent;
     drawRoundedRect(ctx, contentX, titleY + 16, 72, 4, 2);
     ctx.fill();
     ctx.restore();
 
-    // Subtitle
     const subtitleY = titleY + 68;
     ctx.save();
     ctx.font = '500 28px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+    ctx.fillStyle = palette.inkPrimary;
     ctx.fillText(this.project.subtitle, contentX, subtitleY);
     ctx.restore();
 
-    // Description
     if (this.project.description) {
       const descY = subtitleY + 44;
       ctx.save();
       ctx.font = '400 20px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+      ctx.fillStyle = palette.inkSecondary;
 
-      // Draw single line / clean snippet
       const maxDescChars = 80;
       const descText =
         this.project.description.length > maxDescChars
@@ -257,16 +270,14 @@ export class ProjectCardTexture {
       const tagBadgeW = tagTextW + tagPadX * 2;
       const tagBadgeH = 32;
 
-      // Tag pill background & border
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.fillStyle = plate.chipFill;
+      ctx.strokeStyle = plate.chipBorder;
       ctx.lineWidth = 1;
       drawRoundedRect(ctx, currentTagX, tagBottomY, tagBadgeW, tagBadgeH, 8);
       ctx.fill();
       ctx.stroke();
 
-      // Tag text
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.fillStyle = palette.inkSecondary;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(tag, currentTagX + tagPadX, tagBottomY + tagBadgeH / 2);
@@ -278,9 +289,6 @@ export class ProjectCardTexture {
     ctx.restore();
   }
 
-  /**
-   * Releases GPU textures and clears canvas memory
-   */
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -291,7 +299,6 @@ export class ProjectCardTexture {
       this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     }
 
-    // Reset dimensions to free canvas backing store
     this.canvas.width = 0;
     this.canvas.height = 0;
     this.ctx = null;

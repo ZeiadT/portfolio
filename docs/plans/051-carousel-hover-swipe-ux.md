@@ -142,3 +142,8 @@ Expected: PASS across all carousel tests with zero warnings.
 - In `handleWheel(event)`:
   - If `Math.abs(event.deltaX) <= Math.abs(event.deltaY)` (vertical wheel / two-finger vertical touchpad scroll, or zero delta), return immediately **without** calling `event.preventDefault()` and **without** changing carousel index, allowing the page to scroll naturally.
   - Only when `Math.abs(event.deltaX) > Math.abs(event.deltaY)` (horizontal wheel / two-finger horizontal touchpad scroll), call `event.preventDefault()`, enforce `< 5` micro-delta threshold and `wheelThrottleMs`, and navigate `next`/`prev` with bounds clamping.
+
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+- Preserved hover raycast, swipe coasting, vertical wheel passthrough, and local card tilt unchanged while adding live `setTheme(mode)` hot-swapping across all 18 tiles without resetting `scrollX` or `hoveredTile`.

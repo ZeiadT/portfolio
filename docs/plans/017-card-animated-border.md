@@ -132,3 +132,9 @@ Expected: `tsc && vite build` succeeds with exit code 0.
 - [x] **Step 3: Update documentation plan**
 
 Update `docs/plans/017-card-animated-border.md` to check all task checkboxes and set status to Completed. Commit documentation.
+
+---
+
+## Atelier Mineral v2 Migration Update (2026-12-20)
+- Enforced exact concentric radii: glow frame `rounded-[14px]` (`-inset-[2px]`), hairline track `rounded-[13.5px]` (`-inset-[1.5px]`), inner portrait stage `rounded-[12px]` (`12 + 2 = 14px`).
+- Replaced `#ff4421` beam with Cobalt-to-Brass (`#1753CB` → `#DEAF56`) conic sweep and added neutral `outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10` to the portrait `<img>`.

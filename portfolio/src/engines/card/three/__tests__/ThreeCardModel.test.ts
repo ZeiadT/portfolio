@@ -83,9 +83,10 @@ describe('ThreeCardModel & CardTextureGenerator (3D Physical Card Engine)', () =
   };
 
   const mockTheme: CardSummonTheme = {
-    primaryColor: '#ff4421',
-    coreColor: '#ffffff',
-    accentColor: '#ff7700',
+    mode: 'dark',
+    primaryColor: '#77ABF7',
+    coreColor: '#F1EFEB',
+    accentColor: '#DEAF56',
   };
 
   beforeEach(() => {
@@ -230,9 +231,9 @@ describe('ThreeCardModel & CardTextureGenerator (3D Physical Card Engine)', () =
       expect(material.metalness).toBeGreaterThanOrEqual(0.8);
       expect(material.roughness).toBeLessThanOrEqual(0.3);
 
-      // Should have warm gold metallic color (e.g. 0xe5b85c or similar)
+      // Should have Studio Brass metallic color (0xdeaf56 dark / 0x94680f light)
       const hexColor = material.color.getHexString();
-      expect(hexColor).toMatch(/e5b85c|d4af37|ffd700|c59b27|e6be6a/i);
+      expect(hexColor).toMatch(/deaf56|94680f/i);
     });
 
     it('draws front/back textures directly onto the slab caps (no separate face layers)', () => {
@@ -315,13 +316,40 @@ describe('ThreeCardModel & CardTextureGenerator (3D Physical Card Engine)', () =
       expect(model.getVeilOpacity()).toBeGreaterThanOrEqual(0.0);
     });
 
-    it('setVeilOpacity tints the front material dark and restores white at 0', () => {
-      model = new ThreeCardModel({ cardData: mockCardData, theme: mockTheme });
+    it('setTheme updates slab brass edge color and redraws front and back textures without replacing instances', () => {
+      model = new ThreeCardModel({ cardData: mockCardData, theme: { mode: 'light' } });
+      const slabMesh = model.cardGroup.children[0] as THREE.Mesh;
+      const mats = slabMesh.material as THREE.MeshStandardMaterial[];
+      const edgeMat = mats[0];
+      const frontTex = mats[1].map!;
+      const backTex = mats[2].map!;
+
+      expect(edgeMat.color.getHexString()).toBe('94680f');
+      const frontVersion = frontTex.version;
+      const backVersion = backTex.version;
+
+      model.setTheme({ mode: 'dark' });
+
+      expect(edgeMat.color.getHexString()).toBe('deaf56');
+      expect(mats[1].map).toBe(frontTex);
+      expect(mats[2].map).toBe(backTex);
+      expect(frontTex.version).toBeGreaterThan(frontVersion);
+      expect(backTex.version).toBeGreaterThan(backVersion);
+    });
+
+    it('setVeilOpacity tints the front material dark in dark mode and warm alabaster in light mode, restoring white at 0', () => {
+      model = new ThreeCardModel({ cardData: mockCardData, theme: { mode: 'dark' } });
       const front = ((model.cardGroup.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial[])[1];
 
       model.setVeilOpacity(1);
       expect(front.color.r).toBeLessThan(0.5);
 
+      model.setVeilOpacity(0);
+      expect(front.color.getHex()).toBe(0xffffff);
+
+      model.setTheme({ mode: 'light' });
+      model.setVeilOpacity(1);
+      expect(front.color.r).toBeGreaterThan(0.8);
       model.setVeilOpacity(0);
       expect(front.color.getHex()).toBe(0xffffff);
     });
@@ -532,8 +560,8 @@ describe('ThreeCardModel & CardTextureGenerator (3D Physical Card Engine)', () =
         // Check for celestial crest with golden glow
         expect(svg).toContain('data-summon-card-crest');
 
-        // Check gold metallic palette definitions
-        expect(svg).toMatch(/#e5b85c|#d4af37|#ffd700|#8a6d2b|gold/i);
+        // Check Studio Brass palette definitions
+        expect(svg).toMatch(/#94680F|#DEAF56/i);
       });
 
       it('adapts accents to custom theme when provided', () => {

@@ -10,23 +10,8 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#039;');
 }
 
-function getLanguageBadgeStyle(language: string): string {
-  const lang = language ? language.toLowerCase().trim() : '';
-  switch (lang) {
-    case 'kotlin':
-    case 'kt':
-      return 'bg-purple-500/10 text-purple-400 border-purple-500/20';
-    case 'swift':
-      return 'bg-orange-500/10 text-orange-400 border-orange-500/20';
-    case 'dart':
-      return 'bg-sky-500/10 text-sky-400 border-sky-500/20';
-    case 'csharp':
-    case 'cs':
-    case 'c#':
-      return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
-    default:
-      return 'bg-white/5 text-neutral-400 border-white/10';
-  }
+function getLanguageBadgeStyle(_language: string): string {
+  return 'bg-surface-1 text-ink-secondary shadow-control';
 }
 
 let instanceCounter = 0;
@@ -61,7 +46,7 @@ export class ProjectCodeScratchpad {
     root.setAttribute('role', 'region');
     root.setAttribute('aria-label', `Code snippet: ${snippet.filename || 'Snippet'}`);
     root.className =
-      'w-full rounded-xl bg-white/[0.03] border border-white/10 backdrop-blur-md overflow-hidden transition-all duration-200 shadow-[0_4px_20px_rgba(0,0,0,0.25)] select-text';
+      'w-full rounded-[12px] bg-surface-2 overflow-hidden shadow-control select-text';
 
     const rawCode = snippet.code || '';
     const lines = rawCode ? rawCode.split('\n') : [];
@@ -69,7 +54,7 @@ export class ProjectCodeScratchpad {
     const badgeStyle = getLanguageBadgeStyle(snippet.language);
 
     const descriptionHtml = snippet.description
-      ? `<div data-code-description class="px-4 py-2.5 text-xs text-neutral-400 font-sans border-b border-white/[0.06] bg-white/[0.01] leading-relaxed">${escapeHtml(
+      ? `<div data-code-description class="px-3.5 py-2.5 text-xs text-ink-secondary font-sans border-b border-border-subtle bg-surface-1/60 leading-relaxed text-pretty">${escapeHtml(
           snippet.description
         )}</div>`
       : '';
@@ -83,7 +68,7 @@ export class ProjectCodeScratchpad {
 
     root.innerHTML = `
       <!-- Header Toolbar -->
-      <div class="w-full flex items-center justify-between gap-3 px-4 py-3 bg-white/[0.02] border-b border-white/[0.06]">
+      <div class="w-full flex items-center justify-between gap-3 pl-3.5 pr-1.5 py-1.5 bg-surface-1 border-b border-border-subtle">
         <!-- File Info & Language Badge -->
         <div class="flex items-center gap-2.5 min-w-0">
           <svg
@@ -96,7 +81,7 @@ export class ProjectCodeScratchpad {
             stroke-width="2"
             stroke-linecap="round"
             stroke-linejoin="round"
-            class="text-neutral-500 shrink-0"
+            class="text-ink-muted shrink-0"
             aria-hidden="true"
           >
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -108,27 +93,27 @@ export class ProjectCodeScratchpad {
 
           <span
             data-code-filename
-            class="font-mono text-xs sm:text-sm font-semibold text-neutral-200 tracking-tight truncate"
+            class="font-mono text-xs sm:text-sm font-semibold text-ink-primary tracking-tight truncate"
           >
             ${escapeHtml(snippet.filename || 'Snippet')}
           </span>
 
           <span
             data-code-language
-            class="px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-mono font-medium tracking-wider uppercase border select-none ${badgeStyle}"
+            class="px-2 py-0.5 rounded-[6px] text-[10px] sm:text-[11px] font-mono font-medium tracking-wider uppercase select-none ${badgeStyle}"
           >
             ${escapeHtml(snippet.language)}
           </span>
         </div>
 
         <!-- Controls (Copy & Expand/Collapse) -->
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-4 shrink-0">
           <!-- Copy Button -->
           <button
             type="button"
             data-code-copy
             aria-label="Copy code to clipboard"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono text-neutral-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4421]"
+            class="relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] text-xs font-mono text-ink-secondary hover:text-ink-primary bg-surface-2 hover:bg-surface-3 shadow-control hover:shadow-control-hover transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] after:content-[''] after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:size-11 sm:after:size-10"
           >
             <svg
               data-copy-icon
@@ -156,7 +141,7 @@ export class ProjectCodeScratchpad {
             aria-expanded="true"
             aria-controls="${bodyId}"
             aria-label="Toggle code scratchpad"
-            class="inline-flex items-center justify-center w-7 h-7 rounded-md text-neutral-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4421]"
+            class="relative inline-flex items-center justify-center w-7 h-7 rounded-[6px] text-ink-secondary hover:text-ink-primary bg-surface-2 hover:bg-surface-3 shadow-control hover:shadow-control-hover transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] after:content-[''] after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:size-11 sm:after:size-10"
           >
             <svg
               data-chevron-icon
@@ -182,12 +167,12 @@ export class ProjectCodeScratchpad {
       ${descriptionHtml}
 
       <!-- Code Drawer Body -->
-      <div id="${bodyId}" data-code-body class="w-full transition-all duration-200">
-        <div class="flex bg-black/40 text-left font-mono text-xs leading-6 overflow-hidden">
+      <div id="${bodyId}" data-code-body class="w-full">
+        <div class="flex bg-surface-2 text-left font-mono text-xs leading-6 overflow-hidden">
           <!-- Line Numbers Gutter -->
           <div
             data-code-gutter
-            class="flex flex-col select-none text-right py-3 pl-3 pr-3 sm:pl-4 sm:pr-4 text-neutral-600 border-r border-white/5 shrink-0"
+            class="flex flex-col select-none text-right py-3 pl-3 pr-3 sm:pl-4 sm:pr-4 text-ink-muted border-r border-border-subtle shrink-0"
             aria-hidden="true"
           >
             ${gutterLinesHtml}
@@ -196,7 +181,7 @@ export class ProjectCodeScratchpad {
           <!-- Code Content Area -->
           <div
             data-code-content
-            class="flex-1 py-3 px-3 sm:px-4 overflow-x-auto whitespace-pre font-mono text-xs leading-6 text-neutral-200 selection:bg-white/20"
+            class="flex-1 py-3 px-3 sm:px-4 overflow-x-auto whitespace-pre font-mono text-xs leading-6 text-ink-primary selection:bg-accent-subtle selection:text-accent-text"
           >
             <pre class="font-mono text-xs leading-6 p-0 m-0"><code>${tokenizedHtml}</code></pre>
           </div>
@@ -268,12 +253,12 @@ export class ProjectCodeScratchpad {
 
     if (copied) {
       this.copyLabel.textContent = 'Copied! ✓';
-      this.copyBtn.classList.add('text-emerald-400', 'border-emerald-500/40', 'bg-emerald-500/10');
-      this.copyBtn.classList.remove('text-neutral-400', 'hover:text-white');
+      this.copyBtn.classList.add('text-accent-text');
+      this.copyBtn.classList.remove('text-ink-secondary', 'hover:text-ink-primary');
     } else {
       this.copyLabel.textContent = 'Copy';
-      this.copyBtn.classList.remove('text-emerald-400', 'border-emerald-500/40', 'bg-emerald-500/10');
-      this.copyBtn.classList.add('text-neutral-400', 'hover:text-white');
+      this.copyBtn.classList.remove('text-accent-text');
+      this.copyBtn.classList.add('text-ink-secondary', 'hover:text-ink-primary');
     }
   }
 

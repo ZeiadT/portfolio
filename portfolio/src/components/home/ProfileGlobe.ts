@@ -1,3 +1,5 @@
+import type { ThemeMode } from '@/domain/types';
+import { getStudioPalette } from '@/data/studioPalettes';
 import {
   DEFAULT_ACCENT_HEX,
   DotGlobeEngine,
@@ -9,7 +11,9 @@ import {
 
 /** Options configuring ProfileGlobeComponent rendering and dot coloring. */
 export interface ProfileGlobeOptions {
+  readonly theme?: ThemeMode;
   readonly accentColor?: GlobeColorInput;
+  readonly sphereBaseColor?: GlobeColorInput;
   readonly baseColor?: GlobeColorInput;
   readonly glowColor?: GlobeColorInput;
   readonly colorRules?: ReadonlyArray<GlobeColorRule>;
@@ -35,17 +39,24 @@ function escapeHtml(str: string): string {
 /**
  * ProfileGlobeComponent
  * Renders an isolated interactive 3D dotted globe powered by `DotGlobeEngine`
- * inside an editorial Bento Card with Egypt's land colored in `#ff4421` by default.
+ * inside an editorial Bento Card with Egypt's land colored in Signal Cobalt by default.
  */
 export class ProfileGlobeComponent {
   private location: string;
   private options: ProfileGlobeOptions;
+  private themeMode: ThemeMode;
   private rootEl: HTMLElement | null = null;
   private engine: DotGlobeEngine | null = null;
 
   constructor(location: string = 'Egypt', options: ProfileGlobeOptions = {}) {
     this.location = location || 'Egypt';
     this.options = options;
+    this.themeMode = options.theme ?? 'light';
+  }
+
+  public setTheme(mode: ThemeMode): void {
+    this.themeMode = mode;
+    this.engine?.setStudioTheme(mode);
   }
 
   /**
@@ -81,26 +92,22 @@ export class ProfileGlobeComponent {
     const root = document.createElement('div');
     root.setAttribute('data-bento-globe', 'true');
     root.className =
-      'p-5 sm:p-6 rounded-2xl bg-white/[0.02] border border-white/10 backdrop-blur-sm shadow-[0_8px_32px_rgba(0,0,0,0.37)] flex flex-col justify-between h-full select-text group/globe overflow-hidden relative transition-colors duration-200 hover:border-white/20';
+      'rounded-[24px] bg-surface-1 shadow-card flex flex-col h-full select-text group/globe overflow-hidden relative';
 
     root.innerHTML = `
       <!-- Header Copy -->
-      <div class="relative z-10 select-text">
-        <span data-globe-subtitle class="text-[11px] uppercase tracking-[0.2em] font-semibold text-neutral-400 mb-1.5 block">FLEXIBLE WITH TIMEZONES</span>
-        <h3 data-globe-title class="text-base sm:text-lg font-bold text-neutral-100 leading-snug">
-          Based in <span class="text-[#ff4421] font-bold">${escapeHtml(city)}</span>, <span class="text-neutral-400 font-normal">available globally</span>
+      <div data-globe-header class="relative z-10 px-5 pt-4 sm:px-6 sm:pt-5 pb-1 select-text">
+        <span data-globe-subtitle class="text-[11px] font-mono uppercase tracking-[0.12em] font-semibold text-ink-muted mb-1.5 block">FLEXIBLE WITH TIMEZONES</span>
+        <h3 data-globe-title class="text-base sm:text-lg font-medium text-ink-primary leading-snug">
+          Based in <span class="text-accent-text font-semibold">${escapeHtml(city)}</span>, <span class="text-ink-secondary font-normal">available everywhere</span>
         </h3>
       </div>
 
-      <!-- Canvas Container with Radial Glow Backdrop -->
-      <div data-globe-stage class="relative w-full aspect-square max-w-[320px] sm:max-w-[400px] mx-auto flex items-center justify-center -mb-16 sm:-mb-24 select-none">
-        <div data-globe-glow class="absolute inset-0 pointer-events-none flex items-center justify-center" aria-hidden="true">
-          <div class="w-56 h-56 sm:w-72 sm:h-72 rounded-full bg-[#ff4421]/15 blur-3xl"></div>
-        </div>
+      <!-- Canvas Container -->
+      <div data-globe-stage class="relative flex-1 w-full min-h-[160px] overflow-hidden select-none">
         <canvas
           data-globe-canvas
-          class="w-full h-full cursor-grab active:cursor-grabbing touch-none relative z-10"
-          style="width: 100%; height: 100%;"
+          class="absolute inset-x-0 top-0 w-full h-[143%] block cursor-grab active:cursor-grabbing touch-none z-10"
         ></canvas>
       </div>
     `;
@@ -113,12 +120,15 @@ export class ProfileGlobeComponent {
       return;
     }
 
-    const accent = this.options.accentColor ?? DEFAULT_ACCENT_HEX;
+    const palette = getStudioPalette(this.themeMode);
+    const accent = this.options.accentColor ?? palette.globe.egyptDot ?? DEFAULT_ACCENT_HEX;
     const colorRules = this.options.colorRules ?? [createEgyptColorRule(accent)];
 
     this.engine = new DotGlobeEngine({
-      baseColor: this.options.baseColor ?? [0.3, 0.3, 0.3],
-      glowColor: this.options.glowColor ?? [0.15, 0.15, 0.15],
+      theme: this.themeMode,
+      sphereBaseColor: this.options.sphereBaseColor ?? palette.globe.sphereBase,
+      baseColor: this.options.baseColor ?? palette.globe.landDot,
+      glowColor: this.options.glowColor ?? palette.globe.rimGlow,
       colorRules,
       mapSamples: this.options.mapSamples ?? 16000,
       scale: this.options.scale ?? 1.2,
