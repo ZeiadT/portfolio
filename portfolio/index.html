@@ -7,9 +7,13 @@
     <title>Zeiad Mohammed</title>
     <script>
       try {
-        if (localStorage.getItem('zm-theme') === 'dark') {
-          document.documentElement.setAttribute('data-theme', 'dark');
-        }
+        var stored = localStorage.getItem('zm-theme');
+        var prefersDark =
+          stored === 'dark' ||
+          (stored !== 'light' &&
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
       } catch (_e) {}
     </script>
   </head>

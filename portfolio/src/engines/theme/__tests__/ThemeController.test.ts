@@ -32,6 +32,58 @@ describe('ThemeController', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
   });
 
+  it('selects dark mode from device preference when storage is empty or holds an invalid value', () => {
+    const matchMediaMock = vi.fn().mockReturnValue({ matches: true });
+    vi.stubGlobal('matchMedia', matchMediaMock);
+
+    controller = new ThemeController();
+    expect(controller.init()).toBe('dark');
+    expect(controller.getMode()).toBe('dark');
+    expect(controller.getPalette()).toBe(DARK_STUDIO_PALETTE);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(matchMediaMock).toHaveBeenCalledWith('(prefers-color-scheme: dark)');
+
+    localStorage.setItem(THEME_STORAGE_KEY, 'neon-red');
+    controller.destroy();
+    controller = new ThemeController();
+    expect(controller.init()).toBe('dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+
+    vi.unstubAllGlobals();
+  });
+
+  it('prefers persisted user toggle over device preference and honors explicit defaultMode', () => {
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }));
+
+    localStorage.setItem(THEME_STORAGE_KEY, 'light');
+    controller = new ThemeController();
+    expect(controller.init()).toBe('light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+
+    localStorage.clear();
+    controller.destroy();
+    controller = new ThemeController({ defaultMode: 'light' });
+    expect(controller.init()).toBe('light');
+
+    vi.unstubAllGlobals();
+  });
+
+  it('falls back cleanly to light mode when matchMedia throws', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => {
+        throw new Error('matchMedia unavailable');
+      })
+    );
+
+    controller = new ThemeController();
+    expect(() => controller!.init()).not.toThrow();
+    expect(controller.getMode()).toBe('light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+
+    vi.unstubAllGlobals();
+  });
+
   it('restores dark mode from persisted storage', () => {
     localStorage.setItem(THEME_STORAGE_KEY, 'dark');
     controller = new ThemeController();
