@@ -158,6 +158,7 @@ describe('ProfileEducationComponent', () => {
       expect(list).toBeTruthy();
       expect(list?.className).not.toContain('overflow-y-auto');
       expect(list?.className).not.toContain('max-h-');
+      expect(list?.className).not.toContain('justify-between');
     });
   });
 

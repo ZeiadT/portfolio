@@ -89,9 +89,9 @@ describe('ProfileGlobeComponent', () => {
       const header = container.querySelector<HTMLElement>('[data-globe-header]');
       expect(header).toBeTruthy();
       expect(header?.className).toContain('px-5');
-      expect(header?.className).toContain('pt-5');
+      expect(header?.className).toContain('pt-4');
       expect(header?.className).toContain('sm:px-6');
-      expect(header?.className).toContain('sm:pt-6');
+      expect(header?.className).toContain('sm:pt-5');
 
       globe.destroy();
     });
@@ -196,6 +196,8 @@ describe('ProfileGlobeComponent', () => {
       expect(stage).toBeTruthy();
       expect(stage?.className).toContain('flex-1');
       expect(stage?.className).toContain('w-full');
+      expect(stage?.className).toContain('min-h-[160px]');
+      expect(stage?.className).toContain('overflow-hidden');
       expect(stage?.className).not.toContain('max-w-[320px]');
       expect(stage?.className).not.toContain('sm:max-w-[400px]');
       expect(stage?.className).not.toContain('aspect-square');
@@ -203,6 +205,9 @@ describe('ProfileGlobeComponent', () => {
 
       const canvas = container.querySelector<HTMLCanvasElement>('canvas[data-globe-canvas]');
       expect(canvas).toBeTruthy();
+      expect(canvas?.className).toContain('h-[143%]');
+      expect(canvas?.className).toContain('top-0');
+      expect(canvas?.getAttribute('style') || '').not.toContain('height: 100%');
       expect(canvas?.className).toContain('cursor-grab');
       expect(canvas?.className).toContain('active:cursor-grabbing');
       expect(canvas?.className).toContain('touch-none');

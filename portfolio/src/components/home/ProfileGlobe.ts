@@ -96,7 +96,7 @@ export class ProfileGlobeComponent {
 
     root.innerHTML = `
       <!-- Header Copy -->
-      <div data-globe-header class="relative z-10 px-5 pt-5 sm:px-6 sm:pt-6 pb-2 select-text">
+      <div data-globe-header class="relative z-10 px-5 pt-4 sm:px-6 sm:pt-5 pb-1 select-text">
         <span data-globe-subtitle class="text-[11px] font-mono uppercase tracking-[0.12em] font-semibold text-ink-muted mb-1.5 block">FLEXIBLE WITH TIMEZONES</span>
         <h3 data-globe-title class="text-base sm:text-lg font-medium text-ink-primary leading-snug">
           Based in <span class="text-accent-text font-semibold">${escapeHtml(city)}</span>, <span class="text-ink-secondary font-normal">available everywhere</span>
@@ -104,11 +104,10 @@ export class ProfileGlobeComponent {
       </div>
 
       <!-- Canvas Container -->
-      <div data-globe-stage class="relative flex-1 w-full min-h-[240px] flex items-center justify-center select-none">
+      <div data-globe-stage class="relative flex-1 w-full min-h-[160px] overflow-hidden select-none">
         <canvas
           data-globe-canvas
-          class="w-full h-full block cursor-grab active:cursor-grabbing touch-none relative z-10"
-          style="width: 100%; height: 100%;"
+          class="absolute inset-x-0 top-0 w-full h-[143%] block cursor-grab active:cursor-grabbing touch-none z-10"
         ></canvas>
       </div>
     `;

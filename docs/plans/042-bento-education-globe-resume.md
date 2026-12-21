@@ -294,3 +294,6 @@ Enhance the portfolio header and about bento grid by:
 - Reduced `#home-profile-section` horizontal padding (`w-full px-3 sm:px-4 lg:px-6`) and removed summary pillars + divider from `ProfileBio`.
 - Changed globe subtitle copy from `"available globally"` to `"available everywhere"`, expanded `[data-globe-stage]` full-width (`flex-1 w-full min-h-[240px]`, no `max-w` box) inside `ProfileGlobe`, and prioritized container size + immediate re-render in `DotGlobeEngine.resize()`.
 - Removed the outer atmospheric halo (`r > 1.015` discard) in `GLOBE_BACKDROP_FRAG` so no clipped box edge appears around the draggable globe.
+
+- Compacted 2nd bento row to Education's natural height (`py-2` items, `flex flex-col gap-2` without `justify-between` stretching, `[data-globe-stage]` `min-h-[160px]`).
+- Cropped ~30% off the bottom of the globe via `overflow-hidden` on `[data-globe-stage]` and `absolute inset-x-0 top-0 w-full h-[143%]` on `<canvas data-globe-canvas>` (reading `canvas` dimensions before `container` in `DotGlobeEngine.resize()`).
