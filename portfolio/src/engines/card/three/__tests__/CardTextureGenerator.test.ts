@@ -154,32 +154,33 @@ describe('CardTextureGenerator (Unit Tests)', () => {
       expect(svg).not.toMatch(/<circle[^>]+r=["']90["']/);
     });
 
-    it('uses porcelain mineral tones in light mode and obsidian mineral tones in dark mode for the etched pattern', () => {
+    it('uses intact radial background gradient, tonal etched pattern clipped to the brass border, and removes the blue middle stroke', () => {
       const lightSvg = CardTextureGenerator.generateGoldenCardBackSvg(mockTheme);
       expect(lightSvg).toContain('data-summon-card-etched-pattern');
-      expect(lightSvg).toContain('#FFFFFF');
-      expect(lightSvg).toContain('#F3F4F7');
-      expect(lightSvg).toContain('rgba(23, 83, 203, 0.22)');
-      expect(lightSvg).toContain('rgba(23, 83, 203, 0.14)');
+      expect(lightSvg).toContain('id="gold-back-bg"');
+      expect(lightSvg).toContain('clip-path="url(#inner-brass-border-clip)"');
       expect(lightSvg).toContain('card-pattern-radial-mask');
+      expect(lightSvg).not.toContain('rgba(23, 83, 203, 0.22)');
+      expect(lightSvg).not.toContain('stroke-dasharray="16 10"');
+      expect(lightSvg).not.toMatch(/<rect\s+x=["']36["']\s+y=["']36["']/);
 
       const darkSvg = CardTextureGenerator.generateGoldenCardBackSvg(darkTheme);
-      expect(darkSvg).toContain('#141820');
-      expect(darkSvg).toContain('#0E1117');
-      expect(darkSvg).toContain('rgba(119, 171, 247, 0.30)');
-      expect(darkSvg).toContain('rgba(41, 102, 204, 0.18)');
+      expect(darkSvg).toContain('clip-path="url(#inner-brass-border-clip)"');
+      expect(darkSvg).not.toContain('rgba(119, 171, 247, 0.30)');
+      expect(darkSvg).not.toContain('stroke-dasharray="16 10"');
       expect(darkSvg).not.toContain('#09090b');
     });
 
-    it('incorporates Studio Brass & Signal Cobalt palette and theme colors in both light and dark modes', () => {
+    it('incorporates Studio Brass palette and 3D extruded Z-crest thickness in both light and dark modes', () => {
       const lightSvg = CardTextureGenerator.generateGoldenCardBackSvg(mockTheme);
       expect(lightSvg).toContain('#94680F'); // light Studio Brass
-      expect(lightSvg).toContain('#1753CB'); // light Signal Cobalt
-      expect(lightSvg).toContain('#FFFFFF'); // coreColor
+      expect(lightSvg).toContain('data-summon-card-crest-extrusion');
+      expect(lightSvg).toContain('data-summon-card-crest-bevel');
 
       const darkSvg = CardTextureGenerator.generateGoldenCardBackSvg(darkTheme);
       expect(darkSvg).toContain('#DEAF56'); // dark Studio Brass
-      expect(darkSvg).toContain('#77ABF7'); // dark Signal Cobalt
+      expect(darkSvg).toContain('data-summon-card-crest-extrusion');
+      expect(darkSvg).toContain('data-summon-card-crest-bevel');
     });
 
     it('gracefully handles empty theme parameters with Atelier Mineral light-primary defaults', () => {
@@ -187,7 +188,6 @@ describe('CardTextureGenerator (Unit Tests)', () => {
 
       expect(typeof svg).toBe('string');
       expect(svg).toContain('viewBox="0 0 1050 1470"');
-      expect(svg).toContain('#1753CB'); // default light Signal Cobalt
       expect(svg).toContain('#94680F'); // default light Studio Brass
     });
 
@@ -217,17 +217,17 @@ describe('CardTextureGenerator (Unit Tests)', () => {
       expect(svg).not.toContain('polygon points="0,-126 84,0 0,126 -84,0"');
     });
 
-    it('enforces optical concentric corner radius formula (R_inner = R_outer - padding) for all back frames synchronized with front face', () => {
+    it('enforces optical concentric corner radius formula (R_inner = R_outer - padding) with no blue middle border', () => {
       const svg = CardTextureGenerator.generateGoldenCardBackSvg(mockTheme);
 
       // Outer base card is rx="72" (matching CARD_CORNER_RADIUS)
       expect(svg).toContain(`rx="${CardTextureGenerator.CARD_CORNER_RADIUS}"`);
 
-      // Frame at padding 24: 72 - 24 = 48
+      // Primary yellow/brass frame at padding 24: 72 - 24 = 48
       expect(svg).toMatch(/<rect\s+x=["']24["']\s+y=["']24["'][^>]*rx=["']48["']/);
-      // Frame at padding 36: 72 - 36 = 36
-      expect(svg).toMatch(/<rect\s+x=["']36["']\s+y=["']36["'][^>]*rx=["']36["']/);
-      // Frame at padding 42: 72 - 42 = 30
+      // Blue middle frame at padding 36 must be removed
+      expect(svg).not.toMatch(/<rect\s+x=["']36["']\s+y=["']36["']/);
+      // Subtle inner hairline at padding 42: 72 - 42 = 30
       expect(svg).toMatch(/<rect\s+x=["']42["']\s+y=["']42["'][^>]*rx=["']30["']/);
     });
   });
@@ -246,9 +246,9 @@ describe('CardTextureGenerator (Unit Tests)', () => {
 
       // Outer clip boundary at R=72 (CARD_CORNER_RADIUS)
       expect(spy).toHaveBeenCalledWith(expect.anything(), 0, 0, 1050, 1470, 72);
-      // Concentric borders: gap 24 -> 48, gap 36 -> 36, gap 42 -> 30
+      // Yellow/brass border & clip at gap 24 -> 48, hairline at gap 42 -> 30 (blue middle border at 36 removed)
       expect(spy).toHaveBeenCalledWith(expect.anything(), 24, 24, 1002, 1422, 48);
-      expect(spy).toHaveBeenCalledWith(expect.anything(), 36, 36, 978, 1398, 36);
+      expect(spy).not.toHaveBeenCalledWith(expect.anything(), 36, 36, 978, 1398, 36);
       expect(spy).toHaveBeenCalledWith(expect.anything(), 42, 42, 966, 1386, 30);
       // Z-in-a-box crest rounded box (x=3, y=3, w=18, h=18, r=5)
       expect(spy).toHaveBeenCalledWith(expect.anything(), 3, 3, 18, 18, 5);
@@ -261,8 +261,8 @@ describe('CardTextureGenerator (Unit Tests)', () => {
       expect(ctx.save).toHaveBeenCalled();
       expect(ctx.restore).toHaveBeenCalled();
 
-      // Z crest uses logo.svg stroke-width="1.8"
-      expect(ctx.lineWidth).toBeCloseTo(1.8, 2);
+      // Main context must NOT run destination-out directly (which punches a hole through the radial background gradient)
+      expect((ctx as unknown as { globalCompositeOperation?: string }).globalCompositeOperation).not.toBe('destination-out');
 
       // Z path strokes M8 9h8l-8 6h8
       expect(ctx.moveTo).toHaveBeenCalledWith(8, 9);

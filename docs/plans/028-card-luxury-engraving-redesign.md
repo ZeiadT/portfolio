@@ -153,3 +153,7 @@
 
 
 - Updated card-back etched pattern stops (`patternMid` / `patternDeep`) in `CardTextureGenerator.resolveCardPalette()` to faded blue (`rgba(23, 83, 203, 0.22 -> 0.14)` light, `rgba(119, 171, 247, 0.30) -> rgba(41, 102, 204, 0.18)` dark) while keeping all card gradients unchanged.
+
+- Fixed `drawGoldenCardBackContent` `destination-out` bug by isolating the etched pattern + radial fade mask on an offscreen canvas so the 3-stop radial background gradient toward the center stays 100% intact.
+- Switched the card-back pattern to a tonal etched/debossed engraving (warm-slate recess + white lip on Light porcelain; deep obsidian recess + subtle metallic catchlight on Dark slate) clipped strictly inside the yellow/Studio Brass outer border (`x=24, rx=48` on 1050×1470; `x=8, rx=16` on 350×490) and removed the blue middle border stroke.
+- Upgraded the centered Z-in-a-box crest to a 3D raised brass emblem with stacked side-wall extrusion layers, ground contact shadow, specular top face, and top-left bevel catchlight.
