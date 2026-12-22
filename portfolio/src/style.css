@@ -310,3 +310,40 @@
 .animate-pulse-slow {
   animation: pulseSlow 4s ease-in-out infinite;
 }
+
+/* Work Experience: Surface Drift & Caustics */
+.surface-drift-card[data-active="false"] {
+  opacity: 0.72;
+  transform: translateY(10px);
+}
+
+.surface-drift-card[data-active="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.surface-drift-card[data-active="true"] .surface-drift-bullet {
+  background-color: var(--accent-solid);
+}
+
+.surface-drift-caustic {
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 65% 45% at var(--cx, 50%) 0%,
+    var(--accent-subtle) 0%,
+    transparent 72%
+  );
+  transition: opacity 400ms ease;
+}
+
+.surface-drift-card[data-active="true"] .surface-drift-caustic {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface-drift-card {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
