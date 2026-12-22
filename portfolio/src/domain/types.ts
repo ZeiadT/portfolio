@@ -68,6 +68,49 @@ export interface StudioThemePalette {
     readonly chipFill: string;
     readonly chipBorder: string;
   };
+  readonly horizonTide: {
+    readonly deep: string;
+    readonly mid: string;
+    readonly crest: string;
+    readonly alphaScale: number;
+    readonly floorBaseAlpha: number;
+    readonly lightModeFactor: 0 | 1;
+  };
+}
+
+export type MainSectionId = 'home' | 'experience' | 'projects' | 'skills' | 'footer';
+
+export interface ExperienceMetric {
+  readonly label: string;
+  readonly value: string;
+}
+
+export interface ExperienceEntry {
+  readonly id: string;
+  readonly role: string;
+  readonly company: string;
+  readonly location: string;
+  readonly period: string;
+  readonly summary: string;
+  readonly highlights: readonly string[];
+  readonly techTags: readonly string[];
+  readonly metric?: ExperienceMetric;
+}
+
+export interface SkillItem {
+  readonly id: string;
+  readonly name: string;
+  readonly iconKey: string;
+  readonly categoryId: string;
+  readonly level?: 'Expert' | 'Advanced' | 'Proficient';
+  readonly highlight?: boolean;
+}
+
+export interface SkillCategory {
+  readonly id: string;
+  readonly name: string;
+  readonly iconKey: string;
+  readonly skills: readonly SkillItem[];
 }
 
 export interface CraftDomain {

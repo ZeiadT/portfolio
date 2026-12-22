@@ -30,6 +30,14 @@ export const LIGHT_STUDIO_PALETTE: StudioThemePalette = {
     chipFill: '#F1EFEB',
     chipBorder: 'rgba(15, 19, 25, 0.10)',
   },
+  horizonTide: {
+    deep: '#1753CB',
+    mid: '#6B9BF1',
+    crest: '#C7D8FF',
+    alphaScale: 0.42,
+    floorBaseAlpha: 0.14,
+    lightModeFactor: 1,
+  },
 };
 
 export const DARK_STUDIO_PALETTE: StudioThemePalette = {
@@ -61,6 +69,14 @@ export const DARK_STUDIO_PALETTE: StudioThemePalette = {
     innerHighlight: 'rgba(255, 255, 255, 0.16)',
     chipFill: '#1B1F26',
     chipBorder: 'rgba(255, 255, 255, 0.12)',
+  },
+  horizonTide: {
+    deep: '#132C61',
+    mid: '#2966CC',
+    crest: '#77ABF7',
+    alphaScale: 0.92,
+    floorBaseAlpha: 0.32,
+    lightModeFactor: 0,
   },
 };
 
